@@ -12,6 +12,8 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./astro": "./dist/astro/index.mjs",
+    "./db": "./dist/db/index.mjs",
+    "./db/libsql": "./dist/db/libsql.mjs",
     "./storage": "./dist/storage/index.mjs",
     "./storage/s3-fetch": "./dist/storage/s3-fetch.mjs",
     "./package.json": "./package.json"

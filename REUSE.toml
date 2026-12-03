@@ -243,7 +243,6 @@ path = [
   "websites/brunabraz/src/cms/carousel.ts",
   "websites/brunabraz/src/cms/category.test.ts",
   "websites/brunabraz/src/cms/category.ts",
-  "websites/brunabraz/src/cms/libsql-runtime.ts",
   "websites/brunabraz/src/cms/nav.test.ts",
   "websites/brunabraz/src/cms/nav.ts",
   "websites/brunabraz/src/cms/pages.ts",
@@ -391,7 +390,6 @@ SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
 [[annotations]]
 path = [
   "websites/pedrohenridesign/src/cms/blocks.ts",
-  "websites/pedrohenridesign/src/cms/libsql-runtime.ts",
   "websites/pedrohenridesign/src/cms/providers.test.ts",
   "websites/pedrohenridesign/src/cms/providers.ts",
   "websites/pedrohenridesign/src/cms/queries.ts",

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { fileURLToPath } from "node:url"
 import { resolveEmDashProviders } from "./providers"
 
 describe("resolveEmDashProviders", () => {
@@ -17,9 +16,7 @@ describe("resolveEmDashProviders", () => {
       })
 
       expect(providers.database).toEqual({
-        entrypoint: fileURLToPath(
-          new URL("./libsql-runtime.ts", import.meta.url)
-        ),
+        entrypoint: "@vandal-websites/sun-ui-emdash/db/libsql",
         config: {},
         type: "sqlite",
         migrations: {
