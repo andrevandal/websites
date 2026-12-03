@@ -1,7 +1,8 @@
 // Standardizes Cloudflare edge protection per site zone: WAF custom rules plus
 // Bot Fight Mode. Dry-run by default; --apply writes; --check exits 1 on drift;
-// --validate is offline. Requires CLOUDFLARE_API_TOKEN with Zone:Read,
-// Zone WAF:Edit and Bot Management:Edit.
+// --validate is offline. Requires a CLOUDFLARE_API_TOKEN scoped to the target
+// zones with Zone > Zone > Read, Zone > Zone WAF > Edit and Zone > Bot
+// Management > Edit (not Account WAF).
 import yargs from "yargs"
 import { hideBin } from "yargs/helpers"
 import { consola } from "consola"
