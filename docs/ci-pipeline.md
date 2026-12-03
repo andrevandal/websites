@@ -48,6 +48,19 @@ The container workflow checks the image app on manual dispatch, scaffolds its Mo
 
 Release-please maintains component versions, changelogs and tags. The root uses unprefixed version tags; website components match their keys and the image component is `images-app`. The grouping script keeps a merged PR's main changelog entry and nests its branch entries beneath it, preserving descriptions instead of listing them twice at the same level. Released websites promote their staging artifacts; an image release dispatches the container workflow.
 
+## Edge protection (WAF and Bot Fight Mode)
+
+`scripts/edge-waf.ts` keeps each site zone's WAF custom rules (phase `http_request_firewall_custom`) and Bot Fight Mode in the state its rule data defines (`scripts/edge-waf-rules.ts`; zone names only, zone ids are looked up at run time). Rules whose ref starts with `waf-` are managed; any other rule on the zone is preserved in place. Free-plan limits (5 custom rules, 4096-character expressions, no regex operator) are asserted offline.
+
+```sh
+bun run waf --validate        # offline, no token: generate and check limits
+bun run waf                   # dry-run (default): print the diff, write nothing
+bun run waf --check           # dry-run that exits 1 on drift
+bun run waf --site brunabraz --apply
+```
+
+`--apply` replaces the entrypoint with managed plus preserved rules, sets `fight_mode`, re-reads and fails if the zone still differs. Exit codes: 0 no drift (or a dry-run), 1 drift under `--check`, 2 error. The token is `CLOUDFLARE_API_TOKEN`, a custom API token whose permissions are all in the **Zone** category and whose Zone Resources include only the target zones: **Zone > Zone > Read** (resolves the zone by name), **Zone > Zone WAF > Edit** (the `http_request_firewall_custom` entrypoint) and **Zone > Bot Management > Edit** (`fight_mode`). Do not use **Account > Account WAF**: it covers account-level rulesets, not zone custom rules. The API names these `Zone Read`, `Zone WAF Write` and `Bot Management Write`, per the [token permissions reference](https://developers.cloudflare.com/fundamentals/api/reference/permissions/). Main CI runs the generator's tests with the root scripts tests and does not touch production zones. Cloudflare has no server-side expression validation, so a dry-run against the real zone is the only remote check. A manual `workflow_dispatch` job for `--check` or `--apply` can be added later behind the environment protection rules and the non-fork guard.
+
 ## Evidence and operation
 
 Local checks prove code behavior under their exercised providers. They do not prove live OIDC subjects, Access policy coverage, production CMS storage, remote permissions or deployed customer domains. Record actual invocations and browser results rather than inferring those integrations from a successful build. Runtime ownership and local-provider details are in [the configuration guide](guides/provision-new-site-and-rotate-secrets.md) and [local EmDash development](guides/emdash-local-development.md).

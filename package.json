@@ -139,6 +139,7 @@
     "postinstall": "bun sync",
     "sync": "moon sync projects",
     "deploy": "bun scripts/deploy.ts",
+    "waf": "bun scripts/edge-waf.ts",
     "dev": "bun scripts/dev.ts",
     "website:new": "bun scripts/new-website.ts",
     "optimize:svg": "bun scripts/optimizeSvg.ts",
