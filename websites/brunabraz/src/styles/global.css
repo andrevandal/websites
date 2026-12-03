@@ -36,19 +36,75 @@
     line-height: 1.5;
   }
 
-  & :where(h2) {
+  /* Body headings render one level down (PostHeading.astro: h1 -> h2, h2 -> h3,
+     h3 -> h4) but keep the look of their source style. Typography styles by
+     tag, so each rule restates what the source tag gave: size, weight, line
+     height, margins and the strong/code inside. The attribute selector
+     out-ranks Typography's tag rules whatever the new tag is. */
+  & [data-heading="h1"] {
+    font-size: 2.25em;
+    font-weight: 800;
+    /* Typography's 40/36 and 32/36, rounded as it rounds them so layout stays
+       identical to the subpixel. */
+    line-height: 1.1111111;
+    margin-top: 0;
+    /* Typography zeroes the margin of what follows an h2, not an h1. The gap
+       below a source h1 was this margin all along: it beat the margin of the
+       element after it when the two collapsed. */
+    margin-bottom: 0.8888889em;
+
+    & strong {
+      font-weight: 900;
+    }
+
+    & code {
+      font-size: 0.875em;
+    }
+  }
+
+  & [data-heading="h2"] {
     font-family: var(--font-serif);
     font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.29;
+    margin-top: 2em;
     margin-bottom: 1rem;
+
+    & strong {
+      font-weight: 800;
+    }
+
+    & code {
+      font-size: 0.875em;
+    }
   }
 
-  & :where(h3) {
+  & [data-heading="h3"] {
     font-family: var(--font-serif);
     font-size: 1.25rem;
     font-weight: 700;
+    line-height: 1.6;
+    margin-top: 1.6em;
     margin-bottom: 1rem;
+
+    & strong {
+      font-weight: 700;
+    }
+
+    & code {
+      font-size: 0.9em;
+    }
+  }
+
+  /* The margins above out-rank Typography's rules that zero a top margin after
+     an h2-h4 or on a first child, and a last h1's bottom margin; restate them. */
+  & :is(h3, h4) + [data-heading],
+  & > [data-heading]:first-child {
+    margin-top: 0;
+  }
+
+  & > [data-heading="h1"]:last-child {
+    margin-bottom: 0;
   }
 
   & :where(img) {

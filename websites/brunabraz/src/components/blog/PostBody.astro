@@ -3,6 +3,7 @@ import { PortableText } from "emdash/ui"
 import type { PortableTextBlock } from "emdash"
 import { portableTextComponents } from "@vandal-websites/sun-ui-emdash/astro"
 import DefaultBlock from "./DefaultBlock.astro"
+import PostHeading from "./PostHeading.astro"
 import PostImage from "./PostImage.astro"
 
 type Props = { value: PortableTextBlock[] }
@@ -16,7 +17,9 @@ const { value } = Astro.props
       block: {
         ...portableTextComponents.block,
         normal: DefaultBlock,
-        h1: DefaultBlock,
+        h1: PostHeading,
+        h2: PostHeading,
+        h3: PostHeading,
         h4: DefaultBlock,
         h5: DefaultBlock,
         h6: DefaultBlock,

@@ -79,6 +79,7 @@ tasks:
       - "/bunfig.toml"
       - "/happydom.ts"
       - "/packages/sun-ui/src/**/*"
+      - "/packages/sun-ui/tests/astro-loader.ts"
     dependsOn:
       - ^:build
 
