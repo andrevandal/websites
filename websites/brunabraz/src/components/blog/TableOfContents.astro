@@ -3,6 +3,9 @@ import type { Heading } from "@vandal-websites/sun-ui-emdash"
 
 type Props = { entries: Heading[] }
 const { entries } = Astro.props
+
+// Whole class names, so Tailwind sees them.
+const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
 ---
 
 {
@@ -13,14 +16,14 @@ const { entries } = Astro.props
       </h2>
       <ul class="border-light-mushroom mt-4 flex flex-col gap-y-2 border-l pl-4">
         {entries.map(entry => (
-          <li class={entry.level === 3 ? "ml-4" : ""}>
+          <li class={indent[entry.depth]}>
             <a
               href={`#${entry.id}`}
               data-toc-link
               data-target={entry.id}
               class:list={[
                 "text-tobago/50 block font-sans text-base",
-                entry.level === 2 ? "font-semibold" : "font-normal",
+                entry.depth === 0 ? "font-semibold" : "font-normal",
               ]}
             >
               {entry.text}

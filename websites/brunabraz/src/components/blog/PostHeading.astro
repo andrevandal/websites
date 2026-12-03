@@ -1,0 +1,15 @@
+---
+// The post title is the page's only <h1>, so body headings render one level
+// down. `data-heading` keeps the source style for global.css, which gives each
+// the look it had before the shift. `tocId` comes from annotateHeadingIds().
+type Props = {
+  node: { style: "h1" | "h2" | "h3"; tocId?: string }
+  class?: string
+}
+
+const tags = { h1: "h2", h2: "h3", h3: "h4" } as const
+const { node, class: className } = Astro.props
+const Tag = tags[node.style]
+---
+
+<Tag id={node.tocId} class={className} data-heading={node.style}><slot /></Tag>

@@ -167,7 +167,10 @@ runtime adapter reads the Stage secret through `process.env`. Astro's
 allowlist entry. `SunPicture` uses the external image service directly;
 EmDash's own Astro image optimization needs the public URL at build time.
 Post headings and inline images render through `sun-ui-emdash`'s Portable
-Text map; `annotateHeadingIds` gives the table of contents its anchors.
+Text map, except that `PostHeading` renders a body h1, h2 and h3 as an h2, h3
+and h4 (the post title is the page's only h1) with the look of the source
+style. `annotateHeadingIds` gives the table of contents its anchors and nests
+its entries under the shallowest heading in the post.
 
 Staging and production enable persisted logs, invocation logs, traces, and
 real-time issues with 100% sampling. Query strings are not redacted. The
