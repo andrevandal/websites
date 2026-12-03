@@ -371,6 +371,7 @@ const deleteR2BucketByName = async (name: string): Promise<boolean> => {
 }
 
 export {
+  cfFetch,
   createKvNamespace,
   deleteD1DatabaseByName,
   deleteKvNamespaceByTitle,
