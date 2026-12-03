@@ -4,6 +4,8 @@ export default defineConfig({
   entry: [
     "./src/index.ts",
     "./src/astro/index.ts",
+    "./src/db/index.ts",
+    "./src/db/libsql.ts",
     "./src/storage/index.ts",
     "./src/storage/s3-fetch.ts",
   ],

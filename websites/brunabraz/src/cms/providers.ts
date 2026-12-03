@@ -1,8 +1,7 @@
 import { access, d1, r2 } from "@emdash-cms/cloudflare"
 import { local } from "emdash/astro"
-import { libsql, sqlite } from "emdash/db"
-// oxlint-disable-next-line import/no-nodejs-modules -- nodejs_compat provides node:url in the Worker
-import { fileURLToPath } from "node:url"
+import { sqlite } from "emdash/db"
+import { tursoLibsql } from "@vandal-websites/sun-ui-emdash/db"
 import { s3Fetch } from "@vandal-websites/sun-ui-emdash/storage"
 import { s3PublicUrl } from "@vandal-websites/sun-ui/astro/runtime-env"
 
@@ -58,13 +57,7 @@ const resolveEmDashProviders = ({ isDev, env }: ProviderOptions) => {
   }
 
   return {
-    database: {
-      ...libsql({ url: env.TURSO_DATABASE_URL ?? "libsql://unset" }),
-      entrypoint: fileURLToPath(
-        new URL("./libsql-runtime.ts", import.meta.url)
-      ),
-      config: {},
-    },
+    database: tursoLibsql(env.TURSO_DATABASE_URL ?? "libsql://unset"),
     storage: s3Fetch({ publicUrl: s3PublicUrl(key => env[key]) }),
   }
 }
