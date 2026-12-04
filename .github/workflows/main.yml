@@ -15,8 +15,11 @@ on:
 permissions:
   contents: read
 
+# A group keeps one running and one pending run; a newer pending run replaces
+# the older one. On main that dropped the deploy of earlier merges, so each
+# push gets its own group. Pull requests still share one group per ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
 
 jobs:
   check-all:
