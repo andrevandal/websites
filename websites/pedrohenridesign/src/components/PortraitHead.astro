@@ -1,0 +1,42 @@
+---
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { fileUrl } from "@/utils/images"
+
+type Props = {
+  // Rendered width at the smallest screens; `breakpoints`
+  // describes the wider tiers (see SunPicture).
+  width: number
+  breakpoints?: { minWidth: number; width: number }[]
+  loading?: "eager" | "lazy"
+  // Decorative by default.
+  alt?: string
+  // Positions the head: it lands on the image's wrapper.
+  class?: string
+}
+
+const {
+  width,
+  breakpoints,
+  loading = "lazy",
+  alt = "",
+  class: className,
+} = Astro.props
+
+// Natural size of images/retrato-pedro.png.
+const RATIO = 1246 / 1080
+---
+
+<!-- A cutout with transparency: the blur-up placeholder would show as a box. -->
+<SunPicture
+  src={fileUrl("images/retrato-pedro.png")}
+  width={width}
+  height={Math.round(width * RATIO)}
+  alt={alt}
+  breakpoints={breakpoints}
+  loading={loading}
+  decoding="async"
+  fetchpriority={loading === "eager" ? "high" : undefined}
+  placeholder={false}
+  wrapperClass={className}
+  class="h-auto w-full"
+/>

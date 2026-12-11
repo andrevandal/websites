@@ -1,7 +1,7 @@
 ---
 import { SunPicture } from "@vandal-websites/sun-ui/astro"
 import { mediaSource, mediaFormat } from "@vandal-websites/sun-ui-emdash"
-import { backgroundStyle, cornerClass, toneClass } from "@/cms/blocks"
+import { backgroundStyle, proseClass } from "@/cms/blocks"
 import PostPortableText from "./PostPortableText.astro"
 import type { PostContentPostSplitBlock } from "../../../emdash-env"
 
@@ -11,8 +11,9 @@ type Props = {
 
 const { value } = Astro.props
 
-// base 384, breakpoints 408@1024 and 536@1280
-const width = 384
+// One column below lg (the sheet less 2rem padding), two from lg; each tier
+// is the widest the image gets in its range (311, 575, 959, then 536).
+const width = 311
 const height = Math.round(
   (width * (value.image.height || 1)) / (value.image.width || 1)
 )
@@ -21,35 +22,34 @@ const isImageRight = value.image_position === "right"
 ---
 
 <div
-  class:list={[
-    "flex w-full flex-wrap items-center gap-8 px-6 pb-12",
-    cornerClass(value.corners, "md"),
-  ]}
+  class="flex w-full flex-wrap items-center gap-8 px-4 py-12 lg:gap-12 lg:px-12"
   style={backgroundStyle(value.background)}
 >
-  <div
-    class:list={[
-      "flex min-w-full flex-1 flex-col justify-center sm:min-w-[250px]",
-      isImageRight && "order-last sm:order-none",
-      toneClass(value.tone),
-    ]}
-  >
-    <PostPortableText value={value.body} />
+  <div class="flex min-w-full flex-1 flex-col justify-center lg:min-w-[250px]">
+    <div class:list={["max-w-none", proseClass(value.tone)]}>
+      <PostPortableText value={value.body} />
+    </div>
   </div>
 
-  <div class="not-prose flex min-w-full flex-1 flex-col sm:min-w-[250px]">
+  <div
+    class:list={[
+      "not-prose order-first flex min-w-full flex-1 flex-col lg:min-w-[250px]",
+      isImageRight ? "lg:order-last" : "lg:order-first",
+    ]}
+  >
     <SunPicture
       src={mediaSource(value.image, Astro)}
       alt={value.image.alt ?? ""}
       width={width}
       height={height}
       breakpoints={[
-        { minWidth: 1024, width: 408 },
-        { minWidth: 1280, width: 536 },
+        { minWidth: 376, width: 575 },
+        { minWidth: 640, width: 959 },
+        { minWidth: 1024, width: 536 },
       ]}
-      sizes="(min-width: 1280px) 536px, (min-width: 1024px) 408px, (min-width: 464px) 384px, calc(100vw - 80px)"
       format={mediaFormat(value.image)}
       quality={90}
+      loading="lazy"
       class="h-auto w-full"
       wrapperClass="w-full rounded-lg"
     />

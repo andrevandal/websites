@@ -1,203 +1,160 @@
 ---
-import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { SunButton, SunIcon } from "@vandal-websites/sun-ui/astro"
+import { sanitizeHref } from "emdash"
+import type { SiteChrome } from "@/cms/queries"
 import { fileUrl } from "@/utils/images"
-import BaseButton from "@/components/BaseButton.astro"
 
-const navigation = [
-  {
-    name: "ID Visual",
-    href: "/categorias/identidade-visual/",
-  },
-  {
-    name: "Web Design",
-    href: "/categorias/web-design/",
-  },
-]
+type Props = { chrome: SiteChrome }
 
-const callToAction = {
-  name: "Contato",
-  href: "https://wa.me/5511965712919",
-}
+const { home, primary } = Astro.props.chrome
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+
+// Figma "Navigation/Navbar" (lg+) and "Navigation/Mobile Menu" (below lg):
+// a menu item is a row of the panel under the bar, then a "Nav Link".
+const linkClass = [
+  "flex w-full items-center justify-between pt-4 pb-[15px] text-6 leading-none font-medium tracking-[0.03em] text-offwhite",
+  "lg:relative lg:inline-flex lg:w-auto lg:px-6 lg:py-3 lg:text-base lg:text-offwhite/70 lg:transition-colors lg:hover:text-offwhite",
+  "lg:after:absolute lg:after:inset-x-6 lg:after:bottom-1 lg:after:h-px lg:after:bg-green lg:after:opacity-0 lg:after:transition-opacity lg:hover:after:opacity-100",
+  focusRing,
+].join(" ")
+
+// The contact link is one anchor: the primary button of the panel below lg,
+// the small outline "Contato" button from lg. Same values as BaseButton.
+const contactClass = [
+  "w-full gap-x-2 bg-linear-to-r/srgb from-green to-green-600 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow] duration-200 ease-out hover:bg-none hover:bg-green-950 hover:text-green hover:shadow-none",
+  "lg:w-fit lg:border lg:border-green lg:bg-none lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:hover:bg-green/10 lg:hover:text-offwhite",
+  focusRing,
+].join(" ")
+
+// Below lg the list is the panel. Closed, it is `invisible`, so its links
+// leave the tab order. Opening flips `visibility` at once (links focusable
+// right away); closing flips it after the 200ms fade.
+const menuClass = [
+  "invisible absolute inset-x-0 top-18 -translate-y-2 border-b border-white/15 bg-gray-900/80 px-4 pt-4 pb-[23px] opacity-0 backdrop-blur-[8px] transition-[opacity,translate,visibility] ease-out [transition-delay:0s,0s,200ms] [transition-duration:200ms,200ms,0s] motion-reduce:transition-none",
+  "peer-aria-expanded:visible peer-aria-expanded:translate-y-0 peer-aria-expanded:opacity-100 peer-aria-expanded:[transition-delay:0s]",
+  "lg:visible lg:static lg:flex lg:translate-y-0 lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:opacity-100 lg:backdrop-blur-none",
+].join(" ")
 ---
 
-<header id="topo" class="block">
-  <div class="fixed top-0 z-20 my-2 w-full">
-    <div class="container">
-      <nav
-        class="grid grid-cols-[1fr_40px] flex-wrap gap-x-2 rounded-lg border border-gray-100 bg-white/50 py-3 pr-3 pl-4 backdrop-blur lg:flex lg:flex-row lg:justify-between"
+<!-- Zero height: the bar is fixed, so pages set their own top spacing. -->
+<header id="topo">
+  <!-- The bar's glass is a layer under the content, not the nav itself: the
+       panel has its own backdrop blur and must not sit inside another one. -->
+  <nav
+    class="fixed inset-x-0 top-0 z-20 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-18 before:border-b before:border-white/15 before:bg-gray-900/80 before:backdrop-blur-[8px] lg:before:backdrop-blur-[4px]"
+  >
+    <div class="container flex h-18 items-center justify-between">
+      <a href="/#topo" class={`block shrink-0 ${focusRing}`}>
+        <img
+          src={fileUrl("images/icone-pedrohenri-claro.svg")}
+          width="37"
+          height="40"
+          alt="Logo Pedro Henri Design"
+          decoding="async"
+          class="block h-10 w-auto"
+        />
+      </a>
+      <button
+        id="menu-button"
+        type="button"
+        aria-label="Menu principal"
+        aria-controls="menu"
+        aria-expanded="false"
+        class={`peer group flex size-10 cursor-pointer items-center justify-center text-offwhite lg:hidden ${focusRing}`}
       >
-        <a href="/#topo" class="block">
-          <SunPicture
-            src={fileUrl("images/icon-pedrohenri.h160.png")}
-            width={36}
-            height={40}
-            class="h-auto w-full"
-            wrapperClass="w-[33.33px] aspect-(--ratio)"
-            loading="lazy"
-            alt="Logo Pedro Henri Design"
-          />
-        </a>
-        <button
-          id="menu-button"
-          type="button"
-          aria-label="Menu principal"
-          aria-controls="menu"
-          aria-expanded="false"
-          class="menu-toggle"
-        >
-          <span class="icon" aria-hidden="true"></span>
-        </button>
-        <ul id="menu">
-          {
-            navigation.map(item => (
-              <li>
-                <a class="nav-link" href={item.href}>
-                  {item.name}
-                </a>
+        <SunIcon
+          name="menu"
+          width={32}
+          height={32}
+          class="group-aria-expanded:hidden"
+        />
+        <SunIcon
+          name="close"
+          width={32}
+          height={32}
+          class="hidden group-aria-expanded:block"
+        />
+      </button>
+      <ul id="menu" role="list" class={menuClass}>
+        {
+          primary.map(item => (
+            <li class="border-b border-white/15 lg:border-0">
+              <a
+                href={item.url}
+                target={item.target || undefined}
+                rel={
+                  item.target === "_blank" ? "noopener noreferrer" : undefined
+                }
+                class={linkClass}
+              >
+                {item.label}
+                <SunIcon
+                  name="arrow-narrow-right"
+                  width={32}
+                  height={32}
+                  class="text-green lg:hidden"
+                />
+              </a>
+            </li>
+          ))
+        }
+        {
+          home?.contact_url &&
+            home.cta_button_label &&
+            home.nav_contact_label && (
+              <li class="pt-6 lg:pt-0 lg:pl-4">
+                <SunButton
+                  as="a"
+                  href={sanitizeHref(home.contact_url)}
+                  className={contactClass}
+                >
+                  <span class="lg:hidden">{home.cta_button_label}</span>
+                  <span class="hidden lg:inline">{home.nav_contact_label}</span>
+                  <SunIcon
+                    slot="suffix"
+                    name="arrow-right-up"
+                    width={20}
+                    height={20}
+                    class="lg:hidden"
+                  />
+                </SunButton>
               </li>
-            ))
-          }
-          <li>
-            <BaseButton
-              href={callToAction.href}
-              variant="primary-outline"
-              size="small"
-              block
-              centered
-            >
-              {callToAction.name}
-            </BaseButton>
-          </li>
-        </ul>
-      </nav>
+            )
+        }
+      </ul>
     </div>
-  </div>
-  <div class="container mt-20.5 gap-y-4">
-    <slot />
-  </div>
+  </nav>
 </header>
 <script>
-  const fixedNavbar = document.querySelector("#topo nav")
   const menuButton = document.getElementById("menu-button") as HTMLButtonElement
 
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 0) return fixedNavbar?.classList.add("actived")
-    return fixedNavbar?.classList.remove("actived")
+  const isOpen = () => menuButton.getAttribute("aria-expanded") === "true"
+  const setOpen = (open: boolean) =>
+    menuButton.setAttribute("aria-expanded", String(open))
+
+  menuButton.addEventListener("click", () => setOpen(!isOpen()))
+
+  document
+    .querySelectorAll("#menu a")
+    .forEach(link => link.addEventListener("click", () => setOpen(false)))
+
+  document.addEventListener("click", event => {
+    const target = event.target as Element
+    if (isOpen() && !target.closest("#menu, #menu-button")) setOpen(false)
   })
 
-  const setMenuOpen = (open: boolean) => {
-    menuButton.setAttribute("aria-expanded", open ? "true" : "false")
-  }
-
-  const closeMenu = () => {
-    setMenuOpen(false)
-  }
-
-  menuButton.addEventListener("click", () => {
-    const isExpanded = menuButton.getAttribute("aria-expanded") === "true"
-    setMenuOpen(!isExpanded)
-  })
-
-  const menuLinks = Array.from(
-    document.querySelectorAll("#menu a")
-  ) as HTMLLinkElement[]
-  menuLinks.forEach(menuLink => {
-    menuLink.addEventListener("click", () => closeMenu())
-  })
-
-  // Click outside
-  document.addEventListener(
-    "click",
-    event => {
-      const target = event.target as HTMLElement
-      if (
-        !target.closest("#menu") &&
-        !target.closest("#menu-button") &&
-        menuButton.getAttribute("aria-expanded") === "true"
-      )
-        closeMenu()
-    },
-    false
-  )
-
-  // Escape closes menu and returns focus to button
+  // Escape closes the panel and returns focus to the button.
   document.addEventListener("keydown", event => {
-    if (
-      event.key === "Escape" &&
-      menuButton.getAttribute("aria-expanded") === "true"
-    ) {
-      closeMenu()
+    if (event.key === "Escape" && isOpen()) {
+      setOpen(false)
       menuButton.focus()
     }
   })
+
+  // The panel only exists below lg: do not leave it open behind the navbar.
+  window
+    .matchMedia("(min-width: 1024px)")
+    .addEventListener("change", ({ matches }) => matches && setOpen(false))
 </script>
-<style>
-  @reference "../styles/global.css";
-
-  #menu-button {
-    @apply inline-flex h-10 w-10 cursor-pointer items-center justify-center justify-self-end rounded-lg border border-transparent p-2 select-none;
-    @apply lg:hidden;
-  }
-
-  #menu-button:focus-visible {
-    @apply outline-2 outline-offset-2 outline-gray-900;
-  }
-
-  .icon {
-    @apply relative block h-[2px] w-[21.33px] rounded-full bg-gray-900 transition-colors ease-out;
-  }
-
-  .icon:before,
-  .icon:after {
-    @apply absolute block h-full w-full rounded-full bg-gray-900 transition-all ease-out content-[''];
-  }
-
-  .icon:before {
-    @apply top-2;
-  }
-
-  .icon:after {
-    @apply -top-2;
-  }
-
-  #menu {
-    @apply invisible col-span-2 clear-both box-border max-h-0 overflow-hidden transition-[max-height] duration-200 ease-out will-change-auto;
-    @apply lg:visible lg:flex lg:max-h-fit lg:items-center lg:justify-center lg:gap-x-2 lg:pt-0;
-  }
-
-  #menu li:last-of-type {
-    @apply mt-2 lg:mt-0 lg:ml-4;
-  }
-  #menu li:last-of-type a {
-    @apply h-10;
-  }
-
-  #menu-button[aria-expanded="true"] ~ #menu {
-    @apply visible max-h-fit pt-4 pb-3 lg:p-0;
-  }
-
-  #menu-button[aria-expanded="true"] .icon {
-    @apply bg-transparent;
-  }
-
-  #menu-button[aria-expanded="true"] .icon:before {
-    @apply top-0 -rotate-45;
-  }
-
-  #menu-button[aria-expanded="true"] .icon:after {
-    @apply top-0 rotate-45;
-  }
-
-  .nav-link {
-    @apply inline-flex h-12 w-full items-center rounded-lg px-2 font-semibold text-gray-900 transition-colors ease-out hover:bg-gray-900/15;
-    @apply lg:h-10 lg:w-fit lg:px-6 lg:py-3;
-  }
-
-  #topo nav.actived {
-    @apply bg-white/50 backdrop-blur;
-  }
-
-  #topo nav:has(#menu-button[aria-expanded="true"]) {
-    @apply rounded-b-lg bg-white/50 backdrop-blur;
-  }
-</style>

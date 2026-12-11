@@ -38,6 +38,16 @@ Installation and subsequent redistribution must retain the upstream license and
 notice requirements. Optional installation is not permission to commit those
 files or to label all registry content MIT.
 
+## Fonts served from site buckets
+
+These fonts are not in the repository. Sites load them from their media
+buckets at request time, so they carry no REUSE annotation. The upstream license
+text ships next to each font.
+
+| Font                                          | Used by          | Version | Terms                                                                             | Bucket keys                                         |
+| --------------------------------------------- | ---------------- | ------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [Geist](https://github.com/vercel/geist-font) | pedrohenridesign | 1.10.0  | [OFL-1.1](https://openfontlicense.org/), Copyright 2026 The Geist Project Authors | `fonts/Geist-Variable.woff2`, `fonts/Geist-OFL.txt` |
+
 ## Matt Pocock MIT notice
 
 The following text is retained from the pinned upstream

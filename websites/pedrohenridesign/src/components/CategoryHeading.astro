@@ -1,0 +1,27 @@
+---
+import { cn } from "@vandal-websites/sun-ui"
+
+type Props = {
+  // Category name: the eyebrow and the section's h2.
+  name: string
+  tagline?: string
+  class?: string
+}
+
+const { name, tagline, class: className } = Astro.props
+---
+
+<hgroup class={cn("flex max-w-149 flex-col gap-4", className)}>
+  <h2
+    class="text-eyebrow text-green leading-[1.3] [text-box:trim-both_cap_alphabetic]"
+  >
+    {name}
+  </h2>
+  {
+    tagline && (
+      <p class="text-8 text-offwhite leading-[1.1] font-medium tracking-[-0.03em] text-balance [text-box:trim-both_cap_alphabetic]">
+        {tagline}
+      </p>
+    )
+  }
+</hgroup>

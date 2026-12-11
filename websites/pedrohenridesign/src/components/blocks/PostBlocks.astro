@@ -14,12 +14,12 @@ const { blocks } = Astro.props
 
 <>
   {
-    blocks.map(block => {
+    blocks.map((block, index) => {
       switch (block._type) {
         case "post_text":
           return <PostText value={block} />
         case "post_image":
-          return <PostImage value={block} />
+          return <PostImage value={block} priority={index === 0} />
         case "post_split":
           return <PostSplit value={block} />
         case "post_cards":

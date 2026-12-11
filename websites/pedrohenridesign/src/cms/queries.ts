@@ -1,5 +1,7 @@
-import { getEmDashCollection, getEmDashEntry } from "emdash"
-import type { Category, Post } from "../../emdash-env"
+import { getEmDashCollection, getEmDashEntry, getMenu } from "emdash"
+import type { MenuItem } from "emdash"
+import type { Category, Page, Post } from "../../emdash-env"
+import { PER_CATEGORY_LIMIT } from "./pagination"
 
 // Entry `id` is the route slug; `data.id` is the database id.
 type Entry<T> = { id: string; data: T }
@@ -10,8 +12,6 @@ type CategoryWithPosts = {
   category: Category
   posts: Entry<Post>[]
 }
-
-const PER_CATEGORY_LIMIT = 100
 
 // Newest first, by last publish.
 const byNewest = (a: Entry<Post>, b: Entry<Post>): number =>
@@ -85,5 +85,32 @@ const homePage = async () => {
   return entry?.data.status === "published" ? entry : undefined
 }
 
-export { categoryWithPosts, homePage, publishedPost, showcaseCategories }
-export type { CategoryWithPosts, Entry }
+// Header and footer content: the home entry's contact copy and URL, plus the
+// `primary` and `social` menus.
+type SiteChrome = {
+  home: Page | undefined
+  primary: MenuItem[]
+  social: MenuItem[]
+}
+
+const siteChrome = async (): Promise<SiteChrome> => {
+  const [home, primary, social] = await Promise.all([
+    homePage(),
+    getMenu("primary"),
+    getMenu("social"),
+  ])
+  return {
+    home: home?.data,
+    primary: primary?.items ?? [],
+    social: social?.items ?? [],
+  }
+}
+
+export {
+  categoryWithPosts,
+  homePage,
+  publishedPost,
+  showcaseCategories,
+  siteChrome,
+}
+export type { CategoryWithPosts, Entry, SiteChrome }

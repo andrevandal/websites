@@ -1,35 +1,21 @@
-// Tailwind scans for literal class names, so every variant is spelled out.
-const CORNERS = {
-  md: {
-    top: "rounded-t-md overflow-hidden",
-    bottom: "rounded-b-md overflow-hidden",
-    both: "rounded-md overflow-hidden",
-  },
-  lg: {
-    top: "rounded-t-lg overflow-hidden",
-    bottom: "rounded-b-lg overflow-hidden",
-    both: "rounded-lg overflow-hidden",
-  },
-}
-
-const cornerClass = (
-  corners: string | null | undefined,
-  radius: keyof typeof CORNERS
-): string =>
-  corners === "top" || corners === "bottom" || corners === "both"
-    ? CORNERS[radius][corners]
-    : ""
-
 // Light text on a dark background; the prose modifiers reach descendants.
 const DARK_PROSE =
   "prose-headings:text-white prose-p:text-white prose-a:text-white prose-strong:text-white prose-em:text-white prose-li:text-white"
 
-const toneClass = (tone: string | null | undefined): string =>
-  tone === "dark" ? DARK_PROSE : ""
+// Figma post body: 16px Geist at 1.3 on the white sheet, one blank line
+// between paragraphs, semibold headings (24px h2, 20px h3).
+const SHEET_PROSE =
+  "prose leading-[1.3] break-words [--tw-prose-body:var(--color-gray-800)] [--tw-prose-headings:var(--color-gray-800)] [--tw-prose-bold:var(--color-gray-800)] [--tw-prose-links:var(--color-gray-800)] prose-p:my-[1.3em] prose-headings:leading-[1.3] prose-headings:font-semibold prose-headings:tracking-[-0.03em]"
 
+const proseClass = (tone: string | null | undefined): string =>
+  tone === "dark" ? `${SHEET_PROSE} ${DARK_PROSE}` : SHEET_PROSE
+
+// The field is free text labelled hex: anything else could inject CSS.
 const backgroundStyle = (
   background: string | null | undefined
 ): string | undefined =>
-  background ? `background-color: ${background}` : undefined
+  background && /^#[\da-f]{3,8}$/i.test(background)
+    ? `background-color: ${background}`
+    : undefined
 
-export { backgroundStyle, cornerClass, toneClass }
+export { backgroundStyle, proseClass }

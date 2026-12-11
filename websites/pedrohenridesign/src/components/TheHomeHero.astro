@@ -1,83 +1,187 @@
 ---
-import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { sanitizeHref } from "emdash"
+import type { Page } from "../../emdash-env"
+import { heroWordsCss } from "@/utils/hero-words"
 import { fileUrl } from "@/utils/images"
 import BaseButton from "./BaseButton.astro"
+import PortraitHead from "./PortraitHead.astro"
+
+type Props = {
+  // The home entry (`pages/inicio`): every piece renders only when its field
+  // is set.
+  page?: Page
+  // Id of the first showcased category: where the primary button scrolls to.
+  firstCategory?: string
+}
+
+const { page, firstCategory } = Astro.props
+
+const words = page?.hero_words?.map(({ word }) => word).filter(Boolean) ?? []
+const wordsCss = heroWordsCss(words.length)
 ---
 
 <section
-  class="flex flex-col rounded-lg bg-gray-50 py-4 sm:pb-6 lg:grid lg:grid-cols-12 lg:items-center lg:justify-between lg:gap-x-6 lg:px-8 lg:py-8"
+  class="relative isolate min-h-208 overflow-clip bg-gray-900 pt-26 pb-11 sm:min-h-206 lg:min-h-146 lg:pt-30 xl:min-h-154.5"
 >
-  <div
-    class="order-2 flex flex-1 flex-col gap-2 px-4 sm:px-6 lg:order-1 lg:col-span-7 lg:col-start-1 lg:px-0"
-  >
-    <h1 class="typography-title max-w-[38ch] font-extrabold text-gray-900">
-      Em um mundo<br />
-      cheio de barulho,<br />
-      design fala mais alto.
-    </h1>
-    <p class="mb-4 max-w-[38ch] text-xl text-gray-900 lg:text-2xl">
-      As marcas com crescimento mais expressivo são aquelas que valorizam e
-      investem em design.
-    </p>
-    <BaseButton
-      icon="arrow-down"
-      href="/#identidade-visual"
-      variant="primary"
-      size="medium"
-      class="w-full! sm:w-fit!"
-      increaseSize
+  {wordsCss && <style is:inline set:html={wordsCss} />}
+  <div class="container">
+    <div
+      class="flex flex-col-reverse items-center gap-8 lg:flex-row lg:justify-between xl:pr-26"
     >
-      Conheça meu trabalho
-    </BaseButton>
-  </div>
-  <div
-    class="order-1 flex h-auto w-full flex-1 px-4 lg:order-2 lg:col-span-5 lg:col-start-8 lg:px-0"
-  >
-    <SunPicture
-      src={fileUrl("images/primeira-dobra.png")}
-      width={400}
-      height={444}
-      alt="Pedro Henrique pensativo segurando sua caneta (da mesa digitalizadora) olhado para frente."
-      breakpoints={[
-        { minWidth: 1024, width: 359 },
-        { minWidth: 1280, width: 466 },
-      ]}
-      sizes="(min-width: 1280px) 466px, (min-width: 1024px) 359px, (min-width: 464px) 400px, calc(100vw - 64px)"
-      class="aspect-9/10 h-auto w-full"
-      wrapperClass="w-full"
-      loading="eager"
-    />
+      <div
+        class="flex w-full flex-col items-center gap-6 text-center sm:max-w-[452px] lg:w-[432px] lg:max-w-none lg:items-start lg:gap-8 lg:text-left xl:w-[493px]"
+      >
+        {
+          (page?.hero_title || words.length > 0) && (
+            <h1 class="lg:text-16 w-full text-[length:min(3rem,13vw)] font-extrabold tracking-[-0.06em] whitespace-nowrap uppercase">
+              {page?.hero_title && (
+                <span class="block leading-none text-white">
+                  {page.hero_title}
+                </span>
+              )}
+              {words.length > 0 && (
+                <span class="text-green mt-[5px] block h-[1em] overflow-y-clip leading-none lg:mt-px">
+                  <span class="hero-track flex flex-col">
+                    {words.map((word, i) => (
+                      <span
+                        class="hero-word block opacity-0 first:opacity-100"
+                        data-word={i + 1}
+                      >
+                        {word}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              )}
+            </h1>
+          )
+        }
+        {
+          page?.hero_subtitle && (
+            <p class="text-6 text-offwhite leading-[1.3] text-balance">
+              {page.hero_subtitle}
+            </p>
+          )
+        }
+        {
+          ((firstCategory && page?.hero_primary_label) ||
+            (page?.contact_url && page.hero_secondary_label)) && (
+            <div class="flex flex-col items-center gap-2 lg:flex-row lg:gap-0">
+              {firstCategory && page?.hero_primary_label && (
+                <BaseButton
+                  href={`#${firstCategory}`}
+                  variant="primary"
+                  icon="arrow-down"
+                  class="lg:px-6 lg:py-4 lg:text-xl"
+                >
+                  {page.hero_primary_label}
+                </BaseButton>
+              )}
+              {page?.contact_url && page.hero_secondary_label && (
+                <BaseButton
+                  href={sanitizeHref(page.contact_url)}
+                  variant="link"
+                  class="lg:text-xl"
+                >
+                  {page.hero_secondary_label}
+                </BaseButton>
+              )}
+            </div>
+          )
+        }
+      </div>
+      {
+        /* The topographic lines are a child of the head's box and sized in head
+          widths, so they stay centred on the head at every viewport width. */
+      }
+      <div class="relative w-70 shrink-0 lg:w-[362px] xl:w-[391px]">
+        <picture class="hero-topo">
+          <source
+            media="(min-width: 1024px)"
+            srcset={fileUrl("images/topografia-horizontal.svg")}
+          />
+          <img
+            src={fileUrl("images/topografia-vertical.svg")}
+            alt=""
+            decoding="async"
+            class="size-full max-w-none"
+          />
+        </picture>
+        <PortraitHead
+          width={280}
+          breakpoints={[
+            { minWidth: 1024, width: 362 },
+            { minWidth: 1280, width: 391 },
+          ]}
+          loading="eager"
+          class="w-full"
+        />
+      </div>
+    </div>
   </div>
 </section>
 
-<section
-  class="flex flex-col gap-y-6 lg:grid lg:grid-cols-12 lg:flex-row lg:items-center lg:justify-between lg:gap-x-6"
->
-  <div class="order-1 lg:order-2 lg:col-span-5 lg:col-start-8 lg:flex-1">
-    <SunPicture
-      src={fileUrl("images/sessao_crio-para-marcas.png")}
-      width={432}
-      height={432}
-      alt="Pedro Henrique pensativo segurando sua caneta (da mesa digitalizadora) sentado em sua cadeira. Algo comum em seu cotidiano."
-      breakpoints={[
-        { minWidth: 1024, width: 359 },
-        { minWidth: 1280, width: 466 },
-      ]}
-      sizes="(min-width: 1280px) 466px, (min-width: 1024px) 359px, (min-width: 464px) 432px, calc(100vw - 32px)"
-      class="aspect-square h-auto w-full rounded-lg"
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-  <div
-    class="order-2 lg:order-1 lg:col-span-7 lg:col-start-1 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:px-0"
-  >
-    <h2 class="typography-title max-w-[38ch] font-extrabold text-gray-900">
-      Crio para marcas que ousam inovar e crescer.
-    </h2>
-    <p class="mt-2 max-w-[38ch] text-xl text-gray-900 lg:text-2xl">
-      Use o design como uma vantagem competitiva para aumentar suas vendas e
-      fortalecer o valor da sua marca no mercado.
-    </p>
-  </div>
-</section>
+<style>
+  /* Placement is plan section 3: the box is `--k` head widths wide and its
+     focal point (`--fx`, `--fy`, as fractions of the box) sits on the head's
+     centre. Below lg the portrait asset is 1:2 and `--k` counts its long
+     side. Values come from the Figma frames (375, 640, 1024, 1280). */
+  .hero-topo {
+    --fx: 0.5131;
+    --fy: 0.3472;
+    --k: 4.1;
+    /* Head width / head height (natural 1080x1246). */
+    --head-ratio: calc(1080 / 1246);
+    position: absolute;
+    z-index: -10;
+    pointer-events: none;
+    width: calc(var(--k) / 2 * 100%);
+    aspect-ratio: 1 / 2;
+    left: calc((0.5 - var(--fx) * var(--k) / 2) * 100%);
+    top: calc((0.5 - var(--fy) * var(--k) * var(--head-ratio)) * 100%);
+  }
+
+  @media (min-width: 640px) {
+    .hero-topo {
+      --fx: 0.5;
+      --fy: 0.3582;
+      --k: 4.5714;
+    }
+  }
+
+  /* The vertical asset fades only at top and bottom (the Figma frames never
+     show its sides), but wider viewports do. Fade the sides over the bare
+     margin: zero at the Figma widths, so 375 and 640 are untouched. */
+  @media (max-width: 1023.98px) {
+    .hero-topo {
+      --fade: clamp(0px, calc((100vw - var(--k) / 2 * 280px) / 2), 120px);
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade),
+        #000 calc(100% - var(--fade)),
+        transparent
+      );
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero-topo {
+      --fx: 0.5897;
+      --fy: 0.41;
+      --k: 3.8646;
+      width: calc(var(--k) * 100%);
+      aspect-ratio: 2 / 1;
+      left: calc((0.5 - var(--fx) * var(--k)) * 100%);
+      top: calc((0.5 - var(--fy) * var(--k) * var(--head-ratio) / 2) * 100%);
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .hero-topo {
+      --fx: 0.5954;
+      --fy: 0.4338;
+      --k: 4.0742;
+    }
+  }
+</style>

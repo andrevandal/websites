@@ -1,12 +1,13 @@
 ---
 import { SunPTImage } from "@vandal-websites/sun-ui-emdash/astro"
 
-// Site theme for the shared Portable Text image.
+// Site theme for the shared Portable Text image. The caption follows the
+// block's text color, so it reads on the white sheet and on dark backgrounds.
 const props = Astro.props as Parameters<typeof SunPTImage>[0]
 ---
 
 <SunPTImage
   {...props}
   class="not-prose my-6"
-  captionClass="mt-2 text-center text-sm text-[#666]"
+  captionClass="mt-3 text-center text-sm text-inherit opacity-70"
 />

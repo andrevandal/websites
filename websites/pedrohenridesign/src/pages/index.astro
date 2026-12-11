@@ -27,26 +27,23 @@ const meta = {
 ---
 
 <Layout {...meta}>
-  <TheHomeHero slot="header" />
-  <div
-    class="container mx-auto flex flex-col gap-y-16 py-16 lg:gap-y-22 lg:py-22"
-  >
-    {
-      categories.map(cat => (
-        <TheHomeCategoryListing
-          id={cat.slug}
-          name={cat.category.name}
-          ctaText={cat.category.cta_text}
-          featuresTitle={cat.category.features_title}
-          features={cat.category.features}
-          shrink
-          posts={cat.posts.slice(0, 7).map(post => ({
-            id: post.id,
-            title: post.data.title,
-            cover: post.data.cover,
-          }))}
-        />
-      ))
-    }
-  </div>
+  <TheHomeHero page={home?.data} firstCategory={categories[0]?.slug} />
+  {
+    // Sections alternate between the page colour and the darker one.
+    categories.map((cat, index) => (
+      <TheHomeCategoryListing
+        id={cat.slug}
+        name={cat.category.name}
+        tagline={cat.category.tagline}
+        process={cat.category.process}
+        ctaText={cat.category.cta_text}
+        posts={cat.posts.slice(0, 6).map(post => ({
+          id: post.id,
+          title: post.data.title,
+          cover: post.data.cover,
+        }))}
+        class={index % 2 === 1 ? "bg-gray-900" : undefined}
+      />
+    ))
+  }
 </Layout>

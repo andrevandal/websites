@@ -226,6 +226,60 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "process_stage",
+      "label": "Process stage",
+      "category": "Content",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "label",
+              "label": "Label (e.g. Etapa 01)",
+              "type": "string",
+              "required": true
+            },
+            {
+              "slug": "title",
+              "label": "Title",
+              "type": "string",
+              "required": true
+            },
+            {
+              "slug": "steps",
+              "label": "Steps",
+              "type": "repeater",
+              "validation": {
+                "minItems": 1,
+                "maxItems": 2,
+                "subFields": [
+                  {
+                    "slug": "code",
+                    "label": "Code (e.g. 01.1)",
+                    "type": "string",
+                    "required": true
+                  },
+                  {
+                    "slug": "title",
+                    "label": "Title",
+                    "type": "string",
+                    "required": true
+                  },
+                  {
+                    "slug": "description",
+                    "label": "Description",
+                    "type": "text",
+                    "required": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "collections": [
@@ -237,13 +291,75 @@
       "routable": false,
       "sortOrder": 0,
       "titleField": "title",
-      "description": "The home page. Its SEO panel sets the home page title, description and share image.",
+      "description": "The home page. Holds the home hero, header contact button and footer call-to-action copy; its SEO panel sets the home page title, description and share image.",
       "fields": [
         {
           "slug": "title",
           "label": "Title",
           "type": "string",
           "required": true
+        },
+        {
+          "slug": "hero_title",
+          "label": "Hero title",
+          "type": "string"
+        },
+        {
+          "slug": "hero_words",
+          "label": "Hero words (cycle after the title)",
+          "type": "repeater",
+          "validation": {
+            "minItems": 1,
+            "maxItems": 8,
+            "subFields": [
+              {
+                "slug": "word",
+                "label": "Word",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "slug": "hero_subtitle",
+          "label": "Hero subtitle",
+          "type": "text"
+        },
+        {
+          "slug": "hero_primary_label",
+          "label": "Hero primary button label",
+          "type": "string"
+        },
+        {
+          "slug": "hero_secondary_label",
+          "label": "Hero secondary link label",
+          "type": "string"
+        },
+        {
+          "slug": "contact_url",
+          "label": "Contact URL (WhatsApp)",
+          "type": "url"
+        },
+        {
+          "slug": "nav_contact_label",
+          "label": "Header contact button label",
+          "type": "string"
+        },
+        {
+          "slug": "cta_title",
+          "label": "Footer call-to-action title",
+          "type": "string"
+        },
+        {
+          "slug": "cta_text",
+          "label": "Footer call-to-action text",
+          "type": "text"
+        },
+        {
+          "slug": "cta_button_label",
+          "label": "Footer call-to-action button label",
+          "type": "string"
         }
       ]
     },
@@ -267,6 +383,11 @@
           "label": "Description",
           "type": "text",
           "required": true
+        },
+        {
+          "slug": "tagline",
+          "label": "Tagline",
+          "type": "string"
         },
         {
           "slug": "social_image",
@@ -296,46 +417,14 @@
           "type": "string"
         },
         {
-          "slug": "features_title",
-          "label": "Process title",
-          "type": "string"
-        },
-        {
-          "slug": "features",
-          "label": "Process steps",
-          "type": "repeater",
+          "slug": "process",
+          "label": "Process",
+          "type": "blocks",
           "validation": {
-            "maxItems": 8,
-            "subFields": [
-              {
-                "slug": "icon",
-                "label": "Icon",
-                "type": "select",
-                "required": true,
-                "options": [
-                  "apresentacao",
-                  "codificacao",
-                  "concepcao",
-                  "descoberta",
-                  "entrega",
-                  "mapeamento",
-                  "otimizacao-seo",
-                  "prototipo"
-                ]
-              },
-              {
-                "slug": "title",
-                "label": "Title",
-                "type": "string",
-                "required": true
-              },
-              {
-                "slug": "description",
-                "label": "Description",
-                "type": "text",
-                "required": true
-              }
-            ]
+            "allowedTypes": ["process_stage"],
+            "retiredTypes": [],
+            "minItems": 0,
+            "maxItems": 4
           }
         }
       ]
@@ -416,6 +505,48 @@
       "maxParentsPerChild": null
     }
   ],
+  "menus": [
+    {
+      "name": "primary",
+      "label": "Navegação principal",
+      "items": [
+        {
+          "type": "custom",
+          "label": "ID Visual",
+          "url": "/#identidade-visual"
+        },
+        {
+          "type": "custom",
+          "label": "Web Design",
+          "url": "/#web-design"
+        }
+      ]
+    },
+    {
+      "name": "social",
+      "label": "Redes sociais",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Instagram",
+          "url": "https://www.instagram.com/pedrohenri.design/",
+          "target": "_blank"
+        },
+        {
+          "type": "custom",
+          "label": "Behance",
+          "url": "https://www.behance.net/",
+          "target": "_blank"
+        },
+        {
+          "type": "custom",
+          "label": "WhatsApp",
+          "url": "https://wa.me/5511965712919",
+          "target": "_blank"
+        }
+      ]
+    }
+  ],
   "content": {
     "pages": [
       {
@@ -423,7 +554,30 @@
         "slug": "inicio",
         "status": "published",
         "data": {
-          "title": "Pedro Henri Design - Inovação em cada pixel"
+          "title": "Pedro Henri Design - Inovação em cada pixel",
+          "hero_title": "Design",
+          "hero_words": [
+            {
+              "word": "conecta."
+            },
+            {
+              "word": "posiciona."
+            },
+            {
+              "word": "é estratégia."
+            },
+            {
+              "word": "é resultado."
+            }
+          ],
+          "hero_subtitle": "Marcas que comunicam valor não competem por preço.",
+          "hero_primary_label": "Ver projetos",
+          "hero_secondary_label": "Solicitar proposta",
+          "contact_url": "https://wa.me/5511965712919",
+          "nav_contact_label": "Contato",
+          "cta_title": "Faça do design sua vantagem competitiva.",
+          "cta_text": "Conte sobre o seu negócio e receba uma proposta.",
+          "cta_button_label": "Solicite uma proposta"
         },
         "seo": {
           "title": "Pedro Henri Design - Inovação em cada pixel",
@@ -452,8 +606,7 @@
               "filename": "100-960x538.jpg"
             }
           },
-          "showcase": 0,
-          "features": []
+          "showcase": 0
         }
       },
       {
@@ -469,29 +622,47 @@
               "filename": "imagem-social.png"
             }
           },
-          "showcase": 2,
+          "showcase": 1,
           "cta_text": "Portfólio completo",
-          "features_title": "Processo pensado para fortalecer sua marca",
-          "features": [
+          "tagline": "A forma como sua marca é reconhecida, lembrada e escolhida.",
+          "process": [
             {
-              "icon": "descoberta",
-              "title": "1. Imersão",
-              "description": "A essência da sua marca é coletada por meio de um briefing detalhado, capturando os valores e objetivos que guiarão todo o projeto."
+              "_type": "process_stage",
+              "_version": 1,
+              "_key": "stg1",
+              "label": "Etapa 01",
+              "title": "Estratégia",
+              "steps": [
+                {
+                  "code": "01.1",
+                  "title": "Imersão & diagnóstico",
+                  "description": "Briefing aprofundado, análise de mercado e concorrência para entender o negócio antes de qualquer decisão visual."
+                },
+                {
+                  "code": "01.2",
+                  "title": "Posicionamento",
+                  "description": "A síntese do diagnóstico em uma direção clara: o que sua marca representa, para quem e por que ela é diferente."
+                }
+              ]
             },
             {
-              "icon": "concepcao",
-              "title": "2. Concepção",
-              "description": "É analisado o mercado e referências visuais, alinhando a estratégia ao que sua marca precisa comunicar, sempre com foco em inovação e relevância."
-            },
-            {
-              "icon": "apresentacao",
-              "title": "3. Apresentação",
-              "description": "Você recebe o projeto final com explicações claras sobre cada escolha criativa, entendendo como chegamos à identidade perfeita para sua marca."
-            },
-            {
-              "icon": "entrega",
-              "title": "4. Entrega",
-              "description": "É enviado a você todos os arquivos necessários e guias práticas para a aplicação da nova identidade em qualquer mídia."
+              "_type": "process_stage",
+              "_version": 1,
+              "_key": "stg2",
+              "label": "Etapa 02",
+              "title": "Criação",
+              "steps": [
+                {
+                  "code": "02.1",
+                  "title": "Identidade visual",
+                  "description": "Logo, tipografia, cores e grafismos. Cada escolha conectada à estratégia e apresentada com sua justificativa."
+                },
+                {
+                  "code": "02.2",
+                  "title": "Guia de marca",
+                  "description": "Arquivos finais e diretrizes de aplicação para que a marca seja reconhecida com consistência em qualquer ponto de contato."
+                }
+              ]
             }
           ]
         }
@@ -509,29 +680,47 @@
               "filename": "imagem-social.png"
             }
           },
-          "showcase": 1,
+          "showcase": 2,
           "cta_text": "Portfólio completo",
-          "features_title": "Processo pensado para gerar resultado",
-          "features": [
+          "tagline": "Sua marca no ambiente onde a decisão de compra acontece.",
+          "process": [
             {
-              "icon": "mapeamento",
-              "title": "1. Mapeamento",
-              "description": "Os dados indispensáveis para o desenvolvimento da interface é reunido através de um briefing detalhado."
+              "_type": "process_stage",
+              "_version": 1,
+              "_key": "stg1",
+              "label": "Etapa 01",
+              "title": "Estratégia",
+              "steps": [
+                {
+                  "code": "01.1",
+                  "title": "Mapeamento",
+                  "description": "Objetivos, público e concorrência. O que o site precisa resolver e para quem ele fala."
+                },
+                {
+                  "code": "01.2",
+                  "title": "Arquitetura & copy",
+                  "description": "Estrutura de páginas e textos estratégicos: a mensagem certa, na ordem certa, conduzindo o visitante à ação."
+                }
+              ]
             },
             {
-              "icon": "prototipo",
-              "title": "2. Protótipo",
-              "description": "É feito um protótipo interativo focado na experiência do usuário, permitindo uma prévia clara antes do desenvolvimento."
-            },
-            {
-              "icon": "codificacao",
-              "title": "3. Desenvolvimento",
-              "description": "Após a aprovação, transformamos o design em um site funcional e completo, focado em gerar resultado."
-            },
-            {
-              "icon": "otimizacao-seo",
-              "title": "4. Otimizações",
-              "description": "Executamos a otimização para assegurar velocidade, acessibilidade e SEO para maximizar sua visibilidade."
+              "_type": "process_stage",
+              "_version": 1,
+              "_key": "stg2",
+              "label": "Etapa 02",
+              "title": "Construção",
+              "steps": [
+                {
+                  "code": "02.1",
+                  "title": "Interface & protótipo",
+                  "description": "Design de interface em um protótipo interativo, com a experiência validada antes de qualquer linha de código."
+                },
+                {
+                  "code": "02.2",
+                  "title": "Desenvolvimento & performance",
+                  "description": "Site responsivo, publicado e otimizado em velocidade, acessibilidade e SEO. Pronto para ser encontrado e converter."
+                }
+              ]
             }
           ]
         }

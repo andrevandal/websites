@@ -1,0 +1,64 @@
+---
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { cn } from "@vandal-websites/sun-ui"
+import { mediaFormat, mediaSource } from "@vandal-websites/sun-ui-emdash"
+import type { MediaValue } from "@vandal-websites/sun-ui-emdash"
+
+type Props = {
+  href: string
+  title: string
+  cover: MediaValue
+  // Rendered width of the card at the smallest screens; `breakpoints`
+  // describes the wider tiers (see SunPicture, which derives `sizes` from them).
+  width: number
+  breakpoints?: { minWidth: number; width: number }[]
+  loading?: "eager" | "lazy"
+  // The large first card of the mosaic: its caption grows at xl.
+  featured?: boolean
+  class?: string
+}
+
+const {
+  href,
+  title,
+  cover,
+  width,
+  breakpoints,
+  loading = "lazy",
+  featured = false,
+  class: className,
+} = Astro.props
+---
+
+<a
+  href={href}
+  class={cn(
+    "group focus-visible:outline-green relative block aspect-[389/292.31] overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2",
+    className
+  )}
+>
+  <SunPicture
+    src={mediaSource(cover, Astro)}
+    width={width}
+    height={Math.round((width * 292.31) / 389)}
+    format={mediaFormat(cover)}
+    alt={cover.alt ?? ""}
+    breakpoints={breakpoints}
+    loading={loading}
+    decoding="async"
+    wrapperClass="size-full"
+    class="size-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-110"
+  />
+  <span
+    aria-hidden="true"
+    class="absolute inset-0 bg-linear-to-t from-black/50 to-transparent to-50%"
+  ></span>
+  <span
+    class={cn(
+      "absolute inset-x-0 bottom-0 px-6 py-4 leading-[normal] font-medium tracking-[-0.03em] text-offwhite text-shadow-[0_2px_6px_#00000026,0_1px_2px_#0000004d]",
+      featured && "xl:px-8 xl:py-6 xl:text-2xl"
+    )}
+  >
+    {title}
+  </span>
+</a>

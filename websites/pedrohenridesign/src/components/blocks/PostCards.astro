@@ -1,5 +1,5 @@
 ---
-import { backgroundStyle, toneClass } from "@/cms/blocks"
+import { backgroundStyle, proseClass } from "@/cms/blocks"
 import type { PostContentPostCardsBlock } from "../../../emdash-env"
 
 type Props = {
@@ -17,13 +17,13 @@ const paragraphs = (body: string | null | undefined): string[][] =>
     .map(paragraph => paragraph.split("\n"))
 ---
 
-<div class="flex w-full flex-wrap gap-4 pb-4">
+<div class="flex w-full flex-wrap gap-4 px-4 py-12 lg:px-12">
   {
     (value.cards ?? []).map(card => (
       <div
         class:list={[
-          "prose flex min-w-full flex-1 flex-col rounded-md p-6 sm:min-w-[250px] sm:p-8",
-          toneClass(card.tone),
+          "max-w-none min-w-full flex-1 rounded-lg p-6 sm:min-w-[250px] sm:p-8",
+          proseClass(card.tone),
         ]}
         style={backgroundStyle(card.background)}
       >

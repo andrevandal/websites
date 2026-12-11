@@ -658,8 +658,9 @@ const navigationPhase = async (page: Page, origin: string, check: Check) => {
     await page.locator("#menu a").first().click()
     assert((await button.getAttribute("aria-expanded")) === "false")
     await button.press("Space")
-    // The home route has no main element. This gutter is outside its header,
-    // menu, content links, and footer links; dispatch a real outside click.
+    // At the bottom-left edge the point lands on page content inside main,
+    // outside the fixed header, menu, and links; dispatch a real outside
+    // click.
     assert(
       await page.evaluate(
         () => !document.elementFromPoint(2, innerHeight - 2)?.closest("header")
