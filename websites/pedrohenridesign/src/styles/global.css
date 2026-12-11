@@ -42,6 +42,28 @@
   /* Figma effect style "Neon PH": the primary button glow. */
   --shadow-neon:
     0 8px 40px -8px #76b23626, 0 2px 12px #b1ea7533, inset 0 1px 1px #ffffff66;
+
+  /* Cards appended by "Exibir mais". */
+  --animate-reveal: reveal 250ms ease-out both;
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+}
+
+/* Figma prototype: every navigation dissolves in 250ms ease-out. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+    animation-timing-function: ease-out;
+  }
 }
 
 @utility text-* {

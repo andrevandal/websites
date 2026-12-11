@@ -73,6 +73,14 @@ const { category, posts, nextHref } = Astro.props
 
       const firstNew = grid.children.length
       grid.insertAdjacentHTML("beforeend", html)
+      // The new cards rise in one after another; reduced motion skips it.
+      Array.from(grid.children)
+        .slice(firstNew)
+        .forEach((item, index) => {
+          const card = item as HTMLElement
+          card.classList.add("motion-safe:animate-reveal")
+          card.style.animationDelay = `${index * 40}ms`
+        })
 
       // The URL holds the grid's state, so a reload or a shared link renders
       // the same batches on the server.

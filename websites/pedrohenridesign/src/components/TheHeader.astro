@@ -13,26 +13,28 @@ const focusRing =
 
 // Figma "Navigation/Navbar" (lg+) and "Navigation/Mobile Menu" (below lg):
 // a menu item is a row of the panel under the bar, then a "Nav Link".
+// Hover timings follow the Figma prototype: links 150ms linear, the
+// outline button 150ms ease-in, the panel 300ms ease-out.
 const linkClass = [
   "flex w-full items-center justify-between pt-4 pb-[15px] text-6 leading-none font-medium tracking-[0.03em] text-offwhite",
-  "lg:relative lg:inline-flex lg:w-auto lg:px-6 lg:py-3 lg:text-base lg:text-offwhite/70 lg:transition-colors lg:hover:text-offwhite",
-  "lg:after:absolute lg:after:inset-x-6 lg:after:bottom-1 lg:after:h-px lg:after:bg-green lg:after:opacity-0 lg:after:transition-opacity lg:hover:after:opacity-100",
+  "lg:relative lg:inline-flex lg:w-auto lg:px-6 lg:py-3 lg:text-base lg:text-offwhite/70 lg:transition-colors lg:duration-150 lg:ease-linear lg:hover:text-offwhite",
+  "lg:after:absolute lg:after:inset-x-6 lg:after:top-9 lg:after:h-px lg:after:origin-left lg:after:scale-x-0 lg:after:bg-green lg:after:transition-transform lg:after:duration-150 lg:after:ease-linear lg:hover:after:scale-x-100 motion-reduce:after:transition-none",
   focusRing,
 ].join(" ")
 
 // The contact link is one anchor: the primary button of the panel below lg,
 // the small outline "Contato" button from lg. Same values as BaseButton.
 const contactClass = [
-  "w-full gap-x-2 bg-linear-to-r/srgb from-green to-green-600 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow] duration-200 ease-out hover:bg-none hover:bg-green-950 hover:text-green hover:shadow-none",
-  "lg:w-fit lg:border lg:border-green lg:bg-none lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:hover:bg-green/10 lg:hover:text-offwhite",
+  "relative isolate w-full gap-x-2 bg-green-950 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow] duration-150 ease-linear before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] before:transition-opacity before:duration-150 before:ease-linear hover:text-green hover:shadow-none hover:before:opacity-0",
+  "lg:w-fit lg:border lg:border-green lg:bg-transparent lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:ease-in lg:before:hidden lg:hover:bg-green/10 lg:hover:text-offwhite",
   focusRing,
 ].join(" ")
 
 // Below lg the list is the panel. Closed, it is `invisible`, so its links
 // leave the tab order. Opening flips `visibility` at once (links focusable
-// right away); closing flips it after the 200ms fade.
+// right away); closing flips it after the 300ms fade.
 const menuClass = [
-  "invisible absolute inset-x-0 top-18 -translate-y-2 border-b border-white/15 bg-gray-900/80 px-4 pt-4 pb-[23px] opacity-0 backdrop-blur-[8px] transition-[opacity,translate,visibility] ease-out [transition-delay:0s,0s,200ms] [transition-duration:200ms,200ms,0s] motion-reduce:transition-none",
+  "invisible absolute inset-x-0 top-18 -translate-y-2 border-b border-white/15 bg-gray-900/80 px-4 pt-4 pb-[23px] opacity-0 backdrop-blur-[8px] transition-[opacity,translate,visibility] ease-out [transition-delay:0s,0s,300ms] [transition-duration:300ms,300ms,0s] motion-reduce:transition-none",
   "peer-aria-expanded:visible peer-aria-expanded:translate-y-0 peer-aria-expanded:opacity-100 peer-aria-expanded:[transition-delay:0s]",
   "lg:visible lg:static lg:flex lg:translate-y-0 lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:opacity-100 lg:backdrop-blur-none",
 ].join(" ")

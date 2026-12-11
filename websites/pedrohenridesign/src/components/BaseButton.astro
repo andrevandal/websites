@@ -23,21 +23,23 @@ const {
 // Figma strokes sit inside the box: the outline's 1px border comes out of
 // its padding, so every variant keeps the same size. `smIcon` is the small
 // button with a trailing icon, which has a wider leading edge in Figma.
+// Hover timings are the Figma prototype's (150ms; easing per variant). A
+// gradient cannot transition, so the primary one is a layer that fades out.
 const variants = {
   primary: {
-    look: "bg-linear-to-r/srgb from-green to-green-600 text-green-950 shadow-neon hover:bg-none hover:bg-green-950 hover:text-green hover:shadow-none",
+    look: "bg-green-950 text-green-950 shadow-neon ease-linear before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] before:transition-opacity before:duration-150 before:ease-linear hover:text-green hover:shadow-none hover:before:opacity-0",
     sm: "px-4 py-2.5",
     smIcon: "py-2.5 pr-4 pl-6",
     md: "px-5 py-3.5",
   },
   outline: {
-    look: "border border-green text-offwhite hover:bg-green/10",
+    look: "border border-green text-offwhite ease-in hover:bg-green/10",
     sm: "px-[15px] py-[9px]",
     smIcon: "py-[9px] pr-[15px] pl-[23px]",
     md: "px-[19px] py-[13px]",
   },
   link: {
-    look: "relative text-offwhite/70 hover:text-offwhite after:absolute after:inset-x-6 after:bottom-1 after:h-px after:bg-green after:opacity-0 after:transition-opacity hover:after:opacity-100",
+    look: "text-offwhite/70 ease-linear hover:text-offwhite after:absolute after:inset-x-6 after:top-9 after:h-px after:origin-left after:scale-x-0 after:bg-green after:transition-transform after:duration-150 after:ease-linear hover:after:scale-x-100 motion-reduce:after:transition-none",
     sm: "px-6 py-3",
     smIcon: "px-6 py-3",
     md: "px-6 py-3",
@@ -50,7 +52,7 @@ const sizing = variants[variant][size === "sm" && icon ? "smIcon" : size]
   as="a"
   href={href}
   className={cn(
-    "focus-visible:outline-green gap-x-2 font-medium tracking-[0.03em] whitespace-nowrap transition-[color,background-color,box-shadow] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2",
+    "focus-visible:outline-green relative isolate gap-x-2 font-medium tracking-[0.03em] whitespace-nowrap transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
     variants[variant].look,
     sizing,
     // After the sizing: a caller's `text-xl` would drop an earlier `leading-none`.
