@@ -43,11 +43,6 @@
   --shadow-neon:
     0 8px 40px -8px #76b23626, 0 2px 12px #b1ea7533, inset 0 1px 1px #ffffff66;
 
-  /* The same glow, stronger: the primary button on hover. */
-  --shadow-neon-strong:
-    0 8px 40px -4px #76b23659, 0 2px 16px #b1ea7599, 0 0 32px #b1ea7573,
-    inset 0 1px 1px #ffffff66;
-
   /* Cards appended by "Exibir mais". */
   --animate-reveal: reveal 500ms var(--ease-out) both;
   @keyframes reveal {

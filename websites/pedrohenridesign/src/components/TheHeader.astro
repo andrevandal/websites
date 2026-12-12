@@ -26,8 +26,8 @@ const linkClass = [
 // The contact link is one anchor: the primary button of the panel below lg,
 // the small outline "Contato" button from lg. Same values as BaseButton.
 const contactClass = [
-  "group/btn relative isolate w-full gap-x-2 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow,scale] duration-200 ease-out select-none before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] hover:shadow-neon-strong motion-safe:active:scale-[0.97]",
-  "lg:w-fit lg:border lg:border-green lg:bg-transparent lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:before:hidden lg:hover:bg-green/10 lg:hover:text-offwhite lg:hover:shadow-none",
+  "group/btn relative isolate w-full gap-x-2 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow,scale] duration-200 ease-out select-none before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] after:absolute after:inset-0 after:-z-10 after:opacity-55 after:shadow-[0_0_32px_#b0e97573] after:transition-opacity after:duration-200 after:ease-out hover:after:opacity-100 motion-safe:active:scale-[0.97]",
+  "lg:w-fit lg:border lg:border-green lg:bg-transparent lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:before:hidden lg:after:hidden lg:hover:bg-green/10 lg:hover:text-offwhite",
   focusRing,
 ].join(" ")
 
@@ -68,13 +68,13 @@ const menuClass = [
         aria-expanded="false"
         class={`peer group flex size-10 cursor-pointer items-center justify-center text-offwhite lg:hidden ${focusRing}`}
       >
-        {/* Two bars that turn into a cross: 2px bars 24px apart in 32px. */}
-        <span aria-hidden="true" class="relative block size-8">
+        {/* Two 20 x 1.5px bars, 6px apart, that turn into a cross. */}
+        <span aria-hidden="true" class="flex flex-col gap-1.5">
           <span
-            class="absolute inset-x-1 top-[7px] h-0.5 bg-current transition-transform duration-200 ease-out group-aria-expanded:translate-y-[8px] group-aria-expanded:rotate-45"
+            class="block h-[1.5px] w-5 bg-current transition-transform duration-200 ease-out group-aria-expanded:translate-y-[3.75px] group-aria-expanded:rotate-45"
           ></span>
           <span
-            class="absolute inset-x-1 top-[23px] h-0.5 bg-current transition-transform duration-200 ease-out group-aria-expanded:-translate-y-[8px] group-aria-expanded:-rotate-45"
+            class="block h-[1.5px] w-5 bg-current transition-transform duration-200 ease-out group-aria-expanded:-translate-y-[3.75px] group-aria-expanded:-rotate-45"
           ></span>
         </span>
       </button>

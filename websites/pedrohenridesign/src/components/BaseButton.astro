@@ -25,10 +25,11 @@ const {
 // button with a trailing icon, which has a wider leading edge in Figma.
 // Colors ease over 200ms, the press scales to 0.97 and the trailing icon
 // nudges toward its direction on hover; reduced motion keeps the colors only.
-// The primary button intensifies its glow on hover instead of darkening.
+// The primary button intensifies its glow on hover instead of darkening: the
+// glow is a layer whose opacity goes from 0.55 to 1.
 const variants = {
   primary: {
-    look: "text-green-950 shadow-neon before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] hover:shadow-neon-strong",
+    look: "text-green-950 shadow-neon before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] after:absolute after:inset-0 after:-z-10 after:opacity-55 after:shadow-[0_0_32px_#b0e97573] after:transition-opacity after:duration-200 after:ease-out hover:after:opacity-100",
     sm: "px-4 py-2.5",
     smIcon: "py-2.5 pr-4 pl-6",
     md: "px-5 py-3.5",
