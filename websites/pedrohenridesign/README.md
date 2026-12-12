@@ -179,16 +179,14 @@ render on demand (`output: "server"`), so no asset hostname is needed to build.
 Code-owned keys in the media bucket (staging and production each need them;
 never overwrite an existing key, upload new content under a new key):
 
-| Key                                 | Used for                   |
-| ----------------------------------- | -------------------------- |
-| `images/retrato-pedro.png`          | Hero and footer portrait   |
-| `images/topografia-horizontal.svg`  | Hero background from `lg`  |
-| `images/topografia-vertical.svg`    | Hero background below `lg` |
-| `images/logo-pedrohenri-claro.svg`  | Footer logo                |
-| `images/icone-pedrohenri-claro.svg` | Header mark                |
-| `images/imagem-social.png`          | Default social image       |
-| `fonts/Geist-Variable.woff2`        | Geist, all weights         |
-| `fonts/Geist-OFL.txt`               | Geist license (OFL-1.1)    |
+| Key                                 | Used for                 |
+| ----------------------------------- | ------------------------ |
+| `images/retrato-pedro.png`          | Hero and footer portrait |
+| `images/logo-pedrohenri-claro.svg`  | Footer logo              |
+| `images/icone-pedrohenri-claro.svg` | Header mark              |
+| `images/imagem-social.png`          | Default social image     |
+| `fonts/Geist-Variable.woff2`        | Geist, all weights       |
+| `fonts/Geist-OFL.txt`               | Geist license (OFL-1.1)  |
 
 The font is served from the bucket with CORS open (`access-control-allow-origin:
 *`) and preloaded; see [ATTRIBUTION.md](../../ATTRIBUTION.md).
