@@ -2,7 +2,8 @@
 import { sanitizeHref } from "emdash"
 import type { Page } from "../../emdash-env"
 import { heroWordsCss } from "@/utils/hero-words"
-import { fileUrl } from "@/utils/images"
+import topoHorizontal from "@/assets/topografia-horizontal.svg?raw"
+import topoVertical from "@/assets/topografia-vertical.svg?raw"
 import BaseButton from "./BaseButton.astro"
 import PortraitHead from "./PortraitHead.astro"
 
@@ -35,22 +36,23 @@ const wordsCss = heroWordsCss(words.length)
           (page?.hero_title || words.length > 0) && (
             <h1 class="lg:text-16 w-full text-[length:min(3rem,13vw)] font-extrabold tracking-[-0.06em] whitespace-nowrap uppercase">
               {page?.hero_title && (
-                <span class="block leading-none text-white">
+                <span class="intro block leading-none text-white">
                   {page.hero_title}
                 </span>
               )}
               {words.length > 0 && (
-                <span class="text-green mt-[5px] block h-[1em] overflow-y-clip leading-none lg:mt-px">
-                  <span class="hero-track flex flex-col">
-                    {words.map((word, i) => (
-                      <span
-                        class="hero-word block opacity-0 first:opacity-100"
-                        data-word={i + 1}
-                      >
-                        {word}
-                      </span>
-                    ))}
-                  </span>
+                <span
+                  class="intro text-green mt-[5px] grid h-[1em] leading-none lg:mt-px"
+                  style="--i:1"
+                >
+                  {words.map((word, i) => (
+                    <span
+                      class="hero-word col-start-1 row-start-1 block opacity-0 first:opacity-100"
+                      data-word={i + 1}
+                    >
+                      {word}
+                    </span>
+                  ))}
                 </span>
               )}
             </h1>
@@ -58,7 +60,10 @@ const wordsCss = heroWordsCss(words.length)
         }
         {
           page?.hero_subtitle && (
-            <p class="text-6 text-offwhite leading-[1.3] text-balance">
+            <p
+              class="intro text-6 text-offwhite leading-[1.3] text-balance"
+              style="--i:2"
+            >
               {page.hero_subtitle}
             </p>
           )
@@ -66,7 +71,10 @@ const wordsCss = heroWordsCss(words.length)
         {
           ((firstCategory && page?.hero_primary_label) ||
             (page?.contact_url && page.hero_secondary_label)) && (
-            <div class="flex flex-col items-center gap-2 lg:flex-row lg:gap-0">
+            <div
+              class="intro flex flex-col items-center gap-2 lg:flex-row lg:gap-0"
+              style="--i:3"
+            >
               {firstCategory && page?.hero_primary_label && (
                 <BaseButton
                   href={`#${firstCategory}`}
@@ -95,18 +103,11 @@ const wordsCss = heroWordsCss(words.length)
           widths, so they stay centred on the head at every viewport width. */
       }
       <div class="relative w-70 shrink-0 lg:w-[362px] xl:w-[391px]">
-        <picture class="hero-topo">
-          <source
-            media="(min-width: 1024px)"
-            srcset={fileUrl("images/topografia-horizontal.svg")}
-          />
-          <img
-            src={fileUrl("images/topografia-vertical.svg")}
-            alt=""
-            decoding="async"
-            class="size-full max-w-none"
-          />
-        </picture>
+        {/* Inline, so the lines can draw themselves (see the style below). */}
+        <div class="hero-topo" aria-hidden="true">
+          <div class="size-full lg:hidden" set:html={topoVertical} />
+          <div class="hidden size-full lg:block" set:html={topoHorizontal} />
+        </div>
         <PortraitHead
           width={280}
           breakpoints={[
@@ -114,7 +115,7 @@ const wordsCss = heroWordsCss(words.length)
             { minWidth: 1280, width: 391 },
           ]}
           loading="eager"
-          class="w-full"
+          class="intro-portrait w-full"
         />
       </div>
     </div>
@@ -122,6 +123,35 @@ const wordsCss = heroWordsCss(words.length)
 </section>
 
 <style>
+  /* The lines draw once, each one a little after the previous. Every path has
+     `pathLength="1"`, so one dash as long as the path, pushed one length away,
+     hides it; the offset then slides to 0. `--d` is the path's index. */
+  .hero-topo :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-topo :global(g[stroke] path) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: topo-draw 2400ms var(--ease-out) forwards;
+    animation-delay: calc(var(--d) * 40ms);
+  }
+
+  @keyframes topo-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-topo :global(g[stroke] path) {
+      stroke-dasharray: none;
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+  }
+
   /* Placement is plan section 3: the box is `--k` head widths wide and its
      focal point (`--fx`, `--fy`, as fractions of the box) sits on the head's
      centre. Below lg the portrait asset is 1:2 and `--k` counts its long

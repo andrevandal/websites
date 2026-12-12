@@ -13,28 +13,29 @@ const focusRing =
 
 // Figma "Navigation/Navbar" (lg+) and "Navigation/Mobile Menu" (below lg):
 // a menu item is a row of the panel under the bar, then a "Nav Link".
-// Hover timings follow the Figma prototype: links 150ms linear, the
-// outline button 150ms ease-in, the panel 300ms ease-out.
+// Links ease their color in 200ms and draw the underline in 250ms; the link
+// of the section on screen (`data-active`, set below) keeps both. The panel
+// fades in 200ms ease-out.
 const linkClass = [
   "flex w-full items-center justify-between pt-4 pb-[15px] text-6 leading-none font-medium tracking-[0.03em] text-offwhite",
-  "lg:relative lg:inline-flex lg:w-auto lg:px-6 lg:py-3 lg:text-base lg:text-offwhite/70 lg:transition-colors lg:duration-150 lg:ease-linear lg:hover:text-offwhite",
-  "lg:after:absolute lg:after:inset-x-6 lg:after:top-9 lg:after:h-px lg:after:origin-left lg:after:scale-x-0 lg:after:bg-green lg:after:transition-transform lg:after:duration-150 lg:after:ease-linear lg:hover:after:scale-x-100 motion-reduce:after:transition-none",
+  "lg:relative lg:inline-flex lg:w-auto lg:px-6 lg:py-3 lg:text-base lg:text-offwhite/70 lg:transition-colors lg:duration-200 lg:ease-out lg:hover:text-offwhite lg:data-active:text-offwhite",
+  "lg:after:absolute lg:after:inset-x-6 lg:after:top-9 lg:after:h-px lg:after:origin-left lg:after:scale-x-0 lg:after:bg-green lg:after:transition-transform lg:after:duration-250 lg:after:ease-out lg:hover:after:scale-x-100 lg:data-active:after:scale-x-100 motion-reduce:after:transition-none",
   focusRing,
 ].join(" ")
 
 // The contact link is one anchor: the primary button of the panel below lg,
 // the small outline "Contato" button from lg. Same values as BaseButton.
 const contactClass = [
-  "relative isolate w-full gap-x-2 bg-green-950 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow] duration-150 ease-linear before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] before:transition-opacity before:duration-150 before:ease-linear hover:text-green hover:shadow-none hover:before:opacity-0",
-  "lg:w-fit lg:border lg:border-green lg:bg-transparent lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:ease-in lg:before:hidden lg:hover:bg-green/10 lg:hover:text-offwhite",
+  "group/btn relative isolate w-full gap-x-2 bg-green-950 px-5 py-3.5 leading-none font-medium tracking-[0.03em] whitespace-nowrap text-green-950 shadow-neon transition-[color,background-color,box-shadow,scale] duration-200 ease-out select-none before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] before:transition-opacity before:duration-200 before:ease-out hover:text-green hover:shadow-none hover:before:opacity-0 motion-safe:active:scale-[0.97]",
+  "lg:w-fit lg:border lg:border-green lg:bg-transparent lg:px-[15px] lg:py-[9px] lg:text-offwhite lg:shadow-none lg:before:hidden lg:hover:bg-green/10 lg:hover:text-offwhite",
   focusRing,
 ].join(" ")
 
 // Below lg the list is the panel. Closed, it is `invisible`, so its links
 // leave the tab order. Opening flips `visibility` at once (links focusable
-// right away); closing flips it after the 300ms fade.
+// right away); closing flips it after the 200ms fade.
 const menuClass = [
-  "invisible absolute inset-x-0 top-18 -translate-y-2 border-b border-white/15 bg-gray-900/80 px-4 pt-4 pb-[23px] opacity-0 backdrop-blur-[8px] transition-[opacity,translate,visibility] ease-out [transition-delay:0s,0s,300ms] [transition-duration:300ms,300ms,0s] motion-reduce:transition-none",
+  "invisible absolute inset-x-0 top-18 -translate-y-2 border-b border-white/15 bg-gray-900/80 px-4 pt-4 pb-[23px] opacity-0 backdrop-blur-[8px] transition-[opacity,translate,visibility] ease-out [transition-delay:0s,0s,200ms] [transition-duration:200ms,200ms,0s] motion-reduce:transition-none",
   "peer-aria-expanded:visible peer-aria-expanded:translate-y-0 peer-aria-expanded:opacity-100 peer-aria-expanded:[transition-delay:0s]",
   "lg:visible lg:static lg:flex lg:translate-y-0 lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:opacity-100 lg:backdrop-blur-none",
 ].join(" ")
@@ -45,7 +46,8 @@ const menuClass = [
   <!-- The bar's glass is a layer under the content, not the nav itself: the
        panel has its own backdrop blur and must not sit inside another one. -->
   <nav
-    class="fixed inset-x-0 top-0 z-20 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-18 before:border-b before:border-white/15 before:bg-gray-900/80 before:backdrop-blur-[8px] lg:before:backdrop-blur-[4px]"
+    id="navbar"
+    class="fixed inset-x-0 top-0 z-20 before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-18 before:border-b before:border-white/15 before:bg-gray-900/80 before:opacity-0 before:backdrop-blur-[8px] before:transition-opacity before:duration-300 before:ease-out has-aria-expanded:before:opacity-100 data-scrolled:before:opacity-100 lg:before:backdrop-blur-[4px]"
   >
     <div class="container flex h-18 items-center justify-between">
       <a href="/#topo" class={`block shrink-0 ${focusRing}`}>
@@ -66,18 +68,15 @@ const menuClass = [
         aria-expanded="false"
         class={`peer group flex size-10 cursor-pointer items-center justify-center text-offwhite lg:hidden ${focusRing}`}
       >
-        <SunIcon
-          name="menu"
-          width={32}
-          height={32}
-          class="group-aria-expanded:hidden"
-        />
-        <SunIcon
-          name="close"
-          width={32}
-          height={32}
-          class="hidden group-aria-expanded:block"
-        />
+        {/* Two bars that turn into a cross: 2px bars 24px apart in 32px. */}
+        <span aria-hidden="true" class="relative block size-8">
+          <span
+            class="absolute inset-x-1 top-[7px] h-0.5 bg-current transition-transform duration-200 ease-out group-aria-expanded:translate-y-[8px] group-aria-expanded:rotate-45"
+          ></span>
+          <span
+            class="absolute inset-x-1 top-[23px] h-0.5 bg-current transition-transform duration-200 ease-out group-aria-expanded:-translate-y-[8px] group-aria-expanded:-rotate-45"
+          ></span>
+        </span>
       </button>
       <ul id="menu" role="list" class={menuClass}>
         {
@@ -130,7 +129,40 @@ const menuClass = [
   </nav>
 </header>
 <script>
+  const navbar = document.getElementById("navbar") as HTMLElement
   const menuButton = document.getElementById("menu-button") as HTMLButtonElement
+
+  // The bar is clear at the top and turns to glass once the page scrolls.
+  const onScroll = () =>
+    navbar.toggleAttribute("data-scrolled", window.scrollY > 24)
+  onScroll()
+  addEventListener("scroll", onScroll, { passive: true })
+
+  // The link whose target section is on screen stays highlighted: the home
+  // sections and a category page's own section share the link's `#id`.
+  const links = [
+    ...document.querySelectorAll<HTMLAnchorElement>("#menu a[href*='#']"),
+  ]
+  const sections = new Map<Element, HTMLAnchorElement>(
+    links.flatMap(link => {
+      const section = document.getElementById(new URL(link.href).hash.slice(1))
+      return section ? [[section, link] as const] : []
+    })
+  )
+  const spy = new IntersectionObserver(
+    entries =>
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return
+        links.forEach(link =>
+          link.toggleAttribute(
+            "data-active",
+            link === sections.get(entry.target)
+          )
+        )
+      }),
+    { rootMargin: "-45% 0px -50% 0px" }
+  )
+  sections.forEach((_, section) => spy.observe(section))
 
   const isOpen = () => menuButton.getAttribute("aria-expanded") === "true"
   const setOpen = (open: boolean) =>

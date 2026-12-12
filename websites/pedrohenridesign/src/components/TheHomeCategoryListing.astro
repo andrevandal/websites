@@ -80,7 +80,7 @@ const portfolioUrl = `/categorias/${id}/`
 
 <section id={id} class={cn("py-16 lg:py-20", className)} {...props}>
   <div class="container flex flex-col gap-12 sm:gap-14 xl:gap-16">
-    <div class="flex items-end justify-between gap-6">
+    <div class="flex items-end justify-between gap-6" data-animate>
       <CategoryHeading name={name} tagline={tagline} />
       {
         !!ctaText && (
@@ -102,10 +102,14 @@ const portfolioUrl = `/categorias/${id}/`
           role="list"
           class="grid gap-4 sm:grid-cols-12 lg:gap-x-4 lg:gap-y-3 xl:gap-x-6 xl:gap-y-4.5"
         >
-          {cards.map(({ post, slot }) => (
+          {cards.map(({ post, slot }, index) => (
+            // The cards of the mosaic rise in one after another from lg; in
+            // one or two columns each rises as it scrolls in, with no delay.
             <li
+              data-animate
+              style={`--n:${index}`}
               class={cn(
-                "sm:col-span-6 sm:max-lg:last:odd:col-start-4",
+                "[--i:var(--n)] max-lg:[--i:0] sm:col-span-6 sm:max-lg:last:odd:col-start-4",
                 slot.class
               )}
             >

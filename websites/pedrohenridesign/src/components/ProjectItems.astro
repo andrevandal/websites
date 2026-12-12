@@ -9,9 +9,12 @@ type Props = {
   posts: Entry<Post>[]
   // The first cards sit above the fold and load at once; the rest lazy-load.
   eager?: number
+  // Cards rise in as they scroll in. Off for the "Exibir mais" fragment: its
+  // cards arrive after the page's observer ran, and the grid animates them.
+  reveal?: boolean
 }
 
-const { posts, eager = 0 } = Astro.props
+const { posts, eager = 0, reveal = false } = Astro.props
 
 // Card width by viewport: one column below 640 (viewport - 32), two from 640
 // ((viewport - 48) / 2), three from 1024 ((viewport - 96) / 3) and a fixed 389
@@ -30,7 +33,11 @@ const breakpoints = [
   posts.map((post, index) => (
     // Two columns from sm are really four, so a lone last card can sit in the
     // middle two (Figma centers it); lg's three columns need no such rule.
-    <li class="sm:col-span-2 sm:max-lg:last:odd:col-start-2 lg:col-span-1">
+    <li
+      data-animate={reveal ? "" : undefined}
+      style={reveal ? `--n:${index % 3}` : undefined}
+      class="[--i:var(--n)] max-lg:[--i:0] sm:col-span-2 sm:max-lg:last:odd:col-start-2 lg:col-span-1"
+    >
       <ProjectCard
         href={`/posts/${post.id}/`}
         title={post.data.title}

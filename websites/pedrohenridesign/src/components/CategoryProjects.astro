@@ -23,7 +23,7 @@ const { category, posts, nextHref } = Astro.props
   data-projetos
   class="grid grid-cols-1 gap-4 sm:grid-cols-4 lg:grid-cols-3 xl:gap-6"
 >
-  <ProjectItems posts={posts} eager={3} />
+  <ProjectItems posts={posts} eager={3} reveal />
 </ul>
 {
   nextHref && (

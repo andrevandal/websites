@@ -1,7 +1,7 @@
 ---
 import "@/styles/global.css"
 import type { HTMLAttributes } from "astro/types"
-import { SunLayout } from "@vandal-websites/sun-ui/astro"
+import { SunAnimateOnScroll, SunLayout } from "@vandal-websites/sun-ui/astro"
 import { getSiteSettings } from "emdash"
 import { loadAnalyticsSettings } from "@vandal-websites/emdash-plugin-analytics/settings"
 import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui"
@@ -114,6 +114,10 @@ const preloadLinks: HTMLAttributes<"link">[] = [
   class="text-offwhite scroll-p-18 bg-gray-800 antialiased motion-reduce:scroll-auto"
 >
   <Fragment slot="close-head">
+    {/* Hides `data-animate` content until the observer reveals it. */}
+    <script is:inline>
+      document.documentElement.classList.add("js")
+    </script>
     <style is:inline set:html={fontCss}></style>
     <EmDashHead page={page} />
   </Fragment>
@@ -129,5 +133,6 @@ const preloadLinks: HTMLAttributes<"link">[] = [
     <slot />
   </main>
   <TheFooter chrome={chrome} siteTitle={site.title} />
+  <SunAnimateOnScroll />
   <EmDashBodyEnd page={page} slot="close-body" />
 </SunLayout>

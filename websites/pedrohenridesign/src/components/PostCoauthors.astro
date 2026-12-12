@@ -16,7 +16,11 @@ const coauthors = credits.filter(credit => credit.source !== "inferred")
 
 {
   coauthors.length > 0 && (
-    <section aria-labelledby="coautoria" class="flex flex-col gap-4 pt-4 pl-2">
+    <section
+      aria-labelledby="coautoria"
+      data-animate
+      class="flex flex-col gap-4 pt-4 pl-2"
+    >
       <h2
         id="coautoria"
         class="leading-[1.3] font-normal text-gray-400 uppercase"
