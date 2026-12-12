@@ -45,7 +45,12 @@ Everything below is edited in the admin; the site code only renders it.
   `/categorias/{slug}/?pagina=N` shows the first `N * 9` and **Exibir mais**
   loads the next nine.
 - **Posts** (`posts`, served at `/posts/{slug}`): title, description, cover,
-  share image, a Category and **Content**, an ordered list of blocks:
+  share image, a Category, **Featured** and **Content**, an ordered list of
+  blocks. **Featured** gives the post the big card of its category on the home
+  page; with several featured posts the newest wins, and with none the newest
+  post of the category keeps the big card. Staging and production need the
+  field added in the admin (Content model > Posts, a Boolean field with the
+  slug `featured`), as the seed does not reach a live database.
   - **Text**: rich text in a centered column, with an optional hex background
     and light/dark text.
   - **Image**: one full-width image with an optional background.

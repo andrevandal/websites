@@ -463,6 +463,12 @@
           "type": "image"
         },
         {
+          "slug": "featured",
+          "label": "Featured on the home page (the big card of its category)",
+          "type": "boolean",
+          "defaultValue": false
+        },
+        {
           "slug": "category",
           "label": "Category",
           "type": "reference",
