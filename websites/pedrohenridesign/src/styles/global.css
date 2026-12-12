@@ -7,23 +7,179 @@
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
 
-  --color-gray-50: #e7e8e8;
-  --color-gray-100: #d0d0d1;
-  --color-gray-200: #b8b9ba;
-  --color-gray-300: #a0a2a3;
-  --color-gray-400: #898b8c;
-  --color-gray-500: #717375;
-  --color-gray-600: #5a5c5e;
-  --color-gray-700: #424547;
-  --color-gray-800: #2a2d30;
-  --color-gray-900: #131619;
-  --color-gray: #131619;
+  /* Figma "Site V2" palette. gray-50..200 and gray-500 have no V2 use; they
+     keep the Figma Colors frame values so `prose` resolves every shade. */
+  --color-gray-*: initial;
+  --color-gray-50: #e5e5e3;
+  --color-gray-100: #d0d1cf;
+  --color-gray-200: #b8bab6;
+  --color-gray-300: #a1a39e;
+  --color-gray-400: #8a8c86;
+  --color-gray-500: #73756f;
+  --color-gray-600: #5c5e59;
+  --color-gray-700: #454742;
+  --color-gray-800: #1e1f1c;
+  --color-gray-900: #12140f;
+
+  --color-offwhite: #f3f4f0;
+
+  --color-green-*: initial;
+  --color-green: #b1ea75;
+  --color-green-600: #76b236;
+  --color-green-950: #1c2c00;
+
+  --color-violet-*: initial;
+  --color-violet: #ff99d9;
 
   --color-link: #055fc8;
   --color-success: #009959;
   --color-error: #d44431;
 
-  --font-stara: "Stara", "Stara Fallback";
+  --font-sans:
+    "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Figma effect style "Neon PH": the primary button glow. */
+  --shadow-neon:
+    0 8px 40px -8px #76b23626, 0 2px 12px #b1ea7533, inset 0 1px 1px #ffffff66;
+
+  /* Cards appended by "Exibir mais". */
+  --animate-reveal: reveal 500ms var(--ease-out) both;
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+}
+
+/* Strong curves: the built-in ones are too weak. `ease-out` is the default
+   for everything that enters, leaves or responds; `ease-in-out` is for
+   on-screen movement. Never `ease-in` on UI. Static, so component styles can
+   read the variables even when no utility uses them. */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+a,
+button {
+  touch-action: manipulation;
+}
+
+/* Figma prototype: every navigation dissolves in 250ms ease-out. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+    animation-timing-function: ease-out;
+  }
+}
+
+/* Entrance on load, for the first content of a page: it rises and fades in,
+   staggered by `--i` (70ms per step). Reduced motion keeps the fade only. */
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes intro-portrait {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.97;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility intro {
+  animation: intro-up 700ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 100ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: intro-fade;
+  }
+}
+
+@utility intro-portrait {
+  animation: intro-portrait 900ms var(--ease-out) 260ms both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: intro-fade;
+  }
+}
+
+/* Reveal on scroll, once: `data-animate` (SunAnimateOnScroll, in Layout) adds
+   `data-visible` when the element enters the viewport. The head script sets
+   `html.js`, so without JavaScript everything stays visible. `--i` staggers
+   siblings by 60ms. Put it on a wrapper, never on an element that has its own
+   transition. `data-animate="group"` only starts the rules of its children. */
+@layer components {
+  html.js [data-animate]:not([data-animate="group"]) {
+    opacity: 0;
+    translate: 0 16px;
+    transition:
+      opacity 700ms var(--ease-out),
+      translate 700ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  html.js [data-animate][data-visible] {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* A rule that draws itself: grows from its start when its group is visible,
+     then its arrowhead fades in. `--grow` is the scale it starts from. */
+  html.js .step-line {
+    scale: var(--grow, 0 1);
+    transition: scale 900ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 150ms + 150ms);
+  }
+
+  html.js .step-arrow {
+    opacity: 0;
+    transition: opacity 300ms ease;
+    transition-delay: calc(var(--i, 0) * 150ms + 800ms);
+  }
+
+  html.js [data-animate][data-visible] .step-line {
+    scale: 1;
+  }
+
+  html.js [data-animate][data-visible] .step-arrow {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js [data-animate]:not([data-animate="group"]) {
+      translate: none;
+    }
+
+    html.js .step-line {
+      scale: none;
+      opacity: 0;
+      transition: opacity 600ms ease;
+    }
+
+    html.js [data-animate][data-visible] .step-line {
+      opacity: 1;
+    }
+  }
 }
 
 @utility text-* {
@@ -34,50 +190,22 @@
   line-height: calc(var(--spacing) * --value(integer));
 }
 
-@layer components {
-  .typography-title {
-    font-size: --spacing(8);
-    line-height: --spacing(9);
-    letter-spacing: -0.1rem;
-
-    @variant sm {
-      font-size: --spacing(10);
-      line-height: --spacing(11);
-      letter-spacing: -0.125rem;
-    }
-
-    @variant lg {
-      font-size: --spacing(12);
-      line-height: --spacing(14);
-      letter-spacing: -0.15rem;
-    }
-
-    @variant xl {
-      font-size: --spacing(14);
-      line-height: --spacing(16);
-      letter-spacing: -0.175rem;
-    }
-  }
+/* Figma eyebrow: 14px medium caps. Set the line height where it is used. */
+@utility text-eyebrow {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
+/* 343 / 608 / 960 / 1216 px of content at 375 / 640 / 1024 / 1280 px. */
 @utility container {
   margin-inline: auto;
-  display: flex;
   width: 100%;
-  max-width: 464px;
-  flex-direction: column;
+  max-width: --spacing(320);
   padding-inline: --spacing(4);
 
-  @variant sm {
-    max-width: 496px;
-    padding-inline: --spacing(8);
-  }
-
   @variant lg {
-    max-width: 960px;
-  }
-
-  @variant xl {
-    max-width: 1216px;
+    padding-inline: --spacing(8);
   }
 }

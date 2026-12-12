@@ -79,6 +79,13 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = ["2026 Pedro Henri Design"]
 SPDX-License-Identifier = "LicenseRef-Site-Content"
 
+# Later than the site-content glob above, so this one applies.
+[[annotations]]
+path = ["websites/pedrohenridesign/src/icons/chat-alt-2.svg"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["Tailwind Labs, Inc. (Heroicons)"]
+SPDX-License-Identifier = "MIT"
+
 [[annotations]]
 path = [
   "websites/transportugal/CONTENT-LICENSE.md",
@@ -390,13 +397,23 @@ SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
 [[annotations]]
 path = [
   "websites/pedrohenridesign/src/cms/blocks.ts",
+  "websites/pedrohenridesign/src/cms/load-more.test.ts",
+  "websites/pedrohenridesign/src/cms/load-more.ts",
+  "websites/pedrohenridesign/src/cms/pagination.test.ts",
+  "websites/pedrohenridesign/src/cms/pagination.ts",
   "websites/pedrohenridesign/src/cms/providers.test.ts",
   "websites/pedrohenridesign/src/cms/providers.ts",
   "websites/pedrohenridesign/src/cms/queries.ts",
   "websites/pedrohenridesign/src/cms/sitemap.test.ts",
   "websites/pedrohenridesign/src/cms/sitemap.ts",
   "websites/pedrohenridesign/src/components/BaseButton.astro",
-  "websites/pedrohenridesign/src/components/TheFeatures.astro",
+  "websites/pedrohenridesign/src/components/CategoryHeading.astro",
+  "websites/pedrohenridesign/src/components/CategoryProjects.astro",
+  "websites/pedrohenridesign/src/components/PortraitHead.astro",
+  "websites/pedrohenridesign/src/components/PostCoauthors.astro",
+  "websites/pedrohenridesign/src/components/ProcessStages.astro",
+  "websites/pedrohenridesign/src/components/ProjectCard.astro",
+  "websites/pedrohenridesign/src/components/ProjectItems.astro",
   "websites/pedrohenridesign/src/components/TheFooter.astro",
   "websites/pedrohenridesign/src/components/TheHeader.astro",
   "websites/pedrohenridesign/src/components/TheHomeCategoryListing.astro",
@@ -413,10 +430,13 @@ path = [
   "websites/pedrohenridesign/src/pages/404.astro",
   "websites/pedrohenridesign/src/pages/categorias/[slug].astro",
   "websites/pedrohenridesign/src/pages/index.astro",
+  "websites/pedrohenridesign/src/pages/parciais/projetos.astro",
   "websites/pedrohenridesign/src/pages/posts/[slug].astro",
   "websites/pedrohenridesign/src/pages/robots.txt.ts",
   "websites/pedrohenridesign/src/pages/sitemap-index.xml.ts",
   "websites/pedrohenridesign/src/styles/global.css",
+  "websites/pedrohenridesign/src/utils/hero-words.test.ts",
+  "websites/pedrohenridesign/src/utils/hero-words.ts",
   "websites/pedrohenridesign/src/utils/images.ts",
 ]
 precedence = "aggregate"

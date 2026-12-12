@@ -21,25 +21,57 @@ Cloudflare Workers, with its content managed in
 
 Everything below is edited in the admin; the site code only renders it.
 
-- **Categories** (`categories`, served at `/categorias/{slug}`): name,
-  description, share image, home page position, button text and the "process"
-  steps (icon, title, description). `showcase` is the position on the home
-  page; `0` keeps a category off it. Each category lists its posts, newest
-  first (the **Posts** field is the other end of the post's Category link).
+- **Home** (`pages` entry `inicio`, not routable): title and SEO panel, plus
+  the copy of the home page, header and footer. Hero: `hero_title`,
+  `hero_words` (the words that cycle after the title, 1 to 8),
+  `hero_subtitle`, `hero_primary_label` (scrolls to the first category on the
+  home page) and `hero_secondary_label` (opens `contact_url`). Contact:
+  `contact_url` (the WhatsApp link behind every contact button),
+  `nav_contact_label` (header button from `lg`) and `cta_button_label` (footer
+  button and the mobile menu button). Footer call to action: `cta_title` and
+  `cta_text`. Each piece renders only when its field is set.
+- **Menus** (**Menus** in the admin): `primary` holds the header links (the
+  seed points to `/#identidade-visual` and `/#web-design`) and `social` the
+  footer links (Instagram, Behance, WhatsApp). Both take custom URLs. The
+  WhatsApp number is in two places: `contact_url` and the `social` menu item.
+  `settings.social` is not used.
+- **Categories** (`categories`, served at `/categorias/{slug}`): name (the
+  eyebrow of the section), `tagline`, description, share image, home page
+  position, button text and `process`, up to four **Process stage** blocks
+  (label, title and up to two steps with code, title and description).
+  `showcase` is the position on the home page; `0` keeps a category off it.
+  Each category lists its posts, newest first (the **Posts** field is the other
+  end of the post's Category link). The home page shows six (five from `lg`);
+  `/categorias/{slug}/?pagina=N` shows the first `N * 9` and **Exibir mais**
+  loads the next nine.
 - **Posts** (`posts`, served at `/posts/{slug}`): title, description, cover,
-  share image, a Category and **Content**, an ordered list of blocks:
-  - **Text**: rich text in a centered column, with an optional hex background,
-    light/dark text and rounded corners.
-  - **Image**: one full-width image, optional background and rounded corners.
-    Round the first and last image of a group so the group reads as one card.
+  share image, a Category, **Featured** and **Content**, an ordered list of
+  blocks. **Featured** gives the post the big card of its category on the home
+  page; with several featured posts the newest wins, and with none the newest
+  post of the category keeps the big card. Staging and production need the
+  field added in the admin (Content model > Posts, a Boolean field with the
+  slug `featured`), as the seed does not reach a live database.
+  - **Text**: rich text in a centered column, with an optional hex background
+    and light/dark text.
+  - **Image**: one full-width image with an optional background.
   - **Text and image**: a text column next to an image (image left or right).
   - **Colored cards**: a row of cards, each with its own background and text
     color.
+
+  The V2 layout rounds the whole content sheet once, so the **Rounded
+  corners** field of the Text, Image and Text and image blocks is ignored. The
+  field stays in the schema; do not rely on it.
+
+- **Co-authorship**: the **Co-autoria** list on a post shows the post's
+  bylines that an editor assigned (add them on the post, with an optional
+  role). Bylines inferred from the post's author are hidden, so a post with no
+  explicit credit shows no list.
 - **Drafts**: the old site's `private: true` content (an "Arquivo" category and
   a lorem ipsum post) was never served, so it is seeded as drafts.
 
-Kept in code on purpose: the home page copy and hero, the header navigation,
-the footer call to action, and the WhatsApp number.
+Kept in code: interface labels ("Exibir mais", "Co-autoria", "Menu
+principal"), the copyright line, the logos, the topographic background and all
+styling. Everything listed above is CMS content.
 
 ## Local development
 
@@ -91,6 +123,11 @@ Seeds cannot set publish dates, so each entry is published when the seed is
 applied and the lists sort newest first by that time. Posts are therefore listed
 oldest first in the seed; keep that order when editing it.
 
+Never rerun `seed-content` on staging or production once the site is live. It
+deletes and re-inserts the items of every seeded menu (editor changes to
+`primary` and `social` are lost) and recreates seeded entries that were deleted.
+Roll out model changes through the admin or the EmDash REST API instead.
+
 Changing `seed/seed.json` does not touch an existing database. Make model
 and content changes in the admin; to inspect what the admin changed against the
 committed baseline, export the local database itself to a temporary file (do
@@ -121,7 +158,7 @@ CMS images render with `SunPicture` from the media value's stored dimensions:
 the source is the bucket public URL (or the site's
 `/_emdash/api/media/file/<key>` route) and the image service transforms it at
 request time through `IMAGES_BASE_URL` (the Worker variable `getSecret` reads).
-Assets referenced from code (hero, footer and header images) use
+Assets referenced from code (hero, footer and header images and the font) use
 `src/utils/images.ts`, which builds their public URL from the request-time
 `S3_ENDPOINT` and `S3_BUCKET` values instead of a hard-coded bucket hostname.
 Pictures use blur-up placeholders only with the image service configured.
@@ -144,12 +181,27 @@ continue using the Worker route. Missing either asset-location value fails
 rendering rather than silently using the wrong bucket. All `fileUrl` callers
 render on demand (`output: "server"`), so no asset hostname is needed to build.
 
+Code-owned keys in the media bucket (staging and production each need them;
+never overwrite an existing key, upload new content under a new key):
+
+| Key                                 | Used for                 |
+| ----------------------------------- | ------------------------ |
+| `images/retrato-pedro.png`          | Hero and footer portrait |
+| `images/logo-pedrohenri-claro.svg`  | Footer logo              |
+| `images/icone-pedrohenri-claro.svg` | Header mark              |
+| `images/imagem-social.png`          | Default social image     |
+| `fonts/Geist-Variable.woff2`        | Geist, all weights       |
+| `fonts/Geist-OFL.txt`               | Geist license (OFL-1.1)  |
+
+The font is served from the bucket with CORS open (`access-control-allow-origin:
+*`) and preloaded; see [ATTRIBUTION.md](../../ATTRIBUTION.md).
+
 Audit intrinsic sizes with the repo-level tool: `bun scripts/audit-images.ts
 http://localhost:4321/ -v 390 1024 1440` (any page of any website). It loads the
 page at each viewport, compares every source with the widest size it renders at,
 and flags sources under 3x. `SunPicture`'s default densities (1x-3x) are the
-densities the image service serves; the footer logo is a 5x PNG
-(`images/logo-horizontal.png`) of the old SVG.
+densities the image service serves; the code assets are SVGs and the
+portrait is a PNG at its natural size.
 
 ## SEO
 

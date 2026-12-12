@@ -1,6 +1,10 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import TheHomeCategoryListing from "@/components/TheHomeCategoryListing.astro"
+import CategoryHeading from "@/components/CategoryHeading.astro"
+import CategoryProjects from "@/components/CategoryProjects.astro"
+import ProcessStages from "@/components/ProcessStages.astro"
+import { firstBatches, pageHref } from "@/cms/load-more"
+import { parsePage } from "@/cms/pagination"
 import { categoryWithPosts } from "@/cms/queries"
 import { mediaSource } from "@vandal-websites/sun-ui-emdash"
 import { imageUrl } from "@/utils/images"
@@ -14,7 +18,7 @@ const category = await categoryWithPosts(slug)
 
 if (!category) return Astro.rewrite(new URL("/404", Astro.url), { status: 404 })
 
-const { social_image } = category.category
+const { name, tagline, process, social_image } = category.category
 const socialImage = social_image
   ? imageUrl(mediaSource(social_image, Astro), {
       width: 1200,
@@ -29,7 +33,7 @@ const socialImage = social_image
 const seo = getSeoMeta(category.entry, {
   siteUrl: Astro.url.origin,
   path: Astro.url.pathname,
-  defaultTitle: `${category.category.name} - Pedro Henri Design`,
+  defaultTitle: `${name} - Pedro Henri Design`,
   defaultDescription: category.category.description,
   defaultOgImage: socialImage,
 })
@@ -45,20 +49,35 @@ const meta = {
     slug: category.slug,
   },
 }
+
+// `?pagina=N` shows the first N batches of projects; "Exibir mais" links to
+// the next one.
+const page = parsePage(Astro.url.searchParams.get("pagina"))
+const { items, hasMore } = firstBatches(category.posts, page)
+
+// The page's h1 is visually hidden: the design's visible title is the eyebrow,
+// which stays the section's h2 (the browser audit reads it).
+const heading = `Projetos de ${name}`
 ---
 
 <Layout {...meta}>
-  <div class="container mx-auto flex flex-col pt-6 pb-8 lg:pt-10 lg:pb-12">
-    <TheHomeCategoryListing
+  <div class="pt-30 pb-16 sm:pb-20 lg:pt-34">
+    <h1 class="sr-only">{heading}</h1>
+    <section
       id={category.slug}
-      name={category.category.name}
-      featuresTitle={category.category.features_title}
-      features={category.category.features}
-      posts={category.posts.map(post => ({
-        id: post.id,
-        title: post.data.title,
-        cover: post.data.cover,
-      }))}
-    />
+      class="container flex flex-col gap-10 sm:gap-12 lg:gap-14 xl:gap-16"
+    >
+      <CategoryHeading name={name} tagline={tagline} class="intro" />
+      {
+        items.length > 0 && (
+          <CategoryProjects
+            category={category.slug}
+            posts={items}
+            nextHref={hasMore ? pageHref(Astro.url, page + 1) : undefined}
+          />
+        )
+      }
+      <ProcessStages stages={process} />
+    </section>
   </div>
 </Layout>

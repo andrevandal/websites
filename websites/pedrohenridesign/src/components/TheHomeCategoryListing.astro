@@ -1,19 +1,21 @@
 ---
 import type { HTMLAttributes } from "astro/types"
-import { SunFigure, SunPicture } from "@vandal-websites/sun-ui/astro"
-import type { Category } from "../../emdash-env"
-import { mediaSource, mediaFormat } from "@vandal-websites/sun-ui-emdash"
+import { cn } from "@vandal-websites/sun-ui"
 import type { MediaValue } from "@vandal-websites/sun-ui-emdash"
-import TheFeatures from "./TheFeatures.astro"
+import type { Category } from "../../emdash-env"
 import BaseButton from "./BaseButton.astro"
+import CategoryHeading from "./CategoryHeading.astro"
+import ProcessStages from "./ProcessStages.astro"
+import ProjectCard from "./ProjectCard.astro"
 
 type Props = {
+  // Category slug: the id the nav links and the hero button scroll to.
   id: string
   name: string
+  tagline?: string
+  process?: Category["process"]
   ctaText?: string
-  featuresTitle?: string
-  features?: Category["features"]
-  shrink?: boolean
+  // Newest first; the mosaic shows the first six.
   posts: {
     id: string
     title: string
@@ -24,84 +26,117 @@ type Props = {
 const {
   id,
   name,
+  tagline,
+  process,
   ctaText,
-  featuresTitle,
-  features,
-  shrink,
   posts,
   class: className,
   ...props
 } = Astro.props
+
+// One mosaic slot: its grid classes and the image tiers. SunPicture reads the
+// tiers as fixed widths and derives `sizes` from them, so each tier states the
+// widest card in its range: one column up to 639 (viewport - 32), two columns
+// to 1023, then `lg` (the card at 1279) and `xl` (the card from 1280).
+const slot = (cls: string, lg: number, xl: number, featured = false) => ({
+  class: cls,
+  featured,
+  breakpoints: [
+    { minWidth: 432, width: 608 },
+    { minWidth: 640, width: 488 },
+    { minWidth: 1024, width: lg },
+    { minWidth: 1280, width: xl },
+  ],
+})
+
+// Figma mosaic. The grid has 12 columns from sm. Below lg every card spans
+// six (the sixth included) and a lone last card is centered at that width, as
+// in the category grid. From lg the first card spans eight and two rows, the
+// next two four, the last two six (the sixth is hidden). The small cards keep
+// the Figma ratio because the row gap is 3/4 of the column gap; `mt` restores
+// the full column gap before the last row. With four posts the lone half-width
+// card is centered.
+const mosaic = [
+  slot("lg:col-span-8 lg:row-span-2", 805, 803, true),
+  slot("lg:col-span-4", 395, 389),
+  slot("lg:col-span-4", 395, 389),
+  slot("lg:col-span-6 lg:mt-1 lg:last:col-start-4 xl:mt-1.5", 600, 596),
+  slot("lg:col-span-6 lg:mt-1 xl:mt-1.5", 600, 596),
+  slot("lg:hidden", 600, 596),
+]
+// Fewer than three posts leave the big card's column half empty, so from lg
+// they are two equal half-width cards (a lone one centered).
+const pair = [
+  slot("lg:col-span-6 lg:last:col-start-4", 600, 596),
+  slot("lg:col-span-6", 600, 596),
+]
+const slots = posts.length < 3 ? pair : mosaic
+const cards = slots.flatMap((layout, i) => {
+  const post = posts[i]
+  return post ? [{ post, slot: layout }] : []
+})
+const portfolioUrl = `/categorias/${id}/`
 ---
 
-<section
-  id={id}
-  class:list={[
-    "flex flex-col gap-10 lg:flex-row lg:flex-wrap lg:items-center lg:gap-12",
-    className,
-  ]}
-  {...props}
->
-  <div
-    class="flex flex-col gap-4 lg:w-full lg:flex-row lg:flex-wrap lg:items-center lg:gap-6"
-  >
-    <h2
-      class="order-1 block text-[2rem] leading-[2.421rem] font-bold text-gray-900 lg:mr-auto lg:text-[2.5rem] lg:leading-[3.026rem]"
-    >
-      {name}
-    </h2>
-    <div
-      class="order-2 flex flex-col gap-4 lg:order-3 lg:grid lg:w-full lg:grid-cols-2 xl:grid-cols-3"
-    >
+<section id={id} class={cn("py-16 lg:py-20", className)} {...props}>
+  <div class="container flex flex-col gap-12 sm:gap-14 xl:gap-16">
+    <div class="flex items-end justify-between gap-6" data-animate>
+      <CategoryHeading name={name} tagline={tagline} />
       {
-        posts.map(post => {
-          const displayWidth = 432
-          const displayHeight = Math.round(
-            (displayWidth * (post.cover.height || 1)) / (post.cover.width || 1)
-          )
-          return (
-            <a href={`/posts/${post.id}/`} class="block">
-              <SunFigure
-                caption={post.title}
-                captionPlacement="overlay"
-                class="group overflow-hidden rounded-lg"
-                captionClass="rounded-b-lg bg-linear-to-b from-black/0 to-black/70 px-6 py-3 text-left text-base leading-5 font-bold text-white"
-              >
-                <SunPicture
-                  src={mediaSource(post.cover, Astro)}
-                  width={displayWidth}
-                  height={displayHeight}
-                  format={mediaFormat(post.cover)}
-                  alt={post.cover.alt ?? ""}
-                  breakpoints={[
-                    { minWidth: 1024, width: 440 },
-                    { minWidth: 1280, width: 373 },
-                  ]}
-                  sizes="(min-width: 1280px) 373px, (min-width: 1024px) 440px, (min-width: 464px) 432px, calc(100vw - 32px)"
-                  class="h-auto w-full transition ease-in group-hover:scale-110"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </SunFigure>
-            </a>
-          )
-        })
-      }
-    </div>
-    {
-      !!ctaText && (
-        <div class="order-3 flex items-center sm:flex sm:justify-center lg:order-2 lg:my-1">
+        !!ctaText && (
           <BaseButton
-            href={`/categorias/${id}/`}
-            variant="primary-outline"
-            size="medium"
-            class="w-full! px-6! sm:w-fit!"
+            href={portfolioUrl}
+            variant="outline"
+            icon="arrow-right-up"
+            class="hidden shrink-0 sm:flex"
           >
             {ctaText}
           </BaseButton>
-        </div>
+        )
+      }
+    </div>
+    <ProcessStages stages={process} />
+    {
+      cards.length > 0 && (
+        <ul
+          role="list"
+          class="grid gap-4 sm:grid-cols-12 lg:gap-x-4 lg:gap-y-3 xl:gap-x-6 xl:gap-y-4.5"
+        >
+          {cards.map(({ post, slot }, index) => (
+            // The cards of the mosaic rise in one after another from lg; in
+            // one or two columns each rises as it scrolls in, with no delay.
+            <li
+              data-animate
+              style={`--n:${index}`}
+              class={cn(
+                "[--i:var(--n)] max-lg:[--i:0] sm:col-span-6 sm:max-lg:last:odd:col-start-4",
+                slot.class
+              )}
+            >
+              <ProjectCard
+                href={`/posts/${post.id}/`}
+                title={post.title}
+                cover={post.cover}
+                width={400}
+                breakpoints={slot.breakpoints}
+                featured={slot.featured}
+              />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      !!ctaText && (
+        <BaseButton
+          href={portfolioUrl}
+          variant="outline"
+          icon="arrow-right-up"
+          class="w-full sm:hidden"
+        >
+          {ctaText}
+        </BaseButton>
       )
     }
   </div>
-  <TheFeatures title={featuresTitle} features={features} />
 </section>

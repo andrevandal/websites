@@ -1,0 +1,27 @@
+---
+import { batchAt } from "@/cms/load-more"
+import { parsePage } from "@/cms/pagination"
+import { categoryWithPosts } from "@/cms/queries"
+import ProjectItems from "@/components/ProjectItems.astro"
+
+// "Exibir mais" fragment for a category's grid: batch `pagina` of its
+// projects as `<li>` cards. X-Has-More tells whether another batch exists.
+export const partial = true
+
+const pagina = Astro.url.searchParams.get("pagina")
+const page = parsePage(pagina)
+if (String(page) !== pagina) return new Response(null, { status: 400 })
+
+// The same lookup as the category page, so a draft category answers only to
+// its own preview token.
+const categoria = Astro.url.searchParams.get("categoria")
+const category = categoria ? await categoryWithPosts(categoria) : undefined
+if (!category) return new Response(null, { status: 404 })
+
+const { items, hasMore } = batchAt(category.posts, page)
+
+Astro.response.headers.set("X-Has-More", String(hasMore))
+Astro.response.headers.set("X-Robots-Tag", "noindex")
+---
+
+<ProjectItems posts={items} />

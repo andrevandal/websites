@@ -1,11 +1,12 @@
 ---
 import "@/styles/global.css"
 import type { HTMLAttributes } from "astro/types"
-import { SunLayout } from "@vandal-websites/sun-ui/astro"
+import { SunAnimateOnScroll, SunLayout } from "@vandal-websites/sun-ui/astro"
 import { getSiteSettings } from "emdash"
 import { loadAnalyticsSettings } from "@vandal-websites/emdash-plugin-analytics/settings"
 import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui"
 import { createPublicPageContext } from "emdash/page"
+import { siteChrome } from "@/cms/queries"
 import TheHeader from "@/components/TheHeader.astro"
 import { fileUrl, imageUrl } from "@/utils/images"
 import TheFooter from "@/components/TheFooter.astro"
@@ -24,15 +25,17 @@ type Props = {
 const { title, description, image, url, links, content } = Astro.props
 
 // EmDashHead renders the SEO tags. Title and description fall back to the
-// site title and tagline, so no page renders empty share metadata.
-const site = await getSiteSettings()
+// site title and tagline, so no page renders empty share metadata. Tracking
+// IDs are edited in the admin's Analytics page (plugin "analytics"); the
+// chrome is the home contact fields and the primary/social menus.
+const [site, analytics, chrome] = await Promise.all([
+  getSiteSettings(),
+  loadAnalyticsSettings(),
+  siteChrome(),
+])
 const pageTitle = title || site.title || ""
 const pageDescription = description || site.tagline || ""
-
-// Tracking IDs are edited in the admin's Analytics page (plugin "analytics").
-const gtag = {
-  ...(await loadAnalyticsSettings()),
-}
+const gtag = { ...analytics }
 
 // Pages without their own share image use the site's default social image
 // (Settings > SEO) when one is set and resolves, else the bucket's imagem-social.png.
@@ -67,114 +70,69 @@ const page = createPublicPageContext({
   image: shareImage ? new URL(shareImage, url).toString() : undefined,
   content,
 })
-// Stara declarations are rendered per request so the bucket base follows runtime config.
-const staraFontCss = `
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-Black.woff2")}") format("woff2");
-    font-weight: 900;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-BlackItalic.woff2")}") format("woff2");
-    font-weight: 900;
-    font-style: italic;
-    font-display: swap;
-  }
 
+// Rendered per request so the bucket base follows runtime config. The
+// fallback face is Arial resized to Geist's metrics, so the swap does not
+// shift the layout.
+const geistUrl = fileUrl("fonts/Geist-Variable.woff2")
+const fontCss = `
   @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-ExtraBold.woff2")}") format("woff2");
-    font-weight: 800;
+    font-family: "Geist";
+    src: url("${geistUrl}") format("woff2");
+    font-weight: 100 900;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-ExtraBoldItalic.woff2")}") format("woff2");
-    font-weight: 800;
-    font-style: italic;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-Bold.woff2")}") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Stara Fallback";
+    font-family: "Geist Fallback";
     src: local(Arial);
-    size-adjust: 91%;
-    ascent-override: 94%;
-    descent-override: 28%;
-    line-gap-override: 11%;
-  }
-
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-BoldItalic.woff2")}") format("woff2");
-    font-weight: 700;
-    font-style: italic;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-SemiBold.woff2")}") format("woff2");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-SemiBoldItalic.woff2")}") format("woff2");
-    font-weight: 600;
-    font-style: italic;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-Medium.woff2")}") format("woff2");
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Stara";
-    src: url("${fileUrl("fonts/Stara-MediumItalic.woff2")}") format("woff2");
-    font-weight: 500;
-    font-style: italic;
-    font-display: swap;
+    size-adjust: 101.1%;
+    ascent-override: 99.4%;
+    descent-override: 29.2%;
+    line-gap-override: 0%;
   }
 `
+const preloadLinks: HTMLAttributes<"link">[] = [
+  {
+    rel: "preload",
+    href: geistUrl,
+    as: "font",
+    type: "font/woff2",
+    crossorigin: "anonymous",
+  },
+  ...(links ?? []),
+]
 ---
 
 <SunLayout
   title={pageTitle}
   description={pageDescription}
   url={url}
-  links={links}
+  links={preloadLinks}
   gtag={gtag}
   seoTags={false}
-  class="font-stara scroll-p-20.5"
+  class="text-offwhite scroll-p-18 bg-gray-800 antialiased motion-reduce:scroll-auto"
 >
   <Fragment slot="close-head">
-    <style is:inline set:html={staraFontCss}></style>
+    {/* Hides `data-animate` content until the observer reveals it. */}
+    <script is:inline>
+      document.documentElement.classList.add("js")
+    </script>
+    <style is:inline set:html={fontCss}></style>
     <EmDashHead page={page} />
   </Fragment>
   <EmDashBodyStart page={page} slot="open-body" />
-  <TheHeader>
-    <slot name="header" />
-  </TheHeader>
-  <slot />
-  <TheFooter>
-    <slot name="footer" />
-  </TheFooter>
+  <a
+    href="#conteudo"
+    class="focus:bg-green sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:px-4 focus:py-3 focus:font-medium focus:text-green-950"
+  >
+    Pular para o conteúdo
+  </a>
+  <TheHeader chrome={chrome} />
+  <main id="conteudo">
+    <slot />
+  </main>
+  <TheFooter chrome={chrome} siteTitle={site.title} />
+  <SunAnimateOnScroll />
   <EmDashBodyEnd page={page} slot="close-body" />
 </SunLayout>

@@ -1,42 +1,40 @@
 ---
 import { SunPicture } from "@vandal-websites/sun-ui/astro"
 import { mediaSource, mediaFormat } from "@vandal-websites/sun-ui-emdash"
-import { backgroundStyle, cornerClass } from "@/cms/blocks"
+import { backgroundStyle } from "@/cms/blocks"
 import type { PostContentPostImageBlock } from "../../../emdash-env"
 
 type Props = {
   value: PostContentPostImageBlock
+  // The post's first block is the likely LCP image; the rest load lazily.
+  priority?: boolean
 }
 
-const { value } = Astro.props
+const { value, priority = false } = Astro.props
 const { image } = value
 
-// base 432, breakpoints 896@1024 and 1152@1280
-const width = 432
+// The sheet is as wide as the container; each tier is the widest it gets in
+// its range (343 up to 375, then 607, 991 and 1216).
+const width = 343
 const height = Math.round((width * (image.height || 1)) / (image.width || 1))
 ---
 
-<div
-  class:list={[
-    // Same rhythm as a prose paragraph; consecutive images sit flush.
-    "post-image not-prose my-5 w-full first:mt-0 last:mb-0 [&:has(+.post-image)]:mb-0 [.post-image+&]:mt-0",
-    cornerClass(value.corners, "lg"),
-  ]}
-  style={backgroundStyle(value.background)}
->
+<div class="w-full" style={backgroundStyle(value.background)}>
   <SunPicture
     src={mediaSource(image, Astro)}
     alt={image.alt ?? ""}
     width={width}
     height={height}
     breakpoints={[
-      { minWidth: 1024, width: 896 },
-      { minWidth: 1280, width: 1152 },
+      { minWidth: 376, width: 607 },
+      { minWidth: 640, width: 991 },
+      { minWidth: 1024, width: 1216 },
     ]}
-    sizes="(min-width: 1280px) 1152px, (min-width: 1024px) 896px, (min-width: 464px) 432px, calc(100vw - 32px)"
     format={mediaFormat(image)}
     quality={90}
-    class="my-0 h-auto w-full"
-    wrapperClass="my-0 w-full"
+    loading={priority ? "eager" : "lazy"}
+    fetchpriority={priority ? "high" : undefined}
+    class="h-auto w-full"
+    wrapperClass="w-full"
   />
 </div>

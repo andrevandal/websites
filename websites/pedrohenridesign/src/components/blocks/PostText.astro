@@ -1,5 +1,5 @@
 ---
-import { backgroundStyle, cornerClass, toneClass } from "@/cms/blocks"
+import { backgroundStyle, proseClass } from "@/cms/blocks"
 import PostPortableText from "./PostPortableText.astro"
 import type { PostContentPostTextBlock } from "../../../emdash-env"
 
@@ -10,23 +10,15 @@ type Props = {
 const { value } = Astro.props
 ---
 
-<div
-  class:list={[
-    // Without a background the body flows like the post's own prose: no
-    // outer gap at the start or end of the post.
-    "w-full first:[&>div>:first-child]:mt-0 last:[&>div>:last-child]:mb-0",
-    value.background && "px-4 py-16",
-    cornerClass(value.corners, "md"),
-  ]}
-  style={backgroundStyle(value.background)}
->
-  <div
-    class:list={[
-      "mx-auto max-w-[75ch]",
-      value.background && "prose",
-      toneClass(value.tone),
-    ]}
-  >
-    <PostPortableText value={value.body} />
+<div class="w-full px-4 py-12" style={backgroundStyle(value.background)}>
+  <div class="mx-auto max-w-[650px]">
+    <div
+      class:list={[
+        "flow-root max-w-[75ch] [&>:first-child]:mt-0 [&>:last-child]:mb-0",
+        proseClass(value.tone),
+      ]}
+    >
+      <PostPortableText value={value.body} />
+    </div>
   </div>
 </div>

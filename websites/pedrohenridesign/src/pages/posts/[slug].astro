@@ -5,6 +5,7 @@ import { imageUrl } from "@/utils/images"
 import { getSeoMeta } from "emdash"
 import Layout from "@/layouts/Layout.astro"
 import PostBlocks from "@/components/blocks/PostBlocks.astro"
+import PostCoauthors from "@/components/PostCoauthors.astro"
 
 const { slug } = Astro.params
 
@@ -54,24 +55,31 @@ const seo = getSeoMeta(entry, {
   url={Astro.url}
   content={{ collection: "posts", id: post.id, slug: entry.id }}
 >
-  <article class="container mx-auto flex flex-col pt-6 pb-8 lg:pt-10 lg:pb-12">
-    <header class="flex flex-col pb-4">
+  <article class="container flex flex-col gap-4 pt-30 pb-16 sm:pb-20 lg:pt-34">
+    <header class="intro flex flex-col gap-2">
       {
         category && (
           <a
             href={`/categorias/${categorySlug}/`}
-            class="text-sm leading-[1.059rem] text-gray-500 uppercase"
+            class="text-green focus-visible:outline-green self-center text-sm leading-[1.3] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 sm:self-start"
           >
             {category.name}
           </a>
         )
       }
-      <h1 class="text-[2rem] leading-[2.421rem] font-bold text-gray-900">
+      <h1
+        class="text-6 sm:text-8 text-center leading-[1.3] font-semibold tracking-[-0.03em] text-balance sm:text-left"
+      >
         {post.title}
       </h1>
     </header>
-    <div class="prose w-full max-w-full">
-      <PostBlocks blocks={post.content ?? []} />
-    </div>
+    {
+      post.content?.length ? (
+        <div class="intro overflow-clip rounded-lg bg-white" style="--i:1">
+          <PostBlocks blocks={post.content} />
+        </div>
+      ) : null
+    }
+    <PostCoauthors credits={post.bylines} />
   </article>
 </Layout>

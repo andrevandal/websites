@@ -1,0 +1,75 @@
+---
+import { SunIcon, SunPicture } from "@vandal-websites/sun-ui/astro"
+import { cn } from "@vandal-websites/sun-ui"
+import { mediaFormat, mediaSource } from "@vandal-websites/sun-ui-emdash"
+import type { MediaValue } from "@vandal-websites/sun-ui-emdash"
+
+type Props = {
+  href: string
+  title: string
+  cover: MediaValue
+  // Rendered width of the card at the smallest screens; `breakpoints`
+  // describes the wider tiers (see SunPicture, which derives `sizes` from them).
+  width: number
+  breakpoints?: { minWidth: number; width: number }[]
+  loading?: "eager" | "lazy"
+  // The large first card of the mosaic: its caption grows at xl.
+  featured?: boolean
+  class?: string
+}
+
+const {
+  href,
+  title,
+  cover,
+  width,
+  breakpoints,
+  loading = "lazy",
+  featured = false,
+  class: className,
+} = Astro.props
+---
+
+<a
+  href={href}
+  class={cn(
+    "group focus-visible:outline-green relative block aspect-[389/292.31] overflow-hidden rounded-lg transition-transform duration-160 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.98] motion-safe:hover:active:scale-100",
+    className
+  )}
+>
+  <SunPicture
+    src={mediaSource(cover, Astro)}
+    width={width}
+    height={Math.round((width * 292.31) / 389)}
+    format={mediaFormat(cover)}
+    alt={cover.alt ?? ""}
+    breakpoints={breakpoints}
+    loading={loading}
+    decoding="async"
+    wrapperClass="size-full"
+    class="size-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
+  />
+  <span
+    aria-hidden="true"
+    class="absolute inset-0 bg-linear-to-t from-black/50 to-transparent to-50%"
+  ></span>
+  <span
+    class={cn(
+      "absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-6 py-4 leading-[normal] font-medium tracking-[-0.03em] text-offwhite text-shadow-[0_2px_6px_#00000026,0_1px_2px_#0000004d]",
+      featured && "xl:px-8 xl:py-6 xl:text-2xl"
+    )}
+  >
+    {title}
+    {
+      /* The arrow shows on hover and keyboard focus; touch has no hover, so
+        there it is always on. */
+    }
+    <SunIcon
+      name="arrow-narrow-right"
+      width={24}
+      height={24}
+      aria-hidden="true"
+      class="transition-[opacity,translate] duration-250 ease-out group-focus-visible:translate-x-0 group-focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:translate-x-0 pointer-fine:group-hover:opacity-100 motion-safe:pointer-fine:translate-x-[-4px]"
+    />
+  </span>
+</a>

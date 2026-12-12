@@ -3,86 +3,83 @@ import type { HTMLAttributes } from "astro/types"
 import { SunButton, SunIcon } from "@vandal-websites/sun-ui/astro"
 import { cn } from "@vandal-websites/sun-ui"
 
-type Sizes = "small" | "medium" | "large"
-
 type Props = {
   href?: string
-  variant: "primary" | "primary-outline" | "secondary"
+  variant: "primary" | "outline" | "link"
+  size?: "sm" | "md"
+  // Name of an icon in src/icons, shown after the label.
   icon?: string
-  reverse?: boolean
-  block?: boolean
-  centered?: boolean
-  size?: Sizes
-  increaseSize?: boolean
 } & HTMLAttributes<"a">
 
 const {
   href,
   variant,
+  size = "md",
   icon,
-  reverse,
-  size,
-  block = false,
-  centered = false,
-  increaseSize,
   class: className,
   ...attrs
 } = Astro.props
+
+// Figma strokes sit inside the box: the outline's 1px border comes out of
+// its padding, so every variant keeps the same size. `smIcon` is the small
+// button with a trailing icon, which has a wider leading edge in Figma.
+// Colors ease over 200ms, the press scales to 0.97 and the trailing icon
+// nudges toward its direction on hover; reduced motion keeps the colors only.
+// The primary button intensifies its glow on hover instead of darkening: the
+// glow is a layer whose opacity goes from 0.55 to 1.
+const variants = {
+  primary: {
+    look: "text-green-950 shadow-neon before:absolute before:inset-0 before:-z-10 before:bg-linear-to-r/srgb before:from-green before:to-green-600 before:shadow-[inset_0_1px_1px_#ffffff66] after:absolute after:inset-0 after:-z-10 after:opacity-55 after:shadow-[0_0_32px_#b0e97573] after:transition-opacity after:duration-200 after:ease-out hover:after:opacity-100",
+    sm: "px-4 py-2.5",
+    smIcon: "py-2.5 pr-4 pl-6",
+    md: "px-5 py-3.5",
+  },
+  outline: {
+    look: "border border-green text-offwhite hover:bg-green/10",
+    sm: "px-[15px] py-[9px]",
+    smIcon: "py-[9px] pr-[15px] pl-[23px]",
+    md: "px-[19px] py-[13px]",
+  },
+  link: {
+    look: "text-offwhite/70 hover:text-offwhite after:absolute after:inset-x-6 after:top-9 after:h-px after:origin-left after:scale-x-0 after:bg-green after:transition-transform after:duration-250 after:ease-out hover:after:scale-x-100 motion-reduce:after:transition-none",
+    sm: "px-6 py-3",
+    smIcon: "px-6 py-3",
+    md: "px-6 py-3",
+  },
+}
+const sizing = variants[variant][size === "sm" && icon ? "smIcon" : size]
+
+// Icons that point somewhere nudge that way; the others stay put.
+const nudges: Record<string, string> = {
+  "arrow-down": "motion-safe:group-hover/btn:translate-y-[3px]",
+  "arrow-right-up":
+    "motion-safe:group-hover/btn:translate-x-[2px] motion-safe:group-hover/btn:-translate-y-[2px]",
+}
 ---
 
 <SunButton
   as="a"
   href={href}
-  block={block}
-  centered={centered}
   className={cn(
-    "pedro-button",
-    {
-      "btn-primary": variant === "primary",
-      "btn-primary-outline": variant === "primary-outline",
-      "btn-secondary": variant === "secondary",
-      "btn-reverse": reverse,
-      "btn-small": size === "small",
-      "btn-medium": size === "medium",
-      "btn-large": size === "large",
-      "btn-increased": increaseSize,
-    },
+    "group/btn focus-visible:outline-green relative isolate gap-x-2 font-medium tracking-[0.03em] whitespace-nowrap transition-[color,background-color,box-shadow,scale] duration-200 ease-out select-none focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-[0.97]",
+    variants[variant].look,
+    sizing,
+    // After the sizing: a caller's `text-xl` would drop an earlier `leading-none`.
+    "leading-none",
     className
   )}
   {...attrs}
 >
   <slot />
-  {icon && <SunIcon slot="suffix" name={icon} width={20} height={20} />}
+  {
+    icon && (
+      <SunIcon
+        slot="suffix"
+        name={icon}
+        width={20}
+        height={20}
+        class={cn("transition-transform duration-200 ease-out", nudges[icon])}
+      />
+    )
+  }
 </SunButton>
-
-<style>
-  @reference "../styles/global.css";
-
-  :global(.pedro-button) {
-    @apply gap-x-2 rounded-lg px-6 py-4 text-base font-semibold transition-all duration-200 ease-out;
-  }
-  :global(.pedro-button.btn-large) {
-    @apply h-14 px-6 py-4;
-  }
-  :global(.pedro-button.btn-medium) {
-    @apply h-12 px-3 py-3;
-    &.btn-increased {
-      @apply lg:h-14 lg:px-6 lg:py-4;
-    }
-  }
-  :global(.pedro-button.btn-small) {
-    @apply h-10 px-6 py-2;
-  }
-  :global(.pedro-button.btn-primary) {
-    @apply bg-gray-900 text-gray-50 ring-4 ring-transparent hover:bg-gray-800 focus:bg-gray-500 disabled:opacity-60;
-  }
-  :global(.pedro-button.btn-primary-outline) {
-    @apply border border-gray-900 text-gray-900 hover:bg-gray-900/15 focus:border-transparent focus:bg-transparent;
-  }
-  :global(.pedro-button.btn-secondary) {
-    @apply bg-white text-gray-900 hover:bg-gray-200 focus:bg-gray-500 disabled:opacity-60;
-  }
-  :global(.pedro-button.btn-reverse) {
-    @apply flex-row-reverse;
-  }
-</style>

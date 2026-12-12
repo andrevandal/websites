@@ -1,0 +1,93 @@
+---
+import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import { cn } from "@vandal-websites/sun-ui"
+import type { Category } from "../../emdash-env"
+
+type Props = {
+  // `Category.process`; renders nothing when empty.
+  stages: Category["process"]
+  class?: string
+}
+
+const { stages, class: className } = Astro.props
+---
+
+{
+  !!stages?.length && (
+    <div
+      class={cn(
+        "flex flex-col gap-10 lg:grid lg:gap-x-6 lg:gap-y-10",
+        stages.length > 1 && "lg:grid-cols-2",
+        className
+      )}
+    >
+      {stages.map((stage, stageIndex) => (
+        // Below lg the stage is its own grid; at lg its rows join the root's,
+        // so headings, titles and descriptions line up across stages. The
+        // stage itself does not move: it starts its rule drawing and lets its
+        // steps rise in one after another.
+        <section
+          data-animate="group"
+          style={`--i:${stageIndex}`}
+          class="relative grid gap-y-6 pl-4 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-0 sm:pl-0 lg:row-span-4 lg:grid-rows-subgrid"
+        >
+          <hgroup class="flex flex-col gap-2 leading-none font-medium sm:col-span-full">
+            <p class="text-eyebrow text-violet leading-none">{stage.label}</p>
+            <h3 class="text-6 text-offwhite leading-none tracking-[-0.03em] text-balance">
+              {stage.title}
+            </h3>
+          </hgroup>
+          {/* Figma "Arrow 1": a 1px rule ending in the arrowhead icon. */}
+          <span aria-hidden="true" class="absolute inset-y-0 left-0 sm:hidden">
+            <span
+              class="step-line absolute top-0 bottom-[0.5px] left-0 w-px origin-top -translate-x-1/2 bg-gray-600 [--grow:1_0]"
+              style={`--i:${stageIndex}`}
+            />
+            <span
+              class="step-arrow absolute bottom-0 left-0 h-[7.364px] w-[4.3px] -translate-x-1/2 translate-y-[1.532px] rotate-90 text-gray-600"
+              style={`--i:${stageIndex}`}
+            >
+              <SunIcon name="arrow" />
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            class="relative my-[23.5px] mr-[0.5px] hidden h-px sm:col-span-full sm:block"
+          >
+            <span
+              class="step-line absolute inset-0 origin-left bg-gray-600"
+              style={`--i:${stageIndex}`}
+            />
+            <span
+              class="step-arrow absolute top-1/2 -right-[0.5px] h-[7.364px] w-[4.3px] -translate-y-1/2 text-gray-600"
+              style={`--i:${stageIndex}`}
+            >
+              <SunIcon name="arrow" />
+            </span>
+          </span>
+          <ol class="flex flex-col gap-6 sm:col-span-full sm:row-span-2 sm:grid sm:grid-cols-subgrid sm:grid-rows-subgrid sm:gap-y-0">
+            {stage.steps?.map((step, stepIndex) => (
+              <li
+                data-animate
+                style={`--i:${stageIndex * 2 + stepIndex + 1}`}
+                class="flex flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+              >
+                <hgroup class="flex flex-col gap-2 uppercase">
+                  <p class="text-eyebrow text-violet leading-none">
+                    {step.code}
+                  </p>
+                  <h4 class="text-offwhite text-base leading-[1.2] font-bold">
+                    {step.title}
+                  </h4>
+                </hgroup>
+                <p class="text-offwhite mt-2 leading-[1.2] tracking-[-0.03em]">
+                  {step.description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  )
+}

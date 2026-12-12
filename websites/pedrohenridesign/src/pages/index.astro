@@ -3,6 +3,7 @@ import Layout from "@/layouts/Layout.astro"
 import TheHomeHero from "@/components/TheHomeHero.astro"
 import TheHomeCategoryListing from "@/components/TheHomeCategoryListing.astro"
 import { getSeoMeta } from "emdash"
+import { featuredFirst } from "@/cms/featured"
 import { homePage, showcaseCategories } from "@/cms/queries"
 
 const [categories, home] = await Promise.all([showcaseCategories(), homePage()])
@@ -27,26 +28,25 @@ const meta = {
 ---
 
 <Layout {...meta}>
-  <TheHomeHero slot="header" />
-  <div
-    class="container mx-auto flex flex-col gap-y-16 py-16 lg:gap-y-22 lg:py-22"
-  >
-    {
-      categories.map(cat => (
-        <TheHomeCategoryListing
-          id={cat.slug}
-          name={cat.category.name}
-          ctaText={cat.category.cta_text}
-          featuresTitle={cat.category.features_title}
-          features={cat.category.features}
-          shrink
-          posts={cat.posts.slice(0, 7).map(post => ({
+  <TheHomeHero page={home?.data} firstCategory={categories[0]?.slug} />
+  {
+    // Sections alternate between the page colour and the darker one.
+    categories.map((cat, index) => (
+      <TheHomeCategoryListing
+        id={cat.slug}
+        name={cat.category.name}
+        tagline={cat.category.tagline}
+        process={cat.category.process}
+        ctaText={cat.category.cta_text}
+        posts={featuredFirst(cat.posts)
+          .slice(0, 6)
+          .map(post => ({
             id: post.id,
             title: post.data.title,
             cover: post.data.cover,
           }))}
-        />
-      ))
-    }
-  </div>
+        class={index % 2 === 1 ? "bg-gray-900" : undefined}
+      />
+    ))
+  }
 </Layout>
