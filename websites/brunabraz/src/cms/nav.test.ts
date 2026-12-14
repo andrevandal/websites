@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test"
-import { splitNavCategories, toCategoryLink } from "./nav"
+import { splitNavCategories, toCategoryLink, toMenuLink } from "./nav"
 import { visibleCategories } from "./category"
-import type { TaxonomyTerm } from "emdash"
+import type { MenuItem, TaxonomyTerm } from "emdash"
 
 const createTerm = (
   id: string,
@@ -94,6 +94,44 @@ describe("toCategoryLink", () => {
           id: "2",
           label: "Phonetics",
           href: "/blog/categoria/phonetics",
+          children: [],
+        },
+      ],
+    })
+  })
+})
+
+describe("blog menu from the CMS", () => {
+  const item = (n: number, children: MenuItem[] = []): MenuItem => ({
+    id: String(n),
+    label: `Item ${n}`,
+    url: `/blog/categoria/item-${n}`,
+    children,
+  })
+
+  it.each([0, 1, 2, 3, 4, 5, 9])(
+    "splits %i picked categories into the bar and Mais",
+    count => {
+      const { nav, more } = splitNavCategories(
+        Array.from({ length: count }, (_, i) => item(i))
+      )
+      expect(nav).toHaveLength(Math.min(count, 4))
+      expect(more).toHaveLength(Math.max(count - 4, 0))
+    }
+  )
+
+  it("keeps children, urls and target for dropdowns", () => {
+    expect(toMenuLink({ ...item(1, [item(2)]), target: "_blank" })).toEqual({
+      id: "1",
+      label: "Item 1",
+      href: "/blog/categoria/item-1",
+      target: "_blank",
+      children: [
+        {
+          id: "2",
+          label: "Item 2",
+          href: "/blog/categoria/item-2",
+          target: undefined,
           children: [],
         },
       ],
