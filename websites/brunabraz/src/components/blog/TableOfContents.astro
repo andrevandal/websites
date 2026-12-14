@@ -14,7 +14,7 @@ const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
       <h2 class="text-giraffe-brown font-serif text-2xl leading-[1.29] font-bold">
         Índice
       </h2>
-      <ul class="border-light-mushroom mt-4 flex flex-col gap-y-2 border-l pl-4">
+      <ul class="border-light-mushroom mt-4 flex flex-col border-l pl-4">
         {entries.map(entry => (
           <li class={indent[entry.depth]}>
             <a
@@ -22,7 +22,7 @@ const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
               data-toc-link
               data-target={entry.id}
               class:list={[
-                "text-tobago/50 block font-sans text-base",
+                "text-tobago/60 block py-2 font-sans text-base leading-normal",
                 entry.depth === 0 ? "font-semibold" : "font-normal",
               ]}
             >
@@ -32,7 +32,7 @@ const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
         ))}
       </ul>
       <img
-        src="/images/illustrations/sansa.svg"
+        src="/images/illustrations/sansa-light-mushroom.svg"
         width="373"
         height="201"
         alt=""
@@ -56,7 +56,7 @@ const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
     const setActive = (id: string) => {
       for (const link of links) {
         const isActive = link.dataset.target === id
-        link.classList.toggle("text-tobago/50", !isActive)
+        link.classList.toggle("text-tobago/60", !isActive)
         link.classList.toggle("text-tobago", isActive)
       }
     }
@@ -73,5 +73,6 @@ const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
     )
 
     for (const heading of headings) observer.observe(heading)
+    if (headings[0]) setActive(headings[0].id)
   }
 </script>

@@ -32,7 +32,7 @@ const photo = byline.avatarStorageKey
     name="leaf-branch"
     width={76}
     height={100}
-    class="text-light-mushroom pointer-events-none absolute top-0 right-0"
+    class="text-light-mushroom pointer-events-none absolute top-4 right-8 opacity-25"
     aria-hidden="true"
   />
   {
@@ -53,21 +53,28 @@ const photo = byline.avatarStorageKey
       />
     )
   }
-  <div class="flex flex-col gap-2">
-    <span class="text-eyebrow text-giraffe-brown tracking-[0.1em]"
-      >Sobre mim</span
-    >
-    {headline && <p class="text-body-small text-giraffe-brown">{headline}</p>}
-    <Heading
-      as="h2"
-      class="text-tobago font-serif text-[2rem] leading-none font-bold"
-    >
-      {byline.displayName}
-    </Heading>
-    <p class="text-body text-tobago leading-[1.39]">{byline.bio}</p>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col">
+      <span class="text-eyebrow text-giraffe-brown font-normal tracking-[0.1em]"
+        >Sobre mim</span
+      >
+      <Heading
+        as="h2"
+        class="text-tobago font-serif text-[2rem] leading-[1.3] font-normal"
+      >
+        {byline.displayName}
+      </Heading>
+      {headline && <p class="text-body-small text-giraffe-brown">{headline}</p>}
+    </div>
+    <p class="text-body text-tobago">{byline.bio}</p>
     {
       ctaLabel && websiteUrl && (
-        <Button as="a" href={websiteUrl} variant="secondary" class="mt-2 w-fit">
+        <Button
+          as="a"
+          href={websiteUrl}
+          variant="secondary"
+          class="w-fit !px-4 !py-2.5"
+        >
           {ctaLabel}
         </Button>
       )
