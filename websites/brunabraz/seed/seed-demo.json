@@ -1,0 +1,1043 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "defaultLocale": "pt-BR",
+  "meta": {
+    "name": "Bruna Braz demo",
+    "description": "Bruna Braz's site, English teacher",
+    "author": "websites"
+  },
+  "taxonomies": [
+    {
+      "name": "category",
+      "label": "Categories",
+      "labelSingular": "Category",
+      "hierarchical": true,
+      "collections": ["posts"],
+      "terms": [
+        {
+          "slug": "linguistics",
+          "label": "Linguistics"
+        },
+        {
+          "slug": "narratives",
+          "label": "Narratives"
+        },
+        {
+          "slug": "culture",
+          "label": "Culture"
+        },
+        {
+          "slug": "the-english-language",
+          "label": "The English Language"
+        },
+        {
+          "slug": "history",
+          "label": "History",
+          "parent": "the-english-language"
+        },
+        {
+          "slug": "grammar",
+          "label": "Grammar",
+          "parent": "the-english-language"
+        },
+        {
+          "slug": "vocabulary",
+          "label": "Vocabulary",
+          "parent": "the-english-language"
+        },
+        {
+          "slug": "pronunciation",
+          "label": "Pronunciation",
+          "parent": "the-english-language"
+        },
+        {
+          "slug": "teaching",
+          "label": "Teaching"
+        },
+        {
+          "slug": "travel",
+          "label": "Travel"
+        }
+      ]
+    }
+  ],
+  "content": {
+    "posts": [
+      {
+        "id": "post-ia-era",
+        "slug": "por-que-aprender-outra-lingua-na-era-da-ia",
+        "status": "published",
+        "data": {
+          "title": "Por que aprender outra língua em plena era de inteligências artificiais?",
+          "excerpt": "",
+          "featured": true,
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/por-que-aprender-outra-lingua-na-era-da-ia.jpg",
+              "filename": "por-que-aprender-outra-lingua-na-era-da-ia.jpg",
+              "alt": "Bruna Braz ensinando inglês, cercada por elementos de linguagem e cultura"
+            }
+          },
+          "content": [
+            {
+              "_type": "image",
+              "_key": "img-1",
+              "asset": {
+                "$media": {
+                  "url": "https://files.vandal.services/brunabraz/images/blog/por-que-aprender-outra-lingua-na-era-da-ia-1.jpg",
+                  "filename": "por-que-aprender-outra-lingua-na-era-da-ia-1.jpg",
+                  "alt": ""
+                }
+              }
+            },
+            {
+              "_type": "block",
+              "_key": "p-1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-1-s",
+                  "text": "Para mim, o fato de sequer nos fazermos essa pergunta já nos traz a resposta: línguas nunca serviram apenas para transferência de informações.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-2-s",
+                  "text": "Se a língua fosse apenas um código (ou seja, um meio de troca para decifrar um cardápio, uma placa de trânsito ou um e-mail comercial), então o avanço da tradução quase instantânea por IA poderia, de fato, fazer do aprendizado de outro idioma um hobby nostálgico, como escrever cartas ou ouvir música em vinil. Mas língua não é código. É um modo de ser humano, e é exatamente aí que termina a utilidade da IA.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-3-s",
+                  "text": "Decidi escrever este texto com o propósito de destrinchar convicção de que, especialmente agora, aprender outro idioma é um ato de resistência e de profunda expansão.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h2-1",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h2-1-s",
+                  "text": "Língua não é código",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3-1",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-1-s",
+                  "text": "Cada língua recorta o mundo de maneira diferente",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-4",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-4-s",
+                  "text": "Trago aqui alguns exemplos das línguas que mais estudei ao longo da minha vida:",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-5-s",
+                  "text": "Em espanhol você não deixa algo cair por acidente, pois algo 'cai de você' [se me cayó], o que difunde a culpa e molda toda a relação de uma cultura com responsabilidade e perdão.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-6",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-6-s",
+                  "text": "Em japonês você simplesmente não pode dizer 'não' a alguém que possua um cargo superior ao seu. É necessário navegar por uma gradação de recusas que preservam a harmonia social.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-7",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-7-s",
+                  "text": "Em inglês, se você chegar em uma cafeteria e disser 'quero um cafezinho' [I want a coffee], quem estiver te atendendo vai ter uma percepção completamente rude de você, mesmo que não tenha sido a sua intenção (de quem teve seu pensamento moldado pelo português-brasileiro).",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "img-2",
+              "asset": {
+                "$media": {
+                  "url": "https://files.vandal.services/brunabraz/images/blog/por-que-aprender-outra-lingua-na-era-da-ia-2.jpg",
+                  "filename": "por-que-aprender-outra-lingua-na-era-da-ia-2.jpg",
+                  "alt": ""
+                }
+              }
+            },
+            {
+              "_type": "block",
+              "_key": "h3-2",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-2-s",
+                  "text": "Um novo sistema operacional para a cognição",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-8",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-8-s",
+                  "text": "A IA pode até traduzir as palavras, mas não pode fazer você pensar nessas estruturas. Ela não consegue reconectar suas vias neurais para abrigar uma lógica completamente nova dentro da sua própria cabeça. Aprender um novo idioma é quase como se estivéssemos instalando um novo sistema operacional para nossa cognição. Você começa a perceber nuances que uma máquina, que apenas prevê a próxima palavra provável, simplesmente não consegue. Uma máquina pode até conhecer a palavra 'saudade', mas é só quando se aprende português de verdade que se conhece a dor que ela carrega.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3-3",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-3-s",
+                  "text": "A conexão humana mora onde a IA não alcança",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-9",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-9-s",
+                  "text": "Além disso, a conexão humana floresce no espaço que a IA não alcança: vulnerabilidade e presença. Gosto de trazer exemplos concretos, então imagine-se em um restaurante no Cairo e você, nervosamente, tenta a sua primeira frase totalmente autocomposta em árabe. Você massacra a pronúncia dessas palavras, mas a pessoa à sua frente vai além da pura decodificação da sua construção truncada: ela vê seu esforço, sua humildade, sua disposição de se conectar com a cultura dela. O rosto dela se abre num sorriso genuíno e, de repente, também se abre uma porta que nenhuma tradução impecável mediada por uma tela jamais poderia destrancar.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "img-3",
+              "asset": {
+                "$media": {
+                  "url": "https://files.vandal.services/brunabraz/images/blog/por-que-aprender-outra-lingua-na-era-da-ia-3.jpg",
+                  "filename": "por-que-aprender-outra-lingua-na-era-da-ia-3.jpg",
+                  "alt": ""
+                }
+              }
+            },
+            {
+              "_type": "block",
+              "_key": "p-10",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-10-s",
+                  "text": "A IA promete uma comunicação sem atritos, mas a intimidade humana costuma ser construída justamente neles. A risada compartilhada diante de um erro, o brilho de reconhecimento quando você usa uma expressão corretamente… Esses são sinais de respeito e eles dizem \"eu vejo você, e estou me esforçando para me aproximar do seu mundo\". Numa era de eficiência estéril, esse trabalho humano e bagunçado está, pelo menos para mim, se tornando a moeda mais rara e valiosa de todas.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h2-2",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h2-2-s",
+                  "text": "O que acontece com quem aprende um idioma",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3-4",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-4-s",
+                  "text": "O que o mercado realmente passou a valorizar",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-11",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-11-s",
+                  "text": "Sendo professora de inglês desde 2016, vi em 2021 o pânico inicial dos meus colegas de trabalho que o boom das IA-generativas sugeria que saber idiomas se tornaria obsoleto no mercado de trabalho. Porém, a realidade é bem mais sutil: qualquer pessoa agora pode traduzir um PDF, mas poucas conseguem negociar uma parceria intercultural delicada, interpretar a hesitação silenciosa por trás do 'sim' de um cliente ou até criar um produto que ressoe emocionalmente em um mercado que só conheceram por meio de dados. Quem internalizou um idioma traz uma inteligência cultural intuitiva que nenhum plug-in do Chat GPT pode oferecer.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3-5",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-5-s",
+                  "text": "Um ato radical de recuperar a neuroplasticidade",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-12",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-12-s",
+                  "text": "Outro ponto são os benefícios cognitivos do aprendizado de um novo idioma que já são bem documentados, mas acredito valer a pena reformulá-los para a era das IAs. Numa época em que terceirizamos cada vez mais nossa vida mental para algoritmos (lembrar trajetos, recordar fatos, até mesmo esboçar nossos pensamentos), aprender idiomas é um ato radical de recuperar sua neuroplasticidade. Basicamente é um treino completo para o cérebro, que afasta o declínio cognitivo e fortalece as funções executivas.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3-6",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3-6-s",
+                  "text": "Uma educação moral de paciência e humildade",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-13",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-13-s",
+                  "text": "Só que, gosto de dizer que, tanto como professora como também estudante, chega ser até mais do que isso. Aprender outra língua é uma educação moral de paciência e humildade. Você será novamente um iniciante. Vai \"passar vergonha\" por meses, talvez anos. Em um mundo que busca a perfeição da máquina, escolher tropeçar por uma nova gramática é uma forma de permanecer humano, de praticar a arte perdida de conviver com o desconforto por uma recompensa profunda na sua alma.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h2-3",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h2-3-s",
+                  "text": "O porquê mudou, e isso é um presente",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-14",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-14-s",
+                  "text": "Para finalizar meus pensamentos, creio que o porquê de aprender um idioma mudou, e vejo isso como um presente.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-15",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-15-s",
+                  "text": "No passado, as pessoas aprendiam idiomas principalmente por utilidade: para fazer comércio, estudar textos sagrados, negociar. A IA agora eliminou essa justificativa puramente utilitária, e vejo que o que sobrou é algo mais puro. Hoje aprendemos idiomas porque queremos amar de forma mais ampla, ler Shakespeare e sentir a eletricidade no verso original, deixar de ser turistas nos muitos aposentos do mundo, quebrar a ilusão de que nossa língua materna nomeia tudo o que é real.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p-16",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p-16-s",
+                  "text": "A era da IA — paradoxalmente — finalmente permite que o aprendizado de idiomas seja o que, secretamente, sempre foi: uma passagem para uma vida mais rica. A máquina pode até mediar o mundo para você, mas nunca vai viver esse mundo no seu lugar. Escolher aprender outro idioma é, no fim das contas, escolher experimentar mais do que significa estar vivo (algo que nenhum algoritmo jamais poderá fazer por você).",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["history"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-lingua-nao-codigo",
+        "slug": "lingua-nao-e-codigo",
+        "status": "published",
+        "data": {
+          "title": "Língua não é código",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/lingua-nao-e-codigo.jpg",
+              "filename": "lingua-nao-e-codigo.jpg",
+              "alt": "Exploração de linguagem e comunicação"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "Langue não é código, mas um sistema vivo de comunicação que vai além de regras e estruturas gramaticais.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p2-s",
+                  "text": "Uma língua é uma manifestação da cultura, da história e da forma como as pessoas enxergam e interpretam o mundo ao seu redor.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p3-s",
+                  "text": "Quando aprendemos uma nova língua, não estamos apenas memorizando palavras e regras, estamos adquirindo uma nova forma de pensar e de estar no mundo.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["linguistics"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-cada-lingua",
+        "slug": "cada-lingua-recorta-mundo",
+        "status": "published",
+        "data": {
+          "title": "Cada língua recorta o mundo de maneira diferente",
+          "excerpt": "",
+          "featured": true,
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/cada-lingua-recorta-mundo.jpg",
+              "filename": "cada-lingua-recorta-mundo.jpg",
+              "alt": "Diferentes perspectivas e culturas"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "Cada idioma possui sua própria forma de categorizar e descrever a realidade.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p2-s",
+                  "text": "O vocabulário de uma língua reflete as prioridades e valores de sua comunidade falante.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p3-s",
+                  "text": "Estruturas gramaticais diferentes refletem formas diferentes de pensar sobre tempo, espaço e relações.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p4",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p4-s",
+                  "text": "Por isso, aprender uma nova língua é aprender uma nova forma de ver e interpretar o mundo.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["culture"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-novo-sistema",
+        "slug": "novo-sistema-operacional-cognicao",
+        "status": "published",
+        "data": {
+          "title": "Um novo sistema operacional para a cognição",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/novo-sistema-operacional-cognicao.jpg",
+              "filename": "novo-sistema-operacional-cognicao.jpg",
+              "alt": "Transformação cognitiva através da linguagem"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "Aprender um novo idioma é como instalar um novo sistema operacional em seu cérebro, alterando permanentemente a forma como você processa informações e compreende o mundo.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["linguistics"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-conexao-humana",
+        "slug": "conexao-humana-onde-ia-nao-alcanca",
+        "status": "published",
+        "data": {
+          "title": "A conexão humana mora onde a IA não alcança",
+          "excerpt": "",
+          "featured": true,
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/conexao-humana-onde-ia-nao-alcanca.jpg",
+              "filename": "conexao-humana-onde-ia-nao-alcanca.jpg",
+              "alt": "Conexão humana e aprendizado pessoal"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "A verdadeira aprendizagem vai além da transferência de informações.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p2-s",
+                  "text": "Ela acontece na relação entre pessoas, na empatia, na compreensão mútua e na construção compartilhada de significados.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["narratives"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-mercado",
+        "slug": "mercado-valorizar",
+        "status": "published",
+        "data": {
+          "title": "O que o mercado realmente passou a valorizar",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/mercado-valorizar.jpg",
+              "filename": "mercado-valorizar.jpg",
+              "alt": "Evolução do mercado de trabalho"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "O mercado atual valoriza não apenas conhecimento técnico, mas a capacidade de comunicar, colaborar e adaptar-se em contextos multiculturais e multilíngues.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["teaching"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-neuroplasticidade",
+        "slug": "ato-radical-neuroplasticidade",
+        "status": "published",
+        "data": {
+          "title": "Um ato radical de recuperar a neuroplasticidade",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/ato-radical-neuroplasticidade.jpg",
+              "filename": "ato-radical-neuroplasticidade.jpg",
+              "alt": "Neuroplasticidade e aprendizado"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "Aprender uma nova língua é um ato radical que ativa e fortalece a neuroplasticidade, a capacidade do cérebro de se reorganizar e formar novas conexões neurais ao longo da vida.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["grammar"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-educacao-paciencia",
+        "slug": "educacao-paciencia-humildade",
+        "status": "published",
+        "data": {
+          "title": "Uma educação moral de paciência e humildade",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/educacao-paciencia-humildade.jpg",
+              "filename": "educacao-paciencia-humildade.jpg",
+              "alt": "Aprendizado com paciência e humildade"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "O aprendizado de um idioma nos ensina paciência, humildade e perseverança, valores essenciais para uma educação verdadeiramente significativa.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["vocabulary"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      },
+      {
+        "id": "post-porque-mudou",
+        "slug": "porque-mudou-presente",
+        "status": "published",
+        "data": {
+          "title": "O porquê mudou, e isso é um presente",
+          "excerpt": "",
+          "featured_image": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/blog/porque-mudou-presente.jpg",
+              "filename": "porque-mudou-presente.jpg",
+              "alt": "Transformação e mudança positiva"
+            }
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p1-s",
+                  "text": "O mundo mudou, e com ele, os motivos pelos quais aprendemos idiomas também se transformaram.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p2-s",
+                  "text": "Agora aprendemos não por obrigação, mas por um desejo genuíno de conexão, expansão e transformação pessoal.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p3-s",
+                  "text": "E isso, verdadeiramente, é um presente para quem está disposto a abraçar essa jornada.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": ["travel"]
+        },
+        "bylines": [
+          {
+            "byline": "byline-bruna-braz"
+          }
+        ]
+      }
+    ],
+    "testimonials": [
+      {
+        "id": "testimonial-juh-nogueira",
+        "status": "published",
+        "data": {
+          "author": "Juh Nogueira",
+          "role": "Bióloga",
+          "content": "Minha experiência com a professora foi a chave que precisava virar pra engatar em dominar o inglês. Durante as aulas ela criava um ambiente tão familiar e principalmente relatable com temas de diversos assuntos que tinha interesse e era isso que me fazia absorver tanto o conteúdo.",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/juh-nogueira.jpg",
+              "filename": "juh-nogueira.jpg",
+              "alt": "Juh Nogueira"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-elisete-rodrigues",
+        "status": "published",
+        "data": {
+          "author": "Elisete Rodrigues",
+          "role": "Professora de microbiologia",
+          "content": "Tentei desenvolver a conversação com outros professores particulares e em cursos regulares, mas sempre percebia que não evoluía. Quando comecei com a Bruna, esse se tornou meu principal objetivo. Ela sempre busca trazer temas de nosso interesse e assuntos variados, permite que a gente aproveite o tempo para aprender coisas novas, que fogem do dia a dia.",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/elisete-rodrigues.png",
+              "filename": "elisete-rodrigues.png",
+              "alt": "Elisete Rodrigues"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-alessandro-correa",
+        "status": "published",
+        "data": {
+          "author": "Alessandro Correa",
+          "role": "Professor e Imunologista",
+          "content": "No tempo que fui seu aluno, vi que ela é uma professora muito esforçada. As aulas se adequaram às minhas expectativas e necessidades. Acho que ela tem um feeling excelente para que tipo de aula dar e também um ótimo domínio de tecnologias. Eu me desenvolvi muito com ela.",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/alessandro-correa.png",
+              "filename": "alessandro-correa.png",
+              "alt": "Alessandro Correa"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-vitor-boyanoski",
+        "status": "published",
+        "data": {
+          "author": "Vitor Boyanoski",
+          "role": "Cheff",
+          "content": "Ter aulas com a professora Bruna foi essencial para mim. As aulas sempre foram direcionadas e ela me preparou para entrevistas e processos seletivos internacionais. Se hoje eu moro fora do Brasil consigo falar em inglês, sem dúvida é graças ao suporte e às aulas dela.",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/vitor-boyanoski.jpeg",
+              "filename": "vitor-boyanoski.jpeg",
+              "alt": "Vitor Boyanoski"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-sandra-grahl",
+        "status": "published",
+        "data": {
+          "author": "Sandra Grahl",
+          "role": "Dona de casa",
+          "content": "Minha experiência foi muito boa. As aulas de inglês on-line são leves, nunca monótonas. São muito bem organizadas, dinâmicas e muito didáticas. Parecem mais um bate-papo do que propriamente uma aula de inglês. Bruna traz sempre um material do seu interesse e mantém seu interesse do início ao fim.",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/sandra-grahl.png",
+              "filename": "sandra-grahl.png",
+              "alt": "Sandra Grahl"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-lucas-ribeiro",
+        "status": "published",
+        "data": {
+          "author": "Lucas Ribeiro",
+          "role": "Programador",
+          "content": "Ter aulas com a professora Bruna é incrível, eu sou uma daquelas pessoas introvertidas, ainda mais com pessoas que não conheço, mas lembro que logo nas primeiras aulas já estava confortável o suficiente para conversar em um outro idioma que na minha cabeça eu estava falando tudo errado. Ela é uma profissional incrível!",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/lucas-ribeiro.png",
+              "filename": "lucas-ribeiro.png",
+              "alt": "Lucas Ribeiro"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-andre-vandal",
+        "status": "published",
+        "data": {
+          "author": "André Van Dal",
+          "role": "Programador",
+          "content": "Passei anos em escolas de inglês, mas travava na hora de falar. Com a recomendação da minha irmã, comecei as aulas com a Bruna e, em pouco tempo, destravei.\nAs aulas são super personalizadas para me fazer falar o tempo todo. A Bruna me deu a confiança para usar o inglês como expressão de quem eu sou, falando com clareza e com o meu próprio sotaque. Recomendo demais!",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/andre-vandal.jpg",
+              "filename": "andre-vandal.jpg",
+              "alt": "André Van Dal"
+            }
+          }
+        }
+      },
+      {
+        "id": "testimonial-isabel-limoli",
+        "status": "published",
+        "data": {
+          "author": "Isabel Limoli",
+          "role": "Bibliotecária aposentada",
+          "content": "A Bruna fez toda a diferença no meu aprendizado.\nEla preparava as aulas com muito carinho e cuidado, levando sempre em consideração o meu perfil, de maneira que a gente pudesse discutir, ler e aprender assuntos de nosso interesse.\nHoje apesar de estar com 60+, me sinto confortável para fazer minhas viagens internacionais solo. Para mim foi uma grande conquista!",
+          "photo": {
+            "$media": {
+              "url": "https://files.vandal.services/brunabraz/images/testimonials/headshots/isabel-limoli.png",
+              "filename": "isabel-limoli.png",
+              "alt": "Isabel Limoli"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

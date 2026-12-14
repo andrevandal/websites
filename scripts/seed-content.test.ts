@@ -160,6 +160,38 @@ const mockMediaFetch = (body = png, status = 200) => {
 }
 
 describe("seed-content", () => {
+  test("applies the explicitly selected seed file instead of the default", async () => {
+    const f = await fixture()
+    mockMediaFetch()
+    const custom = {
+      ...seed,
+      content: {
+        pages: [
+          {
+            id: "selected",
+            slug: "selected",
+            status: "published",
+            data: { image: media() },
+          },
+        ],
+      },
+    }
+    f.deps.read = async path =>
+      JSON.stringify(
+        path === "/repo/websites/example/seed/custom.json" ? custom : seed
+      )
+    await seedContent({ ...f.options, seedPath: "seed/custom.json" }, f.deps)
+    const db = await createSeedDatabase({ url: `file:${f.local.databasePath}` })
+    try {
+      const pages = await sql<{
+        slug: string
+      }>`SELECT slug FROM ec_pages`.execute(db)
+      expect(pages.rows.map(row => row.slug)).toEqual(["selected"])
+    } finally {
+      await db.destroy()
+    }
+  })
+
   test("registers canonical keys with EmDash's hash and applies real content without uploads", async () => {
     const f = await fixture()
     const fetched = mockMediaFetch()

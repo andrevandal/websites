@@ -31,6 +31,7 @@
 import { Database } from "bun:sqlite"
 import { readFile, writeFile } from "node:fs/promises"
 import { extname, join } from "node:path"
+import { parseArgs } from "node:util"
 
 type Paths = { seedPath: string; databasePath: string; uploadsDir: string }
 type SeedMedia = { $media: { url: string; filename?: string; alt?: string } }
@@ -377,8 +378,12 @@ const seedExtensions = async ({
 }
 
 if (import.meta.main) {
+  const { values } = parseArgs({
+    args: process.argv.slice(2),
+    options: { "seed-path": { type: "string", default: "seed/seed.json" } },
+  })
   const { settings, entries, bylines, failed } = await seedExtensions({
-    seedPath: "seed/seed.json",
+    seedPath: values["seed-path"],
     databasePath: ".data/emdash.db",
     uploadsDir: ".data/uploads",
   })
