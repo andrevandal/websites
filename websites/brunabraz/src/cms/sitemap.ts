@@ -3,6 +3,7 @@ import type { TaxonomyTerm } from "emdash"
 import { getDb } from "emdash/runtime"
 import type { SitemapUrl } from "@vandal-websites/robots-sitemap"
 import { HOME_PAGE_SLUG } from "./pages"
+import { visibleCategories } from "./category"
 
 type SeoOverride = { noIndex: boolean; canonical: string | null }
 // id: database id (entry.data.id); slug: route slug (entry.id).
@@ -68,7 +69,7 @@ const sitemapUrls = (content: SitemapContent, origin: string): SitemapUrl[] => {
     ...content.posts.map(entry =>
       indexableUrl("posts", entry, `/blog/${entry.slug}`)
     ),
-    ...categoryPaths(content.categories),
+    ...categoryPaths(visibleCategories(content.categories)),
   ].filter((url): url is SitemapUrl => url !== undefined)
 }
 
@@ -107,7 +108,7 @@ const loadSitemapUrls = async (origin: string): Promise<SitemapUrl[]> => {
   const [pagesResult, postsResult, categories, seo] = await Promise.all([
     getEmDashCollection("pages"),
     getEmDashCollection("posts"),
-    getTaxonomyTerms("category", { includeCounts: false }),
+    getTaxonomyTerms("category", { includeCounts: true }),
     readSeoOverrides(),
   ])
 

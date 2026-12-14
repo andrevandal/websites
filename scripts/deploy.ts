@@ -321,7 +321,9 @@ const setupPreview = async (
     bucketName,
     accessClientId,
     accessClientSecret,
+    seedPath = "seed/seed.json",
   }: {
+    seedPath?: string
     siteDir: string
     url: string
     databaseId: string
@@ -332,7 +334,7 @@ const setupPreview = async (
   deps: SetupDeps
 ): Promise<"configured" | "already-configured"> => {
   const seed = JSON.parse(
-    await deps.files.read(join(siteDir, "seed/seed.json"))
+    await deps.files.read(resolve(siteDir, seedPath))
   ) as SetupSeed
   const body = JSON.stringify({
     title: seed.settings.title,
@@ -870,6 +872,12 @@ if (import.meta.main) {
               choices: ["staging", "production"] as const,
               demandOption: true,
             })
+            .option("seed-path", {
+              type: "string",
+              default: "seed/seed.json",
+              describe:
+                "Seed file relative to the website directory (or absolute)",
+            })
             .option("dry-run", {
               type: "boolean",
               default: false,
@@ -1016,6 +1024,7 @@ if (import.meta.main) {
             sourceBucket: project.location.at(-1)!,
             secrets,
             dryRun,
+            seedPath: args["seedPath"] as string,
           },
           { ...realDeps, read: realDeps.files.read }
         )

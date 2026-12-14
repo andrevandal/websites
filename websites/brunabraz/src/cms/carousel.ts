@@ -35,6 +35,7 @@ const loadCarouselPosts = async () => {
     }),
     getEmDashCollection("posts", { ...query, limit: CAROUSEL_SIZE * 2 }),
   ])
+  for (const result of [featured, latest]) if (result.error) throw result.error
   return pickCarouselPosts(featured.entries, latest.entries)
 }
 

@@ -31,6 +31,12 @@ Everything below is edited in the admin; the site code only renders it.
   Discord, WhatsApp). Menu and item text is site content edited in the admin
   in Portuguese (the site's content locale); only the admin chrome around
   them (collection/field/menu names) is in English.
+  The blog header uses the `blog` menu (seeded with the site's category tree): add the categories you want
+  (custom links to `/blog/categoria/<slug>`, nested items become a dropdown).
+  Any count works, from none to many; the first four sit in the bar and the
+  rest go under "Mais Categorias". Without a `blog` menu (an older instance
+  not yet migrated), every category with published posts shows. A blog with no published posts shows no category
+  links at all.
 - **Media**: CMS images (page-block images, testimonial photos) are stored in
   EmDash media storage, downloaded on seed and uploaded on replacement in the
   admin. They are served from S3 at production (`S3_PUBLIC_URL` from Infisical)

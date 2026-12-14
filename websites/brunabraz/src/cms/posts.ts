@@ -88,6 +88,8 @@ const loadGridPosts = async ({
     limit: pageSize + shown.length,
   })
 
+  if (result.error) throw result.error
+
   const { posts, hasMore } = takePage(
     result.entries,
     shown,

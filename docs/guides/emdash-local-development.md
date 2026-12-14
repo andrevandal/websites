@@ -33,9 +33,15 @@ The auth dev-bypass route can sign the local admin in again. Both bypass endpoin
 
 ## Seed and content changes
 
-Stop the site's dev server before every seed operation. The shared Moon `seed` task applies `seed/seed.json`, repairs newly created byline locales and applies supported seed extensions. Existing rows and edited settings are not overwritten. The locale snapshot distinguishes rows created by this seed run; existing ambiguous English rows remain unchanged. A failed repair keeps its snapshot for a later retry.
+Stop the site's dev server before every seed operation. The shared Moon `seed` task applies `seed/seed.json`, repairs newly created byline locales and applies supported seed extensions. Existing entries and edited settings are not overwritten, but the core seed replaces menu items. The locale snapshot distinguishes rows created by this seed run; existing ambiguous English rows remain unchanged. A failed repair keeps its snapshot for a later retry.
 
-Seeds carry collections, entries, menus, taxonomies and block definitions. Extension handling adds supported media settings, per-entry SEO panels, byline fields, avatars and missing custom-field values. Repeated runs are insert-only: they can add new collections and entries but cannot change an existing collection's field definitions or replace existing edits.
+For Bruna Braz, `moon run brunabraz:seed` installs only the site's structure: schemas, settings, menus, author and the three public pages with their artwork. It creates no posts, category terms or testimonials. An empty blog is ready for editors to publish their own content.
+
+To explicitly add the sample posts, categories and testimonials on a local or preview database, run `moon run brunabraz:seed-demo` locally. It combines `seed/seed.json` and `seed/seed-demo.json` into one validated seed, retains author references, and skips existing entries. It omits menus when the database already has them, so running it again preserves menu edits. Do not use demo content on staging or production. A deployed preview needs an explicitly reviewed combined seed bundled with that preview; the default preview setup uses the structural seed.
+
+The locale repair and extension scripts accept `--seed-path <file>` when applying a different seed; their default remains `seed/seed.json`.
+
+Seeds carry collections, entries, menus, taxonomies and block definitions. Extension handling adds supported media settings, per-entry SEO panels, byline fields, avatars and missing custom-field values. Repeated runs can add new collections and entries but cannot change an existing collection's field definitions. Preserve menu edits before rerunning the core structural seed.
 
 For schema changes, preserve any local editorial work, stop the server, and move the site's `.data` directory to a backup outside the checkout before reseeding. This replaces a local database and uploads; it must never target production or an unreviewed path. Recreate seed data, start dev and regenerate `emdash-env.d.ts`. Review the generated diff against the changed seed.
 

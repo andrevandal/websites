@@ -4,6 +4,7 @@ import { loadBlogGrid, parsePage } from "@/cms/posts"
 import BlogLayout from "@layouts/BlogLayout.astro"
 import FeaturedCarousel from "@components/blog/FeaturedCarousel.astro"
 import PostGrid from "@components/blog/PostGrid.astro"
+import EmptyState from "@components/blog/EmptyState.astro"
 
 const { entry: blogPage, cacheHint } = await getEmDashEntry("pages", "blog")
 if (!blogPage) return Astro.rewrite("/404")
@@ -25,7 +26,16 @@ const seo = getSeoMeta(blogPage, {
   url={Astro.url}
   content={{ collection: "pages", id: blogPage.data.id, slug: blogPage.id }}
 >
-  <FeaturedCarousel posts={carousel} />
+  <FeaturedCarousel posts={carousel} hasGrid={posts.length > 0} />
+  {
+    carousel.length === 0 && posts.length === 0 && (
+      <EmptyState
+        message="Ainda não há publicações por aqui."
+        href="/"
+        label="Voltar para o início"
+      />
+    )
+  }
   <PostGrid
     posts={posts}
     terms={terms}

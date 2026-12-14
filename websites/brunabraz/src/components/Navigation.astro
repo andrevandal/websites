@@ -298,7 +298,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
 
   #menu {
     @apply col-span-2 clear-both box-border flex max-h-0 flex-col gap-2 overflow-hidden transition-[max-height] duration-200 ease-out will-change-auto;
-    @apply xl:mt-0 xl:max-h-fit xl:flex-row xl:items-center xl:gap-x-2 xl:overflow-visible xl:pt-0;
+    @apply xl:mt-0 xl:max-h-fit xl:flex-row xl:items-center xl:gap-x-0 xl:overflow-visible xl:pt-0;
   }
 
   #menu > .nav-cta-item {
@@ -356,6 +356,16 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
 
   #navigation[data-variant] :global(.nav-link) {
     background-color: var(--navigation-link-overlay);
+  }
+
+  /* One line per label. Tighter padding and a 4px label-to-chevron gap keep the
+     longest CMS category labels on the row at 1280. */
+  #navigation :global(.nav-link) {
+    @apply xl:gap-x-1 xl:px-2 xl:whitespace-nowrap 2xl:px-3;
+  }
+
+  #navigation :global(.nav-cta) {
+    @apply xl:px-4 xl:whitespace-nowrap;
   }
 
   #navigation[data-variant] :global(.nav-cta) {

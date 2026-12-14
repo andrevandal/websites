@@ -9,6 +9,17 @@ project:
   description: "Website for Bruna Braz"
 
 tasks:
+  seed-demo:
+    command: bun ../../scripts/seed-demo.ts
+    inputs:
+      - "seed/**/*"
+      - "/scripts/seed-demo.ts"
+      - "/scripts/fix-seed-byline-locale.ts"
+      - "/scripts/seed-extensions.ts"
+    options:
+      cache: false
+      runInCI: false
+
   astro:
     command: astro
 

@@ -1,11 +1,25 @@
+import { getTaxonomyTerms } from "emdash"
 import type { TaxonomyTerm } from "emdash"
 
 type CategoryMatch = { term: TaxonomyTerm; parent: TaxonomyTerm | undefined }
 
-// A Category page lists its own posts and those of its Subcategories.
+// Counts include only published, visible entries. Keep an ancestor when any
+// descendant has posts, without mutating EmDash's cached taxonomy tree.
+const visibleCategories = (terms: TaxonomyTerm[]): TaxonomyTerm[] =>
+  terms.flatMap(term => {
+    const children = visibleCategories(term.children)
+    return (term.count ?? 0) > 0 || children.length > 0
+      ? [{ ...term, children }]
+      : []
+  })
+
+const loadVisibleCategories = async (): Promise<TaxonomyTerm[]> =>
+  visibleCategories(await getTaxonomyTerms("category", { includeCounts: true }))
+
+// Category links include all descendants, not just immediate children.
 const categoryScope = (term: TaxonomyTerm): string[] => [
   term.slug,
-  ...term.children.map(child => child.slug),
+  ...term.children.flatMap(categoryScope),
 ]
 
 // A Category page's SEO comes from the Category itself; its share image is
@@ -43,5 +57,11 @@ const findCategory = (
   }
 }
 
-export { categoryScope, categorySeo, findCategory }
+export {
+  categoryScope,
+  categorySeo,
+  findCategory,
+  visibleCategories,
+  loadVisibleCategories,
+}
 export type { CategoryMatch }

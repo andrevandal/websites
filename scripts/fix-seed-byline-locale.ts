@@ -27,6 +27,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { dirname, join } from "node:path"
+import { parseArgs } from "node:util"
 
 type Paths = { seedPath: string; databasePath: string }
 
@@ -184,12 +185,17 @@ const fixSeedBylineLocale = ({ seedPath, databasePath }: Paths) => {
 }
 
 if (import.meta.main) {
+  const { values, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    allowPositionals: true,
+    options: { "seed-path": { type: "string", default: "seed/seed.json" } },
+  })
   const paths = {
-    seedPath: "seed/seed.json",
+    seedPath: values["seed-path"],
     databasePath: ".data/emdash.db",
   }
 
-  if (process.argv[2] === "capture") captureSeedBylineLocale(paths)
+  if (positionals[0] === "capture") captureSeedBylineLocale(paths)
   else {
     const result = fixSeedBylineLocale(paths)
     console.log(

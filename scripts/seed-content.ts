@@ -1,4 +1,4 @@
-import { basename, join } from "node:path"
+import { basename, resolve } from "node:path"
 import { computeContentHash, OptionsRepository } from "emdash"
 import type { Database, DownloadResult, Storage } from "emdash"
 import { createDialect } from "emdash/db/libsql"
@@ -74,11 +74,13 @@ const seedContent = async (
     sourceBucket,
     secrets,
     dryRun = false,
+    seedPath = "seed/seed.json",
   }: {
     siteDir: string
     sourceBucket: string
     secrets: Record<string, string>
     dryRun?: boolean
+    seedPath?: string
   },
   deps: SeedContentDeps
 ): Promise<SeedContentResult> => {
@@ -94,7 +96,7 @@ const seedContent = async (
   if (missing.length)
     throw new Error(`Missing stage secrets: ${missing.join(", ")}`)
   const seed = JSON.parse(
-    await deps.read(join(siteDir, "seed/seed.json"))
+    await deps.read(resolve(siteDir, seedPath))
   ) as SeedFile
   const references = [...collectMedia(seed).values()]
   const keyed = references.map(media => ({
