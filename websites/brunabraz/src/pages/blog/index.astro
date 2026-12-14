@@ -26,7 +26,7 @@ const seo = getSeoMeta(blogPage, {
   url={Astro.url}
   content={{ collection: "pages", id: blogPage.data.id, slug: blogPage.id }}
 >
-  <FeaturedCarousel posts={carousel} />
+  <FeaturedCarousel posts={carousel} hasGrid={posts.length > 0} />
   {
     carousel.length === 0 && posts.length === 0 && (
       <EmptyState

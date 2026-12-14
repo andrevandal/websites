@@ -35,7 +35,8 @@ Everything below is edited in the admin; the site code only renders it.
   (custom links to `/blog/categoria/<slug>`, nested items become a dropdown).
   Any count works, from none to many; the first four sit in the bar and the
   rest go under "Mais Categorias". Without a `blog` menu, every category
-  with published posts shows.
+  with published posts shows. A blog with no published posts shows no category
+  links at all.
 - **Media**: CMS images (page-block images, testimonial photos) are stored in
   EmDash media storage, downloaded on seed and uploaded on replacement in the
   admin. They are served from S3 at production (`S3_PUBLIC_URL` from Infisical)

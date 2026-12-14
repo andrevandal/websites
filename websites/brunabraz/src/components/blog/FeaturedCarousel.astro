@@ -6,9 +6,10 @@ import { postExcerpt } from "@/cms/post"
 import type { ContentEntry } from "emdash"
 import type { Post } from "../../../emdash-env"
 
-type Props = { posts: ContentEntry<Post>[] }
+// `hasGrid`: posts follow the slider, so the last slide's arrow has somewhere to go.
+type Props = { posts: ContentEntry<Post>[]; hasGrid?: boolean }
 
-const { posts } = Astro.props
+const { posts, hasGrid = false } = Astro.props
 ---
 
 {
@@ -16,6 +17,7 @@ const { posts } = Astro.props
     <section
       aria-label="Destaques"
       data-carousel
+      data-has-grid={hasGrid ? "" : undefined}
       class="featured bg-white-chocolate/25"
       style={`--slides: ${posts.length}`}
     >
@@ -133,6 +135,10 @@ const { posts } = Astro.props
     display: block;
   }
 
+  :global(.js) .featured-next[data-hidden] {
+    display: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :global(.js) .featured-slide {
       transition: none;
@@ -162,6 +168,11 @@ const { posts } = Astro.props
       if (index === active) return
       active = index
       section.style.setProperty("--active", String(index))
+      // The last slide has no arrow unless the grid follows it.
+      next?.toggleAttribute(
+        "data-hidden",
+        index === slides.length - 1 && !section.hasAttribute("data-has-grid")
+      )
       slides.forEach((slide, i) => {
         slide.inert = i !== index
       })

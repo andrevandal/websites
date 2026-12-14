@@ -1,4 +1,4 @@
-import { getMenu } from "emdash"
+import { getEmDashCollection, getMenu } from "emdash"
 import type { MenuItem, TaxonomyTerm } from "emdash"
 import { loadVisibleCategories } from "./category"
 
@@ -47,6 +47,13 @@ const loadBlogNavigation = async (): Promise<{
   links: NavLink[]
   more: NavLink[]
 }> => {
+  // A blog with no published posts has no category links, picked or not.
+  const published = await getEmDashCollection("posts", {
+    status: "published",
+    limit: 1,
+  })
+  if (published.error) throw published.error
+  if (published.entries.length === 0) return { links: [], more: [] }
   const menu = await getMenu("blog")
   if (menu) {
     const { nav, more } = splitNavCategories(menu.items)
