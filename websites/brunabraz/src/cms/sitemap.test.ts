@@ -21,6 +21,7 @@ const term = (slug: string, children: TaxonomyTerm[] = []): TaxonomyTerm => ({
   slug,
   label: slug,
   children,
+  count: 1,
   locale: "pt-BR",
   translationGroup: null,
 })
@@ -77,6 +78,30 @@ describe("sitemapUrls", () => {
       { path: "/blog/categoria/category" },
       { path: "/blog/categoria/parent" },
       { path: "/blog/categoria/subcategory" },
+    ])
+  })
+
+  test("keeps structural pages but omits categories without published posts", () => {
+    const empty = { ...term("empty"), count: 0 }
+    const parent = { ...term("parent", [term("used"), empty]), count: 0 }
+    expect(
+      sitemapUrls(
+        content({
+          pages: [
+            entry(HOME_PAGE_SLUG),
+            entry("aula-ingles-particular"),
+            entry("blog"),
+          ],
+          categories: [empty, parent],
+        }),
+        ORIGIN
+      ).map(url => url.path)
+    ).toEqual([
+      "/",
+      "/aula-ingles-particular",
+      "/blog",
+      "/blog/categoria/parent",
+      "/blog/categoria/used",
     ])
   })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { splitNavCategories, toCategoryLink } from "./nav"
+import { visibleCategories } from "./category"
 import type { TaxonomyTerm } from "emdash"
 
 const createTerm = (
@@ -61,6 +62,21 @@ describe("splitNavCategories", () => {
     expect(result.nav).toHaveLength(0)
     expect(result.more).toHaveLength(0)
   })
+})
+
+it("filters unused terms before the four-category overflow split", () => {
+  const terms = Array.from({ length: 7 }, (_, i) => ({
+    ...createTerm(String(i), `Category ${i}`, `category-${i}`),
+    count: i < 2 ? 0 : 1,
+  }))
+  const result = splitNavCategories(visibleCategories(terms))
+  expect(result.nav.map(t => t.slug)).toEqual([
+    "category-2",
+    "category-3",
+    "category-4",
+    "category-5",
+  ])
+  expect(result.more.map(t => t.slug)).toEqual(["category-6"])
 })
 
 describe("toCategoryLink", () => {

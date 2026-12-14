@@ -1,5 +1,6 @@
-import { getMenu, getTaxonomyTerms } from "emdash"
+import { getMenu } from "emdash"
 import type { TaxonomyTerm } from "emdash"
+import { loadVisibleCategories } from "./category"
 
 type NavLink = {
   id: string
@@ -36,7 +37,7 @@ const loadBlogNavigation = async (): Promise<{
   links: NavLink[]
   more: NavLink[]
 }> => {
-  const terms = await getTaxonomyTerms("category", { includeCounts: false })
+  const terms = await loadVisibleCategories()
   const { nav, more } = splitNavCategories(terms.filter(t => !t.parentId))
   return { links: nav.map(toCategoryLink), more: more.map(toCategoryLink) }
 }

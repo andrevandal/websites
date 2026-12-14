@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test"
 import type { TaxonomyTerm } from "emdash"
-import { categoryScope, categorySeo, findCategory } from "./category"
+import {
+  categoryScope,
+  categorySeo,
+  findCategory,
+  visibleCategories,
+} from "./category"
 
 const term = (
   slug: string,
@@ -51,6 +56,36 @@ describe("categoryScope", () => {
 
   it("gives only itself for a Category without Subcategories", () => {
     expect(categoryScope(culture)).toEqual(["culture"])
+  })
+})
+
+describe("visibleCategories", () => {
+  it("has no links without terms or published usage (including draft-only terms)", () => {
+    expect(visibleCategories([])).toEqual([])
+    expect(
+      visibleCategories([term("unused", "Unused", [], { count: 0 })])
+    ).toEqual([])
+  })
+
+  it("keeps ancestors of a populated grandchild and removes empty siblings", () => {
+    const grandchild = term("grandchild", "Grandchild", [], { count: 1 })
+    const child = term("child", "Child", [grandchild], { count: 0 })
+    const parent = term(
+      "parent",
+      "Parent",
+      [child, term("unused", "Unused", [], { count: 0 })],
+      { count: 0 }
+    )
+    expect(visibleCategories([parent])).toEqual([
+      { ...parent, children: [child] },
+    ])
+    expect(parent.children).toHaveLength(2)
+    expect(categoryScope(parent)).toEqual([
+      "parent",
+      "child",
+      "grandchild",
+      "unused",
+    ])
   })
 })
 
