@@ -16,48 +16,99 @@
       "collections": ["posts"],
       "terms": [
         {
-          "slug": "linguistics",
-          "label": "Linguistics"
+          "slug": "aprenda-ingles",
+          "label": "Aprenda Inglês"
         },
         {
-          "slug": "narratives",
-          "label": "Narratives"
+          "slug": "gramatica-e-uso",
+          "label": "Gramática e Uso",
+          "parent": "aprenda-ingles"
         },
         {
-          "slug": "culture",
-          "label": "Culture"
+          "slug": "vocabulario-e-expressoes",
+          "label": "Vocabulário e Expressões",
+          "parent": "aprenda-ingles"
         },
         {
-          "slug": "the-english-language",
-          "label": "The English Language"
+          "slug": "fala-e-pronuncia",
+          "label": "Fala e Pronúncia",
+          "parent": "aprenda-ingles"
         },
         {
-          "slug": "history",
-          "label": "History",
-          "parent": "the-english-language"
+          "slug": "laboratorio-linguistico",
+          "label": "Laboratório Linguístico"
         },
         {
-          "slug": "grammar",
-          "label": "Grammar",
-          "parent": "the-english-language"
+          "slug": "etimologia",
+          "label": "Etimologia",
+          "parent": "laboratorio-linguistico"
         },
         {
-          "slug": "vocabulary",
-          "label": "Vocabulary",
-          "parent": "the-english-language"
+          "slug": "curiosidades",
+          "label": "Curiosidades",
+          "parent": "laboratorio-linguistico"
         },
         {
-          "slug": "pronunciation",
-          "label": "Pronunciation",
-          "parent": "the-english-language"
+          "slug": "história",
+          "label": "História",
+          "parent": "laboratorio-linguistico"
         },
         {
-          "slug": "teaching",
-          "label": "Teaching"
+          "slug": "reflexoes",
+          "label": "Reflexões",
+          "parent": "laboratorio-linguistico"
         },
         {
-          "slug": "travel",
-          "label": "Travel"
+          "slug": "sala-dos-professores",
+          "label": "Sala dos Professores"
+        },
+        {
+          "slug": "planos-de-aulas",
+          "label": "Planos de aulas",
+          "parent": "sala-dos-professores"
+        },
+        {
+          "slug": "experiencias",
+          "label": "Experiências",
+          "parent": "sala-dos-professores"
+        },
+        {
+          "slug": "recursos-e-ferramentas",
+          "label": "Recursos e Ferramentas",
+          "parent": "sala-dos-professores"
+        },
+        {
+          "slug": "cantinho-da-leitura",
+          "label": "Cantinho da Leitura"
+        },
+        {
+          "slug": "contos",
+          "label": "Contos",
+          "parent": "cantinho-da-leitura"
+        },
+        {
+          "slug": "poesia",
+          "label": "Poesia",
+          "parent": "cantinho-da-leitura"
+        },
+        {
+          "slug": "resenhas",
+          "label": "Resenhas",
+          "parent": "cantinho-da-leitura"
+        },
+        {
+          "slug": "volta-ao-mundo",
+          "label": "Volta ao Mundo"
+        },
+        {
+          "slug": "viagens",
+          "label": "Viagens",
+          "parent": "volta-ao-mundo"
+        },
+        {
+          "slug": "cultura",
+          "label": "Cultura",
+          "parent": "volta-ao-mundo"
         }
       ]
     }
@@ -466,7 +517,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["history"]
+          "category": ["história"]
         },
         "bylines": [
           {
@@ -534,7 +585,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["linguistics"]
+          "category": ["laboratorio-linguistico"]
         },
         "bylines": [
           {
@@ -617,7 +668,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["culture"]
+          "category": ["cultura"]
         },
         "bylines": [
           {
@@ -657,7 +708,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["linguistics"]
+          "category": ["laboratorio-linguistico"]
         },
         "bylines": [
           {
@@ -712,7 +763,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["narratives"]
+          "category": ["cantinho-da-leitura"]
         },
         "bylines": [
           {
@@ -752,7 +803,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["teaching"]
+          "category": ["sala-dos-professores"]
         },
         "bylines": [
           {
@@ -792,7 +843,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["grammar"]
+          "category": ["gramatica-e-uso"]
         },
         "bylines": [
           {
@@ -832,7 +883,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["vocabulary"]
+          "category": ["vocabulario-e-expressoes"]
         },
         "bylines": [
           {
@@ -900,7 +951,7 @@
           ]
         },
         "taxonomies": {
-          "category": ["travel"]
+          "category": ["viagens"]
         },
         "bylines": [
           {

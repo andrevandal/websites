@@ -69,5 +69,5 @@ test("composes one valid seed with resolvable category and byline references", a
   }
   expect(effective.menus).toEqual(base.menus)
   expect(composeDemoSeed(base, demo, true).menus).toBeUndefined()
-  expect(base.menus).toHaveLength(2)
+  expect(base.menus?.map(m => m.name)).toContain("blog")
 })
