@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0](https://github.com/andrevandal/websites/compare/pedrohenridesign-v0.3.0...pedrohenridesign-v0.4.0) (2026-12-12)
+
+
+### Features
+
+* **assets:** serve site assets from bucket URLs without static-site secrets ([d891465](https://github.com/andrevandal/websites/commit/d8914651eb840dbb2d573958d6e7a4471a78d835))
+* **ci:** reuse canonical bucket media in seed-content ([85b8117](https://github.com/andrevandal/websites/commit/85b81178592649fe2a9d095dbcc7fb93a5d88b7b))
+* migrate the static sites to EmDash ([9507678](https://github.com/andrevandal/websites/commit/9507678014a0f370908be1c42ee970de03ea341b))
+* **pedrohenridesign:** implement Site V2 redesign ([14ef45e](https://github.com/andrevandal/websites/commit/14ef45eec14cb110cf496b4e5e1c77abae4defa1))
+  * **pedrohenridesign:** intensify the primary button on hover ([50efb70](https://github.com/andrevandal/websites/commit/50efb705dedba0c5d4f3e34537991948e9070efe))
+  * **pedrohenridesign:** match the prototype glow and menu icon ([41f03a3](https://github.com/andrevandal/websites/commit/41f03a33010382477b60509615caa9561773f7d5))
+  * **pedrohenridesign:** pick the home big card with a featured field ([d5516fb](https://github.com/andrevandal/websites/commit/d5516fb60f4a36886d44b0de9551b0583d8de151))
+  * **pedrohenridesign:** port the motion prototype to every page ([b099913](https://github.com/andrevandal/websites/commit/b099913d0ff7301c08cfeeb54b0e95a3e13e6603))
+  * **pedrohenridesign:** smooth hover and motion states ([9dfe403](https://github.com/andrevandal/websites/commit/9dfe403975da3016c6303681ac1dc8a21fedc0bd))
+  * **pedrohenridesign:** draw step rules from the left ([db7897a](https://github.com/andrevandal/websites/commit/db7897ac5ddf112045f2722a40d47f7b5ec78da0))
+  * **pedrohenridesign:** restore the original menu icon ([68db736](https://github.com/andrevandal/websites/commit/68db73634b49a6bb83e220d14a59b5a96192480b))
+
+
+### Bug Fixes
+
+* **sun-ui-emdash:** keep 200 on ranged GET, decode numeric entities, cover upload/exists/signing ([369f93d](https://github.com/andrevandal/websites/commit/369f93dbfc0f1d0ea996934d2fae9a4cd5aff867))
+* **sun-ui-emdash:** share libsql dialect without connection mutex ([e77db55](https://github.com/andrevandal/websites/commit/e77db557962319104ea446dc6b630a59e4c3df2f))
+
+
 ## 0.3.0 (2026-10-18)
 
 
