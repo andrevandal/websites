@@ -75,7 +75,8 @@
         "@hono/valibot-validator": "^0.6.2",
         "@aws-sdk/client-s3": "^3.1190.0",
         "bunqueue": "^2.9.32",
-        "hono-rate-limiter": "^0.5.4"
+        "hono-rate-limiter": "^0.5.4",
+        "@libsql/client": "^0.8.1"
       },
       "node": {
         "ofetch": "^1.5.1"
@@ -159,6 +160,7 @@
     "@blazediff/agent": "catalog:tools",
     "@commitlint/cli": "catalog:tools",
     "@commitlint/config-conventional": "catalog:tools",
+    "@libsql/client": "catalog:server",
     "@prettier/plugin-oxc": "catalog:linting",
     "@svgr/plugin-prettier": "catalog:linting",
     "@types/bun": "catalog:types",

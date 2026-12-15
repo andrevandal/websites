@@ -106,7 +106,9 @@ Once a stage has recorded a rollout, the pipeline refuses to deploy or promote a
 
 ### Backups
 
-Before its first write, control tables included, a run dumps the stage database in memory, encrypts it (AES-256-GCM, key derived from the stage's `EMDASH_ENCRYPTION_KEY`, bound to the site and stage), stores it in the stage bucket under `_cms-rollout-backups/<site>/<stage>/` and reads it back. If any step fails, nothing is written. The bucket can be public, so only ciphertext is stored; it is never registered as media and its object key stays out of logs, but the history table `_website_rollouts` records it.
+Before its first write, control tables included, a run reads the stage database through the libSQL client in one read-only snapshot and writes a logical SQL dump in memory (the server's `/dump` endpoint is not used), encrypts it (AES-256-GCM, key derived from the stage's `EMDASH_ENCRYPTION_KEY`, bound to the site and stage), stores it in the stage bucket under `_cms-rollout-backups/<site>/<stage>/` and reads it back. If any step fails, nothing is written. The bucket can be public, so only ciphertext is stored; it is never registered as media and its object key stays out of logs, but the history table `_website_rollouts` records it.
+
+The dump holds the schema, every row with its row id and the autoincrement counters, then indexes, triggers and views. Full-text search tables are written as their definition (plus their rows, when they hold their own content), and their index is rebuilt when the file is imported; their internal shadow tables are not copied. A database with another kind of virtual table, or a contentless FTS5 table, fails the backup rather than being dumped incompletely.
 
 Keep every `EMDASH_ENCRYPTION_KEY` that encrypted a backup: without that key the backup cannot be recovered. A backup covers the stage database, not bucket media, and is taken after the core migrations, so it does not protect those.
 
@@ -134,7 +136,7 @@ There is no automatic restore. To inspect or recover a backup:
    await Bun.write("backup.sql", dump)
    ```
 
-4. Import that file into a new, empty database file with the `sqlite3` command-line shell: `sqlite3 restored.db < backup.sql`, then `sqlite3 restored.db "PRAGMA integrity_check;"`. Do not use Bun's SQLite binding: once a collection has search enabled, the dump defines its virtual table by editing the schema table directly, which Bun rejects. Check the schema and content of the result as well.
+4. Import that file into a new, empty database file with the `sqlite3` command-line shell: `sqlite3 restored.db < backup.sql`, then `sqlite3 restored.db "PRAGMA integrity_check;"`. The full-text index is rebuilt during the import, so it takes longer on a large database. Check the schema and content of the result as well.
 
 The file is a full snapshot, not SQL to append to the live database, and restoring discards later edits. Never import it into the live database: replacing a live database is an owner-authorized cutover that this guide does not cover.
 
