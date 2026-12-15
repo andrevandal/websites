@@ -91,9 +91,11 @@ const withCloudflare = async (
     const path = url.pathname.replace("/client/v4", "")
     const method = init?.method ?? "GET"
     paths.push(`${method} ${path}${url.search}`)
+
     expect(new Headers(init?.headers).get("Authorization")).toBe(
       `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`
     )
+
     if (options.failure === "transport" && path.endsWith("/tokens/verify"))
       throw new Error("network unavailable")
     if (
@@ -130,7 +132,9 @@ const withCloudflare = async (
           item.name.includes(url.searchParams.get("name") ?? "")
         )
         const page = Number(url.searchParams.get("page"))
+
         expect(url.searchParams.get("per_page")).toBe("100")
+
         const info =
           options.pagination === "total_count"
             ? { page, per_page: 1, total_count: matching.length }
@@ -152,6 +156,7 @@ const withCloudflare = async (
     if (path === "/accounts/test-account/r2/buckets") {
       if (method === "GET") {
         expect(url.searchParams.get("per_page")).toBe("1000")
+
         const matching = [...r2.values()].filter(item =>
           item.name.includes(url.searchParams.get("name_contains") ?? "")
         )
@@ -184,11 +189,15 @@ const withCloudflare = async (
   send.mockImplementation((async (command: unknown) => {
     const client = send.mock.contexts.at(-1) as S3Client
     credentials.push(await client.config.credentials())
+
     expect(await client.config.region()).toBe("auto")
+
     if (options.failure === "objects") throw new Error("S3 transport failure")
     if (command instanceof ListObjectsV2Command) {
       const { Bucket, MaxKeys, ContinuationToken } = command.input
+
       expect(MaxKeys).toBe(1000)
+
       const keys = [...(objects.get(Bucket!)?.keys() ?? [])]
         .sort()
         .filter(key => !ContinuationToken || key > ContinuationToken)
@@ -200,7 +209,9 @@ const withCloudflare = async (
     }
     if (command instanceof DeleteObjectsCommand) {
       const { Bucket, Delete } = command.input
+
       expect(Delete!.Objects!.length).toBeLessThanOrEqual(1000)
+
       if (options.failure === "partial") {
         return {
           Errors: [{ Key: Delete!.Objects![0]!.Key, Code: "AccessDenied" }],
@@ -248,7 +259,9 @@ describe("Cloudflare preview resource REST helpers", () => {
           database: { uuid: "existing-db", name: "pedrohenridesign-pr-42-cms" },
           created: false,
         })
+
         const created = await findOrCreateD1Database("brunabraz-pr-43-cms")
+
         expect(created.created).toBe(true)
         expect(state.d1.get("brunabraz-pr-43-cms")).toEqual(created.database)
         expect(await findOrCreateD1Database("brunabraz-pr-43-cms")).toEqual({
@@ -275,7 +288,9 @@ describe("Cloudflare preview resource REST helpers", () => {
         bucket: { name: "pedrohenridesign-pr-42-media" },
         created: false,
       })
+
       const created = await findOrCreateR2Bucket("brunabraz-pr-43-media")
+
       expect(created.created).toBe(true)
       expect(state.r2.get("brunabraz-pr-43-media")).toEqual(created.bucket)
       expect(await findOrCreateR2Bucket("brunabraz-pr-43-media")).toEqual({
@@ -295,6 +310,7 @@ describe("Cloudflare preview resource REST helpers", () => {
       )
       expect(state.destroyed()).toBe(1)
       expect(state.credentials.length).toBeGreaterThan(0)
+
       for (const credentials of state.credentials) {
         expect(credentials).toMatchObject({
           accessKeyId: "current-token-id",
@@ -328,6 +344,7 @@ describe("Cloudflare preview resource REST helpers", () => {
           2005
         )
         expect(state.paths.some(path => path.startsWith("DELETE "))).toBe(false)
+
         if (failure === "verify" || failure === "transport")
           expect(state.paths).not.toContain("GET /user/tokens/verify")
         else expect(state.destroyed()).toBe(1)
@@ -354,6 +371,7 @@ describe("Cloudflare preview resource REST helpers", () => {
             findOrCreateR2Bucket("brunabraz-pr-43-media")
           ).rejects.toThrow("provider failure")
         }
+
         expect(state.d1.has("brunabraz-pr-43-cms")).toBe(false)
         expect(state.r2.has("brunabraz-pr-43-media")).toBe(false)
         expect(state.d1.has("pedrohenridesign-pr-42-cms")).toBe(true)

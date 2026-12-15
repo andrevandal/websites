@@ -18,6 +18,7 @@ describe("buildInitialComboboxItems", () => {
   it("destinationItems: emits one area entry followed by one cidade entry per city, per area, in ALLOWED_LOCATIONS order", () => {
     const { destinationItems } = buildInitialComboboxItems(ALLOWED_LOCATIONS),
       totalCidades = ALLOWED_LOCATIONS.reduce((n, a) => n + a.cidades.length, 0)
+
     expect(destinationItems).toHaveLength(
       ALLOWED_LOCATIONS.length + totalCidades
     )
@@ -36,6 +37,7 @@ describe("buildInitialComboboxItems", () => {
 
   it("originItems: uppercases cidade, sorted alphabetically, first entry matches the known-smallest city", () => {
     const { originItems } = buildInitialComboboxItems(ALLOWED_LOCATIONS)
+
     expect(originItems).toHaveLength(
       ALLOWED_LOCATIONS.reduce((n, a) => n + a.cidades.length, 0)
     )
@@ -54,6 +56,7 @@ describe("buildInitialComboboxItems", () => {
   it("originItems: has one entry per cidade across all areas, no area-level entries", () => {
     const { originItems } = buildInitialComboboxItems(ALLOWED_LOCATIONS),
       totalCidades = ALLOWED_LOCATIONS.reduce((n, a) => n + a.cidades.length, 0)
+
     expect(originItems).toHaveLength(totalCidades)
   })
 })

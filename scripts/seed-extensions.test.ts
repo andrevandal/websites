@@ -124,8 +124,10 @@ describe("seedExtensions media settings", () => {
       settings: { seo: { defaultOgImage: media(origin.url) } },
     })
     const result = await t.apply()
+
     expect(result.failed).toEqual([])
     expect(result.settings).toEqual(["seo"])
+
     const [row] = t.sql<{
       id: string
       storage_key: string
@@ -135,6 +137,7 @@ describe("seedExtensions media settings", () => {
       size: number
       mime_type: string
     }>("SELECT * FROM media")
+
     expect(row).toMatchObject({
       width: 1,
       height: 1,
@@ -145,9 +148,11 @@ describe("seedExtensions media settings", () => {
     expect(
       new Uint8Array(await readFile(join(t.uploadsDir, row.storage_key)))
     ).toEqual(png)
+
     const [option] = t.sql<{ value: string }>(
       "SELECT value FROM options WHERE name = 'site:seo'"
     )
+
     expect(JSON.parse(option.value)).toEqual({
       defaultOgImage: { mediaId: row.id, alt: "Social card" },
     })
@@ -172,6 +177,7 @@ describe("seedExtensions media settings", () => {
         "SELECT * FROM options WHERE name IN ('site:seo', 'site:plain') ORDER BY name"
       )
     )
+
     expect((await t.apply()).settings).toEqual([])
     expect(
       JSON.stringify(
@@ -192,6 +198,7 @@ describe("seedExtensions media settings", () => {
       t.sql("SELECT * FROM options WHERE name = 'site:seo'")
     )
     const result = await t.apply()
+
     expect(result.failed).toEqual([origin.missing])
     expect(result.settings).toEqual([])
     expect(t.sql("SELECT * FROM media")).toEqual([])
@@ -228,7 +235,9 @@ describe("seedExtensions SEO", () => {
         ],
       },
     })
+
     expect((await t.apply()).entries).toHaveLength(3)
+
     const rows = t.sql(`
       SELECT s.collection, e.locale, s.seo_title, s.seo_description, s.seo_canonical, s.seo_no_index
       FROM _emdash_seo s JOIN ec_pages e ON s.content_id = e.id WHERE s.collection = 'pages'
@@ -237,6 +246,7 @@ describe("seedExtensions SEO", () => {
       FROM _emdash_seo s JOIN ec_posts e ON s.content_id = e.id WHERE s.collection = 'posts'
       ORDER BY collection, locale
     `)
+
     expect(rows).toEqual([
       {
         collection: "pages",
@@ -269,6 +279,7 @@ describe("seedExtensions SEO", () => {
     const t = await fixture({
       content: { pages: [{ ...entry("home"), seo: { title: "Home" } }] },
     })
+
     expect((await t.apply()).entries).toEqual(["pages/home"])
     expect(t.sql("SELECT seo_title FROM _emdash_seo")).toEqual([
       { seo_title: "Home" },
@@ -286,6 +297,7 @@ describe("seedExtensions SEO", () => {
     t.exec("UPDATE ec_pages SET title = 'Edited content'")
     const panels = JSON.stringify(t.sql("SELECT * FROM _emdash_seo"))
     const content = JSON.stringify(t.sql("SELECT * FROM ec_pages"))
+
     expect((await t.apply()).entries).toEqual([])
     expect(JSON.stringify(t.sql("SELECT * FROM _emdash_seo"))).toBe(panels)
     expect(JSON.stringify(t.sql("SELECT * FROM ec_pages"))).toBe(content)
@@ -304,10 +316,13 @@ describe("seedExtensions SEO", () => {
         ],
       },
     })
+
     expect((await t.apply()).failed).toEqual([])
+
     const [row] = t.sql<{ storage_key: string }>(
       "SELECT storage_key FROM media"
     )
+
     expect(t.sql("SELECT seo_image FROM _emdash_seo")).toEqual([
       { seo_image: `/_emdash/api/media/file/${row.storage_key}` },
     ])
@@ -334,6 +349,7 @@ describe("seedExtensions SEO", () => {
       "UPDATE ec_pages SET deleted_at = '2026-10-15' WHERE slug = 'deleted'"
     )
     const result = await t.apply()
+
     expect(result.entries).toEqual([])
     expect(result.failed).toEqual([origin.missing])
     expect(t.sql("SELECT * FROM _emdash_seo")).toEqual([])
@@ -354,10 +370,13 @@ describe("seedExtensions bylines", () => {
         },
       ],
     })
+
     expect((await t.apply()).bylines).toEqual(["author"])
+
     const [row] = t.sql<{ avatar_media_id: string }>(
       "SELECT avatar_media_id FROM _emdash_bylines WHERE slug = 'author'"
     )
+
     expect(t.sql("SELECT id FROM media")).toEqual([{ id: row.avatar_media_id }])
     expect(t.sql("SELECT value FROM _emdash_byline_field_values")).toEqual([
       { value: '"Designer"' },
@@ -365,6 +384,7 @@ describe("seedExtensions bylines", () => {
     expect(
       t.sql("SELECT value FROM _emdash_byline_field_group_values")
     ).toEqual([{ value: '"https://example.com/"' }])
+
     t.exec(
       "UPDATE _emdash_byline_field_values SET value = ?, updated_at = 'editor-date'",
       '"Editor role"'
@@ -384,6 +404,7 @@ describe("seedExtensions bylines", () => {
         t.sql("SELECT * FROM _emdash_byline_field_group_values"),
       ])
     const before = snapshot()
+
     expect((await t.apply()).bylines).toEqual([])
     expect(snapshot()).toBe(before)
     expect(origin.downloads()).toBe(1)
@@ -425,6 +446,7 @@ describe("seedExtensions bylines", () => {
         "SELECT v.* FROM _emdash_byline_field_values v JOIN _emdash_bylines b ON b.id = v.byline_id WHERE b.locale = 'en'"
       )
     )
+
     expect((await t.apply()).bylines).toEqual(["author"])
     expect(
       JSON.stringify(t.sql("SELECT * FROM _emdash_bylines WHERE locale = 'en'"))
@@ -458,11 +480,13 @@ describe("seedExtensions bylines", () => {
         "SELECT avatar_media_id FROM _emdash_bylines WHERE locale = 'pt-BR'"
       )[0].avatar_media_id
     ).toBeTruthy()
+
     const values = JSON.stringify(
       t.sql(
         "SELECT * FROM _emdash_byline_field_values ORDER BY byline_id, field_id"
       )
     )
+
     expect((await t.apply()).bylines).toEqual([])
     expect(
       JSON.stringify(
@@ -494,6 +518,7 @@ describe("seedExtensions bylines", () => {
     const before = JSON.stringify(
       t.sql("SELECT * FROM _emdash_bylines ORDER BY slug")
     )
+
     expect((await t.apply()).bylines).toEqual([])
     expect(
       JSON.stringify(t.sql("SELECT * FROM _emdash_bylines ORDER BY slug"))
@@ -511,6 +536,7 @@ describe("seedExtensions bylines", () => {
     })
     const before = JSON.stringify(t.sql("SELECT * FROM _emdash_bylines"))
     const result = await t.apply()
+
     expect(result.failed).toEqual([origin.missing])
     expect(result.bylines).toEqual([])
     expect(JSON.stringify(t.sql("SELECT * FROM _emdash_bylines"))).toBe(before)
@@ -522,13 +548,16 @@ describe("seedExtensions byline definition version", () => {
     const t = await fixture({ bylineFields: fields })
     t.exec("DELETE FROM options WHERE name = 'byline_fields_version'")
     await t.apply()
+
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
     ).toEqual([{ value: "2" }])
+
     const before = JSON.stringify(
       t.sql("SELECT * FROM _emdash_byline_fields ORDER BY slug")
     )
     await t.apply()
+
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
     ).toEqual([{ value: "4" }])
@@ -543,6 +572,7 @@ describe("seedExtensions byline definition version", () => {
     t.exec(
       "CREATE TRIGGER fail_field BEFORE INSERT ON _emdash_byline_fields WHEN NEW.slug = 'bio' BEGIN SELECT RAISE(ABORT, 'definition failure'); END"
     )
+
     await expect(t.apply()).rejects.toThrow("definition failure")
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
@@ -550,8 +580,10 @@ describe("seedExtensions byline definition version", () => {
     expect(t.sql("SELECT slug FROM _emdash_byline_fields")).toEqual([
       { slug: "role" },
     ])
+
     t.exec("DROP TRIGGER fail_field")
     await t.apply()
+
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
     ).toEqual([{ value: "2" }])
@@ -566,16 +598,19 @@ describe("seedExtensions byline definition version", () => {
     t.exec(
       "CREATE TRIGGER fail_clean BEFORE UPDATE ON options WHEN NEW.name = 'byline_fields_version' AND CAST(NEW.value AS INTEGER) % 2 = 0 BEGIN SELECT RAISE(ABORT, 'clean failure'); END"
     )
+
     await expect(t.apply()).rejects.toThrow("clean failure")
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
     ).toEqual([{ value: "1" }])
     expect(t.sql("SELECT slug FROM _emdash_byline_fields")).toHaveLength(3)
+
     const before = JSON.stringify(
       t.sql("SELECT * FROM _emdash_byline_fields ORDER BY slug")
     )
     t.exec("DROP TRIGGER fail_clean")
     await t.apply()
+
     expect(
       t.sql("SELECT value FROM options WHERE name = 'byline_fields_version'")
     ).toEqual([{ value: "2" }])
@@ -609,6 +644,7 @@ describe("seedExtensions byline definition version", () => {
           uploads.push({ key, body, mimeType })
         },
       })
+
       expect(result.settings).toEqual(["seo"])
       expect(uploads).toHaveLength(1)
       expect(uploads[0]).toMatchObject({ body: png, mimeType: "image/png" })

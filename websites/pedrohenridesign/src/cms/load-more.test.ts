@@ -7,10 +7,12 @@ const posts = (count: number) => Array.from({ length: count }, (_, i) => i)
 describe("firstBatches", () => {
   it("shows the first N batches and whether another one exists", () => {
     const first = firstBatches(posts(23), 1)
+
     expect(first.items).toEqual(posts(PAGE_SIZE))
     expect(first.hasMore).toBe(true)
 
     const all = firstBatches(posts(23), 3)
+
     expect(all.items).toHaveLength(23)
     expect(all.hasMore).toBe(false)
   })
@@ -23,6 +25,7 @@ describe("firstBatches", () => {
 
   it("shows every post when the page is past the last batch", () => {
     const past = firstBatches(posts(12), 9)
+
     expect(past.items).toHaveLength(12)
     expect(past.hasMore).toBe(false)
   })
@@ -35,6 +38,7 @@ describe("batchAt", () => {
       const before = firstBatches(all, page - 1).items
       const next = batchAt(all, page)
       const upTo = firstBatches(all, page)
+
       expect([...before, ...next.items]).toEqual(upTo.items)
       expect(next.hasMore).toBe(upTo.hasMore)
     }
@@ -42,6 +46,7 @@ describe("batchAt", () => {
 
   it("is empty past the last batch", () => {
     const past = batchAt(posts(PAGE_SIZE), 2)
+
     expect(past.items).toEqual([])
     expect(past.hasMore).toBe(false)
   })
@@ -52,6 +57,7 @@ describe("pageHref", () => {
     const url = new URL(
       "https://x.test/categorias/a/?_preview=tok-en_1.sig&pagina=2"
     )
+
     expect(pageHref(url, 3)).toBe(
       "/categorias/a/?_preview=tok-en_1.sig&pagina=3"
     )

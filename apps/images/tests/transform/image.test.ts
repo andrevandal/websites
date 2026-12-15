@@ -45,6 +45,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: undefined,
     })
+
     expect(result).toBe("jpeg")
   })
 
@@ -59,6 +60,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: false,
       acceptHeader: "image/webp,image/*",
     })
+
     expect(result).toBe("webp")
   })
 
@@ -73,6 +75,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: false,
       acceptHeader: "image/png,*/*",
     })
+
     expect(result).toBe("png")
   })
 
@@ -87,6 +90,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/jpeg",
     })
+
     expect(result).toBe("png")
   })
 
@@ -101,6 +105,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: false,
       acceptHeader: "image/avif,image/jpeg",
     })
+
     expect(result).toBe("jpeg")
   })
 
@@ -115,6 +120,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: false,
       acceptHeader: "image/avif",
     })
+
     expect(result).toBe("webp")
   })
 
@@ -129,6 +135,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/png",
     })
+
     expect(result).toBe("jpeg")
   })
 
@@ -143,6 +150,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/jpeg",
     })
+
     expect(result).toBe("webp")
   })
 
@@ -157,6 +165,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/jpeg",
     })
+
     expect(result).toBe("png")
   })
 
@@ -171,6 +180,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: undefined,
     })
+
     expect(result).toBe("jpeg")
   })
 
@@ -185,6 +195,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "",
     })
+
     expect(result).toBe("jpeg")
   })
 
@@ -199,6 +210,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "*/*",
     })
+
     // First candidate in priority list
     expect(["avif", "webp"]).toContain(result)
   })
@@ -214,6 +226,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/*",
     })
+
     // First candidate in priority list when avifEnabled
     expect(["avif", "webp"]).toContain(result)
   })
@@ -231,6 +244,7 @@ describe("resolveTargetFormat", () => {
       avifEnabled: true,
       acceptHeader: "image/webp",
     })
+
     expect(result).toBe("webp")
   })
 })

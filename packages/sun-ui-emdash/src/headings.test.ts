@@ -23,6 +23,7 @@ describe("annotateHeadingIds", () => {
       block("d", "Fora", "h4"),
     ]
     const { blocks, headings } = annotateHeadingIds(body)
+
     expect(headings).toEqual([
       { key: "a", id: "parte-um", text: "Parte um", level: 1, depth: 0 },
       {
@@ -64,6 +65,7 @@ describe("annotateHeadingIds", () => {
       block("b", "Introducao", "h2"),
       block("c", "Introducao", "h3"),
     ])
+
     expect(headings.map(h => h.id)).toEqual([
       "introducao",
       "introducao-2",
@@ -75,6 +77,7 @@ describe("annotateHeadingIds", () => {
     const { headings } = annotateHeadingIds([
       block("a", "O porquê mudou, e isso é um presente", "h2"),
     ])
+
     expect(headings[0]?.id).toBe("o-porque-mudou-e-isso-e-um-presente")
   })
 
@@ -90,6 +93,7 @@ describe("annotateHeadingIds", () => {
       block("b", "Cinco", "h5"),
       block("c", "Seis", "h6"),
     ])
+
     expect(headings).toEqual([])
     expect(blocks.some(b => "tocId" in b)).toBe(false)
   })

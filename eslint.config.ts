@@ -26,14 +26,6 @@ export default defineConfig([
     plugins: { "@typescript-eslint": tseslint.plugin },
   },
   ...eslintPluginAstro.configs["flat/recommended"],
-  {
-    files: ["**/*.astro"],
-    languageOptions: {
-      parserOptions: {
-        parser: tsParser,
-      },
-    },
-  },
   svelte.configs.recommended,
   {
     files: ["**/*.svelte", "**/*.svelte.ts"],

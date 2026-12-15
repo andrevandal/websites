@@ -54,6 +54,7 @@ describe("toSettingsUpdate", () => {
 
   test("nulls blanks but leaves a blank credential out", () => {
     const update = toSettingsUpdate(form)
+
     expect(update.fromName).toBeNull()
     expect("credential" in update).toBe(false)
   })

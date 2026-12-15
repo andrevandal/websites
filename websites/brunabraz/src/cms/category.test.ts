@@ -76,6 +76,7 @@ describe("visibleCategories", () => {
       [child, term("unused", "Unused", [], { count: 0 })],
       { count: 0 }
     )
+
     expect(visibleCategories([parent])).toEqual([
       { ...parent, children: [child] },
     ])

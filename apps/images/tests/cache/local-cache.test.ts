@@ -22,12 +22,14 @@ describe("localCacheBackend", () => {
     await localCacheBackend.put("test-key", "webp", testBytes)
 
     const cached = await localCacheBackend.get("test-key", "webp")
+
     expect(cached).not.toBeNull()
     expect(cached?.bytes).toEqual(testBytes)
   })
 
   test("get returns null for missing key", async () => {
     const cached = await localCacheBackend.get("nonexistent-key", "webp")
+
     expect(cached).toBeNull()
   })
 
@@ -36,6 +38,7 @@ describe("localCacheBackend", () => {
     await localCacheBackend.put("test-key-2", "jpeg", testBytes)
 
     const cached = await localCacheBackend.get("test-key-2", "jpeg")
+
     expect(cached).not.toBeNull()
     expect(cached?.etag).toBeDefined()
     expect(typeof cached?.etag).toBe("string")
@@ -49,6 +52,7 @@ describe("localCacheBackend", () => {
 
     const cached1 = await localCacheBackend.get("etag-test", "png")
     const cached2 = await localCacheBackend.get("etag-test", "png")
+
     expect(cached1?.etag).toBe(cached2?.etag)
   })
 
@@ -59,6 +63,7 @@ describe("localCacheBackend", () => {
 
     const webp = await localCacheBackend.get("format-test", "webp")
     const jpeg = await localCacheBackend.get("format-test", "jpeg")
+
     expect(webp).not.toBeNull()
     expect(jpeg).not.toBeNull()
     expect(webp?.bytes).toEqual(jpeg?.bytes)
@@ -69,6 +74,7 @@ describe("localCacheBackend", () => {
     await localCacheBackend.put("path/to/nested/key", "png", testBytes)
 
     const cached = await localCacheBackend.get("path/to/nested/key", "png")
+
     expect(cached).not.toBeNull()
     expect(cached?.bytes).toEqual(testBytes)
   })
@@ -79,6 +85,7 @@ describe("localCacheBackend", () => {
 
     // Get the cached entry
     const cached = await localCacheBackend.get("stale-key", "webp")
+
     expect(cached).not.toBeNull()
 
     // Now provide a future sourceMtime (cache file should be considered stale)
@@ -86,6 +93,7 @@ describe("localCacheBackend", () => {
     const staleCheck = await localCacheBackend.get("stale-key", "webp", {
       sourceMtime: futureDate,
     })
+
     expect(staleCheck).toBeNull()
   })
 
@@ -95,6 +103,7 @@ describe("localCacheBackend", () => {
 
     // Get the cached entry first to establish it exists
     const cached = await localCacheBackend.get("fresh-key", "jpeg")
+
     expect(cached).not.toBeNull()
 
     // Provide an older sourceMtime (cache should be fresh)
@@ -102,6 +111,7 @@ describe("localCacheBackend", () => {
     const freshCheck = await localCacheBackend.get("fresh-key", "jpeg", {
       sourceMtime: pastDate,
     })
+
     expect(freshCheck).not.toBeNull()
     expect(freshCheck?.bytes).toEqual(testBytes)
   })
@@ -111,6 +121,7 @@ describe("localCacheBackend", () => {
     await localCacheBackend.put("stream-key", "png", testBytes)
 
     const streamed = await localCacheBackend.stream("stream-key", "png")
+
     expect(streamed).not.toBeNull()
     expect(streamed?.stream).toBeDefined()
     expect(streamed?.etag).toBeDefined()
@@ -137,6 +148,7 @@ describe("localCacheBackend", () => {
         combined.set(chunk, offset)
         offset += chunk.length
       }
+
       expect(combined).toEqual(testBytes)
     }
   })
@@ -146,6 +158,7 @@ describe("localCacheBackend", () => {
       "nonexistent-stream-key",
       "webp"
     )
+
     expect(streamed).toBeNull()
   })
 
@@ -157,6 +170,7 @@ describe("localCacheBackend", () => {
 
     await localCacheBackend.put("large-key", "webp", largeData)
     const cached = await localCacheBackend.get("large-key", "webp")
+
     expect(cached?.bytes.length).toBe(1024 * 1024)
     expect(cached?.bytes).toEqual(largeData)
   })
@@ -167,6 +181,7 @@ describe("localCacheBackend", () => {
     await localCacheBackend.put("a/b/c/d/e/f/test", "png", testBytes)
 
     const cached = await localCacheBackend.get("a/b/c/d/e/f/test", "png")
+
     expect(cached?.bytes).toEqual(testBytes)
   })
 })

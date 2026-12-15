@@ -71,6 +71,7 @@ const runSummary = (report: unknown | null) => {
 
 test("counts task statuses and cache hits versus misses", () => {
   const result = runSummary(REPORT)
+
   expect(result.exitCode).toBe(0)
   expect(result.summary).toContain("5 tasks")
   expect(result.summary).toContain("| passed | 2 |")
@@ -85,6 +86,7 @@ test("counts task statuses and cache hits versus misses", () => {
 test("lists the slowest tasks first", () => {
   const result = runSummary(REPORT)
   const slowest = result.summary.slice(result.summary.indexOf("Slowest tasks"))
+
   expect(slowest.indexOf("images:typecheck")).toBeLessThan(
     slowest.indexOf("images:test")
   )
@@ -93,17 +95,20 @@ test("lists the slowest tasks first", () => {
 
 test("reports total duration and the estimated gain", () => {
   const result = runSummary(REPORT)
+
   expect(result.summary).toContain("75.50s")
   expect(result.summary).toContain("74.8%")
 })
 
 test("ignores non-task actions", () => {
   const result = runSummary(REPORT)
+
   expect(result.summary).not.toContain("SyncWorkspace")
 })
 
 test("a missing report never fails the job", () => {
   const result = runSummary(null)
+
   expect(result.exitCode).toBe(0)
   expect(result.summary).toBe("")
 })
@@ -118,6 +123,7 @@ test("a malformed report never fails the job", () => {
     ["bun", "scripts/ci/ci-report-summary.ts", reportPath],
     { cwd: repoRoot, env: { ...process.env, GITHUB_STEP_SUMMARY: summaryPath } }
   )
+
   expect(result.exitCode).toBe(0)
   expect(readFileSync(summaryPath, "utf-8")).toBe("")
 })

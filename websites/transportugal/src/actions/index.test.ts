@@ -66,6 +66,7 @@ describe("server.calculate handler", () => {
       originUf: "ES",
       destinationAreaId: "es-vitoria-e-grande-vitoria",
     })
+
     expect(result.deliveryTimeLabel).toBe("2 a 3 dias úteis")
     expect(result.services.every(s => s.available)).toBe(true)
     expect(result.services).toHaveLength(4)
@@ -82,6 +83,7 @@ describe("server.calculate handler", () => {
       originUf: "ES",
       destinationAreaId: "es-vitoria-e-grande-vitoria",
     })
+
     expect(covered.services.every(s => s.available)).toBe(true)
 
     const uncovered = calculate.handler({
@@ -89,6 +91,7 @@ describe("server.calculate handler", () => {
       originUf: "AM",
       destinationAreaId: "sp-sao-paulo-e-demais-cidades",
     })
+
     expect(uncovered.services.every(s => !s.available)).toBe(true)
 
     // the earlier result must still reflect availability at the time it
@@ -104,6 +107,7 @@ describe("server.calculate schema", () => {
       originUf: "SP",
       destinationAreaId: "sp-sao-paulo-e-demais-cidades",
     })
+
     expect(result.success).toBe(false)
   })
 
@@ -113,6 +117,7 @@ describe("server.calculate schema", () => {
       originUf: "ESP",
       destinationAreaId: "sp-sao-paulo-e-demais-cidades",
     })
+
     expect(result.success).toBe(false)
   })
 
@@ -122,6 +127,7 @@ describe("server.calculate schema", () => {
       originUf: "ES",
       destinationAreaId: "sp-sao-paulo-e-demais-cidades",
     })
+
     expect(result.success).toBe(true)
   })
 })
@@ -137,12 +143,14 @@ describe("server.search handler", () => {
   // `services/brazil-cities.test.ts` and `services/location-search.test.ts`.
   it("dispatches an origin query to searchBrazilCities (BrazilCity shape)", () => {
     const results = searchOrigin.handler({ query: "paulo" })
+
     expect(results.length).toBeGreaterThan(0)
     expect(results.every(r => "cidade" in r && "uf" in r)).toBe(true)
   })
 
   it("dispatches a destination query to searchAllowedLocations (LocationMatch shape)", () => {
     const results = searchDestination.handler({ query: "" })
+
     expect(results.length).toBeGreaterThan(0)
     expect(results.every(r => "type" in r && "areaId" in r)).toBe(true)
   })
@@ -151,6 +159,7 @@ describe("server.search handler", () => {
 describe("server.search schema", () => {
   it("accepts a 1-character origin query", () => {
     const result = searchOrigin.input.safeParse({ query: "s" })
+
     expect(result.success).toBe(true)
   })
 
@@ -163,6 +172,7 @@ describe("server.search schema", () => {
 
   it("defaults an omitted destination query to an empty string", () => {
     const result = searchDestination.input.safeParse({ type: "destination" })
+
     expect(result.success).toBe(true)
   })
 })

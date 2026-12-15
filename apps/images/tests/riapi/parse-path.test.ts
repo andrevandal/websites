@@ -4,6 +4,7 @@ import { parseRequestPath } from "@/riapi/parse-path"
 describe("parseRequestPath", () => {
   test("parses simple modifiers and source", () => {
     const result = parseRequestPath("w_800/https://example.com/image.jpg")
+
     expect(result.modifiersRaw).toBe("w_800")
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
@@ -12,18 +13,21 @@ describe("parseRequestPath", () => {
     const result = parseRequestPath(
       "w_800,h_600&f_webp/https://example.com/image.jpg"
     )
+
     expect(result.modifiersRaw).toBe("w_800,h_600&f_webp")
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
 
   test("parses FS relative paths", () => {
     const result = parseRequestPath("w_800/image.jpg")
+
     expect(result.modifiersRaw).toBe("w_800")
     expect(result.sourceRaw).toBe("image.jpg")
   })
 
   test("parses underscore-only modifiers (passthrough)", () => {
     const result = parseRequestPath("_/https://example.com/image.jpg")
+
     expect(result.modifiersRaw).toBe("_")
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
@@ -32,21 +36,25 @@ describe("parseRequestPath", () => {
     const result = parseRequestPath(
       "w_800/https%3A%2F%2Fexample.com%2Fimage.jpg"
     )
+
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
 
   test("repairs collapsed https:/ to https://", () => {
     const result = parseRequestPath("w_800/https:/example.com/image.jpg")
+
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
 
   test("repairs collapsed http:/ to http://", () => {
     const result = parseRequestPath("w_800/http:/example.com/image.jpg")
+
     expect(result.sourceRaw).toBe("http://example.com/image.jpg")
   })
 
   test("does not repair https:// (already correct)", () => {
     const result = parseRequestPath("w_800/https://example.com/image.jpg")
+
     expect(result.sourceRaw).toBe("https://example.com/image.jpg")
   })
 
@@ -68,6 +76,7 @@ describe("parseRequestPath", () => {
 
   test("preserves multi-segment paths", () => {
     const result = parseRequestPath("w_800/path/to/image.jpg")
+
     expect(result.modifiersRaw).toBe("w_800")
     expect(result.sourceRaw).toBe("path/to/image.jpg")
   })

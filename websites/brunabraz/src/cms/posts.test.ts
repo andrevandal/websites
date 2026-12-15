@@ -11,6 +11,7 @@ describe("excludePosts", () => {
     ]
     const shown = [{ id: "2" }]
     const result = excludePosts(posts, shown)
+
     expect(result).toEqual([
       { id: "1", title: "Post 1" },
       { id: "3", title: "Post 3" },
@@ -23,6 +24,7 @@ describe("excludePosts", () => {
       { id: "2", title: "Post 2" },
     ]
     const result = excludePosts(posts, [])
+
     expect(result).toEqual(posts)
   })
 
@@ -30,6 +32,7 @@ describe("excludePosts", () => {
     const posts = [{ id: "1", title: "Post 1" }]
     const shown = [{ id: "1" }]
     const result = excludePosts(posts, shown)
+
     expect(result).toEqual([])
   })
 })
@@ -39,6 +42,7 @@ describe("takePage", () => {
     const rows = Array.from({ length: 10 }, (_, i) => ({ id: String(i) }))
     const shown: { id: string }[] = []
     const result = takePage(rows, shown, 6, false)
+
     expect(result.posts).toHaveLength(6)
     expect(result.consumed).toBe(6)
     expect(result.hasMore).toBe(true)
@@ -58,6 +62,7 @@ describe("takePage", () => {
     ]
     const shown = [{ id: "4" }, { id: "6" }, { id: "8" }]
     const result = takePage(rows, shown, 6, false)
+
     expect(result.posts).toHaveLength(6)
     expect(result.posts.map(p => p.id)).toEqual(["0", "1", "2", "3", "5", "7"])
     expect(result.consumed).toBe(8)
@@ -78,6 +83,7 @@ describe("takePage", () => {
     ]
     const shown = [{ id: "4" }, { id: "6" }, { id: "8" }]
     const result = takePage(rows, shown, 6, false)
+
     // consumed is 8, hasMore should be false because rows[8] (the 9th row) is shown
     expect(result.hasMore).toBe(false)
   })
@@ -93,6 +99,7 @@ describe("takePage", () => {
     ]
     const shown: { id: string }[] = []
     const result = takePage(rows, shown, 6, false)
+
     expect(result.posts).toHaveLength(6)
     expect(result.consumed).toBe(6)
     expect(result.hasMore).toBe(false)
@@ -109,6 +116,7 @@ describe("takePage", () => {
     ]
     const shown: { id: string }[] = []
     const result = takePage(rows, shown, 6, true)
+
     expect(result.posts).toHaveLength(6)
     expect(result.consumed).toBe(6)
     expect(result.hasMore).toBe(true)
@@ -129,6 +137,7 @@ describe("takePage", () => {
     // All of rows 6,7,8 (tail) are shown; we still only consumed up to 6
     const shown = [{ id: "6" }, { id: "7" }, { id: "8" }]
     const result = takePage(rows, shown, 6, false)
+
     expect(result.posts).toHaveLength(6)
     expect(result.posts.map(p => p.id)).toEqual(["0", "1", "2", "3", "4", "5"])
     expect(result.consumed).toBe(6) // we walked up through row 5 to get 6 posts
@@ -162,6 +171,7 @@ describe("grid pages with carousel posts excluded", () => {
     const { all, pages } = walkPages(15, shown)
     const listed = pages.flat()
     const shownIds = shown.map(post => post.id)
+
     expect(listed.filter(id => shownIds.includes(id))).toEqual([])
     expect(listed.toSorted()).toEqual(
       all.filter(id => !shownIds.includes(id)).toSorted()
@@ -171,11 +181,13 @@ describe("grid pages with carousel posts excluded", () => {
 
   it("fills every page but the last and leaves no empty page", () => {
     const { pages } = walkPages(15, [{ id: "p0" }, { id: "p4" }, { id: "p13" }])
+
     expect(pages.map(page => page.length)).toEqual([6, 6])
   })
 
   it("ends without an empty page when the carousel posts are the oldest", () => {
     const { pages } = walkPages(9, [{ id: "p6" }, { id: "p7" }, { id: "p8" }])
+
     expect(pages.map(page => page.length)).toEqual([6])
   })
 })

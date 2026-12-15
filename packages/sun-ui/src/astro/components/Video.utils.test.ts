@@ -8,6 +8,7 @@ import {
 describe("buildVideoSources", () => {
   it("lists webm before mp4 when both are provided", () => {
     const result = buildVideoSources({ mp4: "a.mp4", webm: "a.webm" })
+
     expect(result).toEqual([
       { src: "a.webm", type: "video/webm" },
       { src: "a.mp4", type: "video/mp4" },
@@ -16,6 +17,7 @@ describe("buildVideoSources", () => {
 
   it("returns only mp4 when webm is not provided", () => {
     const result = buildVideoSources({ mp4: "a.mp4" })
+
     expect(result).toEqual([{ src: "a.mp4", type: "video/mp4" }])
   })
 })

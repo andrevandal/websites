@@ -44,6 +44,7 @@ describe("computeResponsiveImageProps", () => {
       375, 472, 493, 563, 708, 740, 750, 938, 944, 986, 1125, 1180, 1233, 1416,
       1479,
     ]
+
     expect(result.responsiveWidths).toEqual(expected)
   })
 
@@ -61,6 +62,7 @@ describe("computeResponsiveImageProps", () => {
     // 375 * 1 = 375 (from both base and breakpoint)
     // 375 * 1.5 = 562.5 → 563 (Math.round rounds half up)
     const expected = [375, 563]
+
     expect(result.responsiveWidths).toEqual(expected)
   })
 
@@ -82,6 +84,7 @@ describe("computeResponsiveImageProps", () => {
     const expected = [
       375, 472, 493, 563, 708, 740, 750, 944, 986, 1125, 1416, 1479,
     ]
+
     expect(result.responsiveWidths).toEqual(expected)
   })
 
@@ -98,6 +101,7 @@ describe("computeResponsiveImageProps", () => {
 
     const expected =
       "(min-width: 1280px) 493px, (min-width: 1024px) 472px, 375px"
+
     expect(result.sizes).toBe(expected)
   })
 
@@ -117,6 +121,7 @@ describe("computeResponsiveImageProps", () => {
     // Should be sorted by minWidth descending
     const expected =
       "(min-width: 1280px) 500px, (min-width: 1024px) 450px, (min-width: 768px) 400px, 320px"
+
     expect(result.sizes).toBe(expected)
   })
 
@@ -149,6 +154,7 @@ describe("computeResponsiveImageProps", () => {
 
     // Should parse consistently
     const expectedWidths = [375, 472, 563, 708, 750, 944, 1125, 1416]
+
     expect(result.responsiveWidths).toEqual(expectedWidths)
   })
 
@@ -175,6 +181,7 @@ describe("computeResponsiveImageProps", () => {
 
     // Verify no duplicates
     const uniqueWidths = new Set(widths)
+
     expect(uniqueWidths.size).toBe(widths.length)
   })
 
@@ -196,6 +203,7 @@ describe("computeResponsiveImageProps", () => {
 
     // Verify minWidth values are in descending order
     const parts = result.sizes!.split(", ")
+
     expect(parts).toHaveLength(3) // 2 breakpoints + 1 fallback
     expect(parts[0]).toBe("(min-width: 1280px) 493px")
     expect(parts[1]).toBe("(min-width: 1024px) 472px")
@@ -224,6 +232,7 @@ describe("buildPictureSourceProps", () => {
     overrides: Partial<BuildPictureSourcePropsInput> = {}
   ) => {
     expect(pictureUtils).toHaveProperty("buildPictureSourceProps")
+
     return pictureUtils.buildPictureSourceProps({
       ...source,
       imageServiceBaseUrl: "https://images.example",

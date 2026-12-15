@@ -23,6 +23,7 @@ describe("PostHeading", () => {
     "renders a source %s as <%s>, never as a body <h1>",
     async (style, tag) => {
       const html = await render(style, "titulo")
+
       expect(html.trim()).toBe(
         `<${tag} id="titulo" data-heading="${style}">Titulo</${tag}>`
       )
@@ -31,6 +32,7 @@ describe("PostHeading", () => {
 
   it("leaves the id off when the block was not annotated", async () => {
     const html = await render("h2")
+
     expect(html).not.toContain("id=")
     expect(html).toContain('data-heading="h2"')
   })

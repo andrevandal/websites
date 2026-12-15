@@ -31,6 +31,7 @@ const respondWith = (...responses: Response[]) => {
 beforeEach(() => {
   for (const key of envKeys) delete process.env[key]
 })
+
 afterEach(() => {
   globalThis.fetch = realFetch
   for (const key of envKeys) {
@@ -52,6 +53,7 @@ describe("resolveConfig", () => {
   test("explicit values win over env", () => {
     process.env.S3_BUCKET = "from-env"
     process.env.S3_REGION = "eu"
+
     expect(resolveConfig(config)).toMatchObject({
       bucket: "media",
       region: "eu",
@@ -89,6 +91,7 @@ describe("download", () => {
     const result = await createStorage(config).download("a/b.png", {
       range: { suffix: 10 },
     })
+
     expect(requests[0]!.headers.get("Range")).toBe("bytes=-10")
     expect(result).toMatchObject({
       contentType: "image/png",
@@ -105,6 +108,7 @@ describe("download", () => {
     const result = await createStorage(config).download("a.txt", {
       range: { offset: 999 },
     })
+
     expect(requests[1]!.headers.has("Range")).toBe(false)
     expect(result.size).toBe(5)
     expect(result.range).toBeUndefined()
@@ -115,6 +119,7 @@ describe("download", () => {
     const result = await createStorage(config).download("a.txt", {
       range: { offset: 2, length: 3 },
     })
+
     expect(requests).toHaveLength(1)
     expect(requests[0]!.headers.get("Range")).toBe("bytes=2-4")
     expect(result.size).toBe(5)
@@ -126,12 +131,14 @@ describe("download", () => {
     const download = createStorage(config).download("x", {
       range: { offset: 0 },
     })
+
     expect(await codeOf(download)).toBe("NOT_FOUND")
     expect(requests).toHaveLength(1)
   })
 
   test("maps 404 to NOT_FOUND", async () => {
     respondWith(new Response("", { status: 404 }))
+
     expect(await codeOf(createStorage(config).download("x"))).toBe("NOT_FOUND")
   })
 })
@@ -149,6 +156,7 @@ describe("list", () => {
     )
     const result = await createStorage(config).list({ prefix: "a/", limit: 2 })
     const url = new URL(requests[0]!.url)
+
     expect(url.pathname).toBe("/media")
     expect(url.searchParams.get("prefix")).toBe("a/")
     expect(url.searchParams.get("max-keys")).toBe("2")
@@ -171,6 +179,7 @@ describe("list", () => {
 
   test("returns no files and no cursor for an empty bucket", async () => {
     respondWith(new Response("<ListBucketResult></ListBucketResult>"))
+
     expect(await createStorage(config).list()).toEqual({
       files: [],
       nextCursor: undefined,
@@ -184,6 +193,7 @@ describe("list", () => {
       )
     )
     const result = await createStorage(config).list({ cursor: "tok" })
+
     expect(
       new URL(requests[0]!.url).searchParams.get("continuation-token")
     ).toBe("tok")
@@ -200,6 +210,7 @@ describe("getSignedUploadUrl", () => {
       expiresIn: 900,
     })
     const url = new URL(result.url)
+
     expect(url.origin + url.pathname).toBe(
       "https://s3.example.com/media/a/b%20c.png"
     )
@@ -222,6 +233,7 @@ describe("delete", () => {
   // 403 is not retried by aws4fetch, which keeps this fast.
   test("surfaces server errors as DELETE_FAILED", async () => {
     respondWith(new Response("", { status: 403 }))
+
     expect(await codeOf(createStorage(config).delete("x"))).toBe(
       "DELETE_FAILED"
     )
@@ -239,6 +251,7 @@ describe("signing and config", () => {
     respondWith(new Response(""))
     await createStorage({}).exists("k")
     const { headers, url } = requests[0]!
+
     expect(url).toBe("https://s3.example.com/media/k")
     expect(headers.get("Authorization")).toMatch(
       /Credential=AKIAENV\/\d{8}\/auto\/s3\/aws4_request/
@@ -262,6 +275,7 @@ describe("upload", () => {
       cacheControl: "max-age=60",
     })
     const req = requests[0]!
+
     expect(req.method).toBe("PUT")
     expect(req.headers.get("Content-Type")).toBe("text/plain")
     expect(req.headers.get("Cache-Control")).toBe("max-age=60")
@@ -280,6 +294,7 @@ describe("upload", () => {
       body: new Uint8Array(3),
       contentType: "application/octet-stream",
     })
+
     expect(result.url).toBe("/_emdash/api/media/file/k.bin")
     expect(requests[0]!.headers.has("Cache-Control")).toBe(false)
   })
@@ -291,6 +306,7 @@ describe("upload", () => {
       body: new Uint8Array(1),
       contentType: "text/plain",
     })
+
     expect(await codeOf(upload)).toBe("UPLOAD_FAILED")
   })
 })
@@ -304,6 +320,7 @@ describe("exists", () => {
       new Response("", { status: 403 })
     )
     const storage = createStorage(config)
+
     expect(await storage.exists("a")).toBe(true)
     expect(await storage.exists("a")).toBe(true)
     expect(await storage.exists("a")).toBe(false)
@@ -322,6 +339,7 @@ describe("retries", () => {
         new Response("", { status: 500 }),
         new Response("", { status: 500 })
       )
+
       expect(await codeOf(createStorage(config).delete("x"))).toBe(
         "DELETE_FAILED"
       )

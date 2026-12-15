@@ -46,6 +46,7 @@ describe("resolveEmDashProviders", () => {
         S3_SECRET_ACCESS_KEY: "runtime-only-secret",
       },
     })
+
     expect(storage).toEqual({
       entrypoint: "@vandal-websites/sun-ui-emdash/storage/s3-fetch",
       config: { publicUrl: "https://assets.example.com/site" },
@@ -54,6 +55,7 @@ describe("resolveEmDashProviders", () => {
 
   test("uses existing unset libSQL URL when standard has no env", () => {
     const { database } = resolveEmDashProviders({ isDev: false, env: {} })
+
     expect(database.migrations?.manifestConfig).toEqual({
       url: "libsql://unset",
       authTokenEnv: "TURSO_AUTH_TOKEN",
@@ -65,6 +67,7 @@ describe("resolveEmDashProviders", () => {
     "dev takes precedence without Access or credentials: %j",
     env => {
       const providers = resolveEmDashProviders({ isDev: true, env })
+
       expect(providers.database).toEqual({
         entrypoint: "emdash/db/sqlite",
         config: { url: "file:./.data/emdash.db" },
@@ -104,6 +107,7 @@ describe("resolveEmDashProviders", () => {
         S3_SECRET_ACCESS_KEY: "unused-secret",
       },
     })
+
     expect(providers.database).toEqual({
       entrypoint: "@emdash-cms/cloudflare/db/d1",
       config: { binding: "DB" },
@@ -138,6 +142,7 @@ describe("resolveEmDashProviders", () => {
         CF_ACCESS_TEAM_DOMAIN: "myteam.cloudflareaccess.com",
       },
     })
+
     expect(auth?.config).toEqual({
       teamDomain: "myteam.cloudflareaccess.com",
       audienceEnvVar: "CF_ACCESS_AUDIENCE",
@@ -166,6 +171,7 @@ describe("resolveEmDashProviders", () => {
           },
         })
       ).toThrow("CF_ACCESS_TEAM_DOMAIN must be a valid hostname or HTTP(S) URL")
+
       try {
         resolveEmDashProviders({
           isDev: false,
@@ -195,6 +201,7 @@ describe("resolveEmDashProviders", () => {
         EMDASH_ENCRYPTION_KEY: "encryption-key",
       },
     })
+
     expect(storage).toEqual({
       entrypoint: "@vandal-websites/sun-ui-emdash/storage/s3-fetch",
       config: {
@@ -212,6 +219,7 @@ describe("resolveEmDashProviders", () => {
         S3_ENDPOINT: "https://files.vandal.services",
       },
     })
+
     expect(storage).toEqual({
       entrypoint: "@vandal-websites/sun-ui-emdash/storage/s3-fetch",
       config: {},
@@ -232,6 +240,7 @@ describe("resolveEmDashProviders", () => {
         EMDASH_ENCRYPTION_KEY: "encryption-key",
       },
     })
+
     expect(storage).toEqual({
       entrypoint: "@vandal-websites/sun-ui-emdash/storage/s3-fetch",
       config: {

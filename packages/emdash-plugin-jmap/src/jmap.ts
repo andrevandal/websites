@@ -26,7 +26,6 @@ const describe = (method: string, error: SetError) =>
 // Returns the args of each method response by call id; throws on "error" responses.
 const toResults = (methodCalls: MethodCall[], responses: MethodResponse[]) => {
   const results: Record<string, Record<string, any>> = {}
-  // oxlint-disable-next-line jest/prefer-each -- not a test file
   for (const [name, args, callId] of responses) {
     if (name === "error") {
       const method = methodCalls.find(([, , id]) => id === callId)?.[0]
@@ -139,7 +138,6 @@ const sendJmap = async (settings: JmapSettings, message: EmailMessage) => {
     ],
     0
   )
-  // oxlint-disable-next-line jest/prefer-each -- not a test file
   for (const [callId, method, key] of [
     ["e", "Email/set", "draft"],
     ["s", "EmailSubmission/set", "send"],

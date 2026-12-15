@@ -34,7 +34,9 @@ describe("Belly Pão shared static integrations", () => {
         format: "auto",
         widths: [...widths],
       })
+
       expect(entries.map(entry => entry.transform.width)).toEqual([...expected])
+
       for (const entry of entries) {
         expect(entry.transform.height).toBe(
           Math.round(

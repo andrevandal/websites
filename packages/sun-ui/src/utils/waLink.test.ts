@@ -17,6 +17,7 @@ describe("waLink", () => {
     const encoded =
       "Ol%C3%A1%21%20Gostaria%20de%20solicitar%20uma%20cota%C3%A7%C3%A3o."
     const url = waLink("551123580464", decodeURIComponent(encoded))
+
     expect(new URL(url).searchParams.get("text")).toBe(
       "Olá! Gostaria de solicitar uma cotação."
     )
@@ -25,6 +26,7 @@ describe("waLink", () => {
 
   it("leaves literal percent sequences in raw messages intact after decoding", () => {
     const message = "Use %20 as a literal code"
+
     expect(
       new URL(waLink("5541984341352", message)).searchParams.get("text")
     ).toBe(message)

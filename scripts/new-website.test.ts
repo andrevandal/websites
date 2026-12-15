@@ -152,6 +152,7 @@ describe("createWebsite", () => {
       license: string
       dependencies: Record<string, string>
     }>(root, `${SITE}/package.json`)
+
     expect(name).toBe(`@vandal-websites/${SLUG}`)
     expect(license).toBe("SEE LICENSE IN CONTENT-LICENSE.md")
     expect(dependencies).toMatchObject({
@@ -164,11 +165,14 @@ describe("createWebsite", () => {
     const moon = await readYaml<{
       tasks: Record<string, { inputs?: string[] }>
     }>(root, `${SITE}/moon.yml`)
+
     expect(moon.tasks).not.toHaveProperty("deploy")
+
     for (const task of ["build", "check"])
       expect(moon.tasks[task]?.inputs).toContain("$S3_PUBLIC_URL")
 
     const astroConfig = await read(root, `${SITE}/astro.config.js`)
+
     expect(astroConfig).toContain(
       `const CANONICAL_SITE_URL = "https://${SLUG}"`
     )
@@ -179,6 +183,7 @@ describe("createWebsite", () => {
     expect(astroConfig).not.toContain("partytown")
 
     const layout = await read(root, `${SITE}/src/layouts/Layout.astro`)
+
     expect(layout).not.toContain("gtag=")
 
     for (const content of await generatedFiles(root)) {
@@ -191,6 +196,7 @@ describe("createWebsite", () => {
         "Astro.locals.runtime",
       ])
         expect(content).not.toContain(forbidden)
+
       expect(content).not.toMatch(new RegExp(`${WORKER}-pr-(?!<N>)`))
       expect(content).not.toMatch(/\bSITE_URL\b/)
     }
@@ -213,6 +219,7 @@ console.log(JSON.stringify({ base: process.env.S3_PUBLIC_URL, field: config.env?
         { env: { S3_PUBLIC_URL: publicUrl } }
       )
       const expectedBase = publicUrl || `https://files.vandal.services/${SLUG}`
+
       expect(JSON.parse(stdout)).toEqual({
         base: expectedBase,
         field: {
@@ -236,6 +243,7 @@ console.log(JSON.stringify({ base: process.env.S3_PUBLIC_URL, field: config.env?
         /import\s*\{[^}]*\bS3_PUBLIC_URL\b[^}]*\}\s*from\s*["']astro:env\/server["']/
       )
     }
+
     expect(layout).toMatch(
       /image\s*=\s*assetUrl\(\s*getSecret\s*,\s*["']og-image\.png["']\s*,\s*S3_PUBLIC_URL\s*\)/
     )
@@ -258,6 +266,7 @@ console.log(JSON.stringify({ base: process.env.S3_PUBLIC_URL, field: config.env?
       root,
       ".github/workflows/pr-preview-cleanup.yml"
     )
+
     expect(Object.values(cleanup.jobs)[0]?.strategy?.matrix.target).toContain(
       SLUG
     )
@@ -266,6 +275,7 @@ console.log(JSON.stringify({ base: process.env.S3_PUBLIC_URL, field: config.env?
       root,
       ".github/workflows/deploy-manual.yml"
     )
+
     expect(manual.on.workflow_dispatch.inputs.target.options).toContain(SLUG)
 
     expect(await releasedWebsites(root, SLUG)).toEqual([SLUG])

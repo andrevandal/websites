@@ -56,13 +56,18 @@ beforeEach(() => fetchMock.mockReset())
 describe("sendJmap", () => {
   test("sends once, moves the draft to Sent and returns ids", async () => {
     queue(session, lookup(), sendOk)
+
     expect(await sendJmap(settings, message)).toEqual({
       emailId: "email1",
       submissionId: "sub1",
     })
+
     const [, send] = calls()[2]!
+
     expect(send.retry).toBe(0)
+
     const [emailSet, submission] = send.body!.methodCalls
+
     expect(submission[1].onSuccessUpdateEmail["#send"]).toEqual({
       "mailboxIds/d1": null,
       "mailboxIds/s1": true,
@@ -77,6 +82,7 @@ describe("sendJmap", () => {
     queue(session, lookup(), sendOk)
     await sendJmap(settings, message)
     const { draft } = calls()[2]![1].body!.methodCalls[0][1].create
+
     expect("htmlBody" in draft).toBe(false)
     expect(draft.replyTo).toBeUndefined()
   })
@@ -88,12 +94,14 @@ describe("sendJmap", () => {
       { ...message, replyTo: "msg@example.com", html: "<p>x</p>" }
     )
     const { draft } = calls()[2]![1].body!.methodCalls[0][1].create
+
     expect(draft.replyTo).toEqual([{ email: "msg@example.com" }])
     expect(draft.htmlBody[0].type).toBe("text/html")
   })
 
   test("unknown from address throws", async () => {
     queue(session, lookup())
+
     expect(
       await sendJmap(
         { ...settings, fromEmail: "other@example.com" },
@@ -104,6 +112,7 @@ describe("sendJmap", () => {
 
   test("missing Sent mailbox throws", async () => {
     queue(session, lookup({ drafts: "d1" }))
+
     expect(
       await sendJmap(settings, message).catch((error: Error) => error.message)
     ).toContain("No JMAP mailbox with role sent")
@@ -111,6 +120,7 @@ describe("sendJmap", () => {
 
   test("missing submission capability throws", async () => {
     queue({ ...session, capabilities: {} })
+
     expect(
       await sendJmap(settings, message).catch((error: Error) => error.message)
     ).toContain("JMAP server lacks mail/submission capability")
@@ -127,6 +137,7 @@ describe("sendJmap", () => {
         ],
       ],
     })
+
     expect(
       await sendJmap(settings, message).catch((error: Error) => error.message)
     ).toContain("JMAP EmailSubmission/set: forbiddenFrom")
@@ -138,6 +149,7 @@ describe("sendJmap", () => {
         ["error", { type: "serverFail", description: "boom" }, "e"],
       ],
     })
+
     expect(
       await sendJmap(settings, message).catch((error: Error) => error.message)
     ).toContain("JMAP Email/set: serverFail - boom")

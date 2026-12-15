@@ -4,6 +4,7 @@ import { createEmDashTestDb, repoRoot } from "./utils/emdash-test-db"
 import type { EmDashTestDb } from "./utils/emdash-test-db"
 
 const dbs: EmDashTestDb[] = []
+
 afterEach(async () => {
   await Promise.all(dbs.splice(0).map(db => db.cleanup()))
 })
@@ -70,6 +71,7 @@ const run = async (
 describe("byline field cache across seed extensions", () => {
   test("values written by the extensions are visible to the next read", async () => {
     const r = await run()
+
     expect(r.versionBefore).toBe("0")
     expect(r.before).toEqual({})
     expect(r.firstError).toBeNull()
@@ -79,6 +81,7 @@ describe("byline field cache across seed extensions", () => {
 
   test("a missing version row is created by the upsert and invalidates the cache", async () => {
     const r = await run(undefined, true)
+
     expect(r.versionBefore).toBeNull()
     expect(r.before).toEqual({})
     expect(Number(r.versionAfterFirst)).toBeGreaterThan(0)
@@ -88,6 +91,7 @@ describe("byline field cache across seed extensions", () => {
 
   test("a failed definition write leaves the version dirty and a retry recovers", async () => {
     const r = await run("second-field")
+
     expect(r.firstError).toBe("injected field write failure")
     expect(Number(r.versionAfterFirst) % 2).toBe(1)
     expect(r.retryError).toBeNull()
@@ -97,6 +101,7 @@ describe("byline field cache across seed extensions", () => {
 
   test("a retry after all definitions landed but the clean write failed still cleans", async () => {
     const r = await run("clean")
+
     expect(r.firstError).toBe("injected clean failure")
     expect(Number(r.versionAfterFirst) % 2).toBe(1)
     expect(r.retryError).toBeNull()

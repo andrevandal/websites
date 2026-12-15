@@ -8,6 +8,7 @@ const SOURCE = "https://assets.example.com/site/images/a.png"
 describe("originalUrl", () => {
   test("unwraps an Astro /_image href", () => {
     const src = `/_image?href=${encodeURIComponent("http://localhost:4321/_emdash/api/media/file/k.png")}&w=1440&f=png`
+
     expect(originalUrl(src, PAGE)).toBe(
       "http://localhost:4321/_emdash/api/media/file/k.png"
     )
@@ -15,6 +16,7 @@ describe("originalUrl", () => {
 
   test("unwraps an image-service URL with an encoded source", () => {
     const src = `https://images.example.invalid/w_375,h_211,f_auto/${encodeURIComponent(SOURCE)}`
+
     expect(originalUrl(src, PAGE)).toBe(SOURCE)
   })
 
@@ -26,6 +28,7 @@ describe("originalUrl", () => {
 
   test("keeps the source query string", () => {
     const src = `https://images.example.invalid/w_300/${encodeURIComponent(`${SOURCE}?v=2`)}`
+
     expect(originalUrl(src, PAGE)).toBe(`${SOURCE}?v=2`)
   })
 
@@ -50,6 +53,7 @@ describe("findings", () => {
       [sighting(400, 390), sighting(1152, 1280), sighting(960, 1024)],
       new Map<string, Intrinsic>([[SOURCE, { width: 1920, height: 1080 }]])
     )
+
     expect(finding).toMatchObject({
       original: SOURCE,
       rendered: 1152,
@@ -74,6 +78,7 @@ describe("findings", () => {
         [vector, "vector"],
       ])
     )
+
     expect(result.map(finding => finding.original)).toEqual([other, SOURCE])
   })
 })

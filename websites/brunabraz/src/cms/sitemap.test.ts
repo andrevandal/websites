@@ -84,6 +84,7 @@ describe("sitemapUrls", () => {
   test("keeps structural pages but omits categories without published posts", () => {
     const empty = { ...term("empty"), count: 0 }
     const parent = { ...term("parent", [term("used"), empty]), count: 0 }
+
     expect(
       sitemapUrls(
         content({

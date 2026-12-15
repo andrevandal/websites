@@ -33,6 +33,7 @@ export default defineConfig({
     neverBundle: [
       "astro-iconset",
       "astro",
+      "vite",
       "@astro-community/astro-embed-youtube",
       /\.astro$/,
       /\.svelte$/,

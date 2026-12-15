@@ -4,6 +4,7 @@ import { createEmDashTestDb, runEmDash } from "./utils/emdash-test-db"
 import type { EmDashTestDb } from "./utils/emdash-test-db"
 
 const databases: EmDashTestDb[] = []
+
 afterEach(async () => {
   await Promise.all(databases.splice(0).map(db => db.cleanup()))
 })

@@ -15,6 +15,7 @@ const env = Object.fromEntries(
 )
 env["GIT_DIR"] = join(dir, ".git")
 env["GIT_WORK_TREE"] = dir
+
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const git = (...args: string[]) =>
@@ -107,6 +108,7 @@ describe("release changelog merge-commit grouping", () => {
       "",
       entry(sameSha, "add thing"),
     ].join("\n")
+
     expect(
       groupMergeEntries(text, new Map([[mergeSha, new Set([sameSha])]]))
     ).toBe(text)

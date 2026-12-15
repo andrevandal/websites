@@ -11,6 +11,7 @@ describe("SunButton", () => {
         props: { as: "a", href },
         slots: { default: "Visit" },
       })
+
       expect(html).toContain('target="_blank"')
       expect(html).toContain('rel="noopener noreferrer"')
     }
@@ -27,6 +28,7 @@ describe("SunButton", () => {
       props: { as: "a", href },
       slots: { default: "Contact" },
     })
+
     expect(html).not.toContain("target=")
     expect(html).not.toContain("rel=")
   })
@@ -42,6 +44,7 @@ describe("SunButton", () => {
       },
       slots: { prefix: "Before", default: "Label", suffix: "After" },
     })
+
     expect(html).toContain("btn btn-block btn-center site-button")
     expect(html).toMatch(/Before\s*<span[^>]*>Label<\/span>\s*After/)
   })
@@ -51,6 +54,7 @@ describe("SunButton", () => {
       props: { type: "submit" },
       slots: { default: "Send" },
     })
+
     expect(html).toContain("<button")
     expect(html).toContain('type="submit"')
     expect(html).not.toContain("href=")

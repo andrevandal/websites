@@ -29,6 +29,7 @@ describe("s3PublicUrl", () => {
     const result = s3PublicUrl(
       reader({ S3_PUBLIC_URL: "https://files.example.com/bucket" })
     )
+
     expect(result).toBe("https://files.example.com/bucket")
   })
 
@@ -39,11 +40,13 @@ describe("s3PublicUrl", () => {
         S3_BUCKET: "mybucket",
       })
     )
+
     expect(result).toBe("https://s3.example.com/mybucket")
   })
 
   test("returns undefined when S3_PUBLIC_URL, S3_ENDPOINT, and S3_BUCKET all absent", () => {
     const result = s3PublicUrl(reader({}))
+
     expect(result).toBeUndefined()
   })
 
@@ -73,6 +76,7 @@ describe("s3PublicUrl", () => {
         S3_BUCKET: "mybucket",
       })
     )
+
     expect(result).toBe("https://s3.example.com/mybucket")
   })
 })
@@ -112,6 +116,7 @@ describe("assetUrl", () => {
       "images/logo.png",
       "https://fallback.com"
     )
+
     expect(result).toBe("https://fallback.com/images/logo.png")
   })
 
@@ -121,6 +126,7 @@ describe("assetUrl", () => {
       "images/logo.png",
       "https://fallback.com"
     )
+
     expect(result).toBe("https://files.example.com/images/logo.png")
   })
 
@@ -133,6 +139,7 @@ describe("assetUrl", () => {
       "images/logo.png",
       "https://fallback.com"
     )
+
     expect(result).toBe("https://s3.example.com/mybucket/images/logo.png")
   })
 
@@ -146,6 +153,7 @@ describe("assetUrl", () => {
       "images/logo.png",
       "https://fallback.com"
     )
+
     expect(result).toBe("https://s3.example.com/mybucket/images/logo.png")
   })
 })
