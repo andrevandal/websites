@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.10.0](https://github.com/andrevandal/websites/compare/v1.9.0...v1.10.0) (2026-12-15)
+
+
+### Features
+
+* **cms:** add versioned content rollouts ([2369360](https://github.com/andrevandal/websites/commit/2369360eb013c61319267a69357515f78392be3d))
+
+
+### Bug Fixes
+
+* **brunabraz:** fill empty blog height ([4057b19](https://github.com/andrevandal/websites/commit/4057b190968250e3d51c88eddb1f14ac3301268e))
+* **cms:** back up rollouts with a logical dump ([9a6420a](https://github.com/andrevandal/websites/commit/9a6420a440d047fe7506d2d728107f5c81ec1bd5))
+* **release:** promote each site's released SHA ([738098d](https://github.com/andrevandal/websites/commit/738098d41b81570f893d6e447be77a3f4c7ca274))
+
 ## [1.9.0](https://github.com/andrevandal/websites/compare/v1.8.0...v1.9.0) (2026-12-12)
 
 

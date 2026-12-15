@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/andrevandal/websites/compare/brunabraz-v1.6.0...brunabraz-v1.7.0) (2026-12-15)
+
+
+### Features
+
+* **cms:** add versioned content rollouts ([2369360](https://github.com/andrevandal/websites/commit/2369360eb013c61319267a69357515f78392be3d))
+
+
+### Bug Fixes
+
+* **brunabraz:** fill empty blog height ([4057b19](https://github.com/andrevandal/websites/commit/4057b190968250e3d51c88eddb1f14ac3301268e))
+
 ## [1.6.0](https://github.com/andrevandal/websites/compare/brunabraz-v1.5.0...brunabraz-v1.6.0) (2026-12-12)
 
 
