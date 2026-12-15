@@ -71,7 +71,7 @@ export default defineConfig({
       name: "Averia Serif Libre",
       provider: fontProviders.google(),
       cssVariable: "--font-averia",
-      weights: ["400", "500", "600", "700"],
+      weights: ["400", "700"],
       styles: ["normal", "italic"],
     },
   ],
