@@ -6,7 +6,7 @@
   "type": "module",
   "dependencies": {
     "@astrojs/react": "^7.0.0",
-    "@emdash-cms/cloudflare": "^1.2.0",
+    "@emdash-cms/cloudflare": "^1.8.0",
     "@iconify-json/heroicons": "catalog:icons",
     "@iconify-json/heroicons-outline": "catalog:icons",
     "@iconify-json/logos": "catalog:icons",
@@ -20,7 +20,7 @@
     "@vandal-websites/sun-ui": "workspace:*",
     "@vandal-websites/sun-ui-emdash": "workspace:*",
     "astro-iconset": "catalog:astro",
-    "emdash": "^1.2.0",
+    "emdash": "^1.8.0",
     "ofetch": "catalog:node",
     "react": "catalog:react",
     "react-dom": "catalog:react",
