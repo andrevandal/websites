@@ -2,7 +2,7 @@ $schema: ./cache/schemas/toolchains.json
 
 javascript:
   packageManager: bun
-  dedupeOnLockfileChange: true
+  dedupeOnLockfileChange: false
   dependencyVersionFormat: workspace-caret
   syncProjectWorkspaceDependencies: true
   syncPackageManagerField: true

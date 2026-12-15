@@ -182,9 +182,9 @@
     "yargs": "catalog:tools"
   },
   "engines": {
-    "node": "26.11.1"
+    "node": "26.15.0"
   },
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.4.5",
   "patchedDependencies": {
     "@volar/kit@2.4.28": "patches/@volar__kit@2.4.28.patch"
   }
