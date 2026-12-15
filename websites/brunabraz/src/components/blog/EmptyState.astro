@@ -3,7 +3,9 @@ type Props = { message: string; href: string; label: string }
 const { message, href, label } = Astro.props
 ---
 
-<section class="bg-white-chocolate/25 text-tobago">
+<section
+  class="blog-empty-state bg-white-chocolate/25 text-tobago flex grow items-center"
+>
   <div class="container py-12 text-center xl:py-20">
     <p class="font-serif text-2xl text-balance">{message}</p>
     <a class="mt-6 inline-block underline underline-offset-4" href={href}>

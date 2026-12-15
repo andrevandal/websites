@@ -23,3 +23,10 @@ const { links, more } = await loadBlogNavigation()
     <slot />
   </main>
 </Layout>
+
+<style>
+  :global(main:has(> .blog-empty-state)) {
+    display: flex;
+    flex-direction: column;
+  }
+</style>
