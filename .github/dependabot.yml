@@ -1,4 +1,8 @@
-# Weekly version updates. Security updates are repository settings, not this file.
+# Weekly version updates. Dependabot does not support Bun for security updates
+# (supported-ecosystems table: version updates yes, security updates no), so
+# nothing here, and no repository toggle, covers Bun security fixes. Alerts
+# still arrive and may open package.json-only `npm_and_yarn` PRs (like closed
+# #29); those need `bun install` with the pinned Bun 1.4.2 before merge.
 #
 # Bun: one entry at "/" is enough. Dependabot reads the root package.json,
 # every workspace package.json from its globs, bun.lock and bunfig.toml/patches
@@ -22,24 +26,51 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    # Eight groups plus one PR per major would starve the default limit of 5.
+    # Ten groups plus one PR per major would starve the default limit of 5.
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore"
       include: "scope"
     # Wait for a release to age before proposing it, so a hijacked or yanked
-    # version is usually gone by then. Does not delay security updates.
+    # version is usually gone by then.
     cooldown:
       default-days: 7
       semver-major-days: 14
-    # @types/node must match the Node pinned in .prototools, not the newest.
     ignore:
+      # @types/node must match the Node pinned in .prototools, not the newest.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # @astrojs/check and @astrojs/ts-plugin: the newer checker reports 2
+      # errors in packages/sun-ui Button.astro. Held in PR #32 until the
+      # Button fix lands; drop both entries then. See #33
+      # (https://github.com/andrevandal/websites/issues/33).
+      - dependency-name: "@astrojs/check"
+        versions: [">0.9.10"]
+      - dependency-name: "@astrojs/ts-plugin"
+        versions: [">1.10.11"]
+      # hono-rate-limiter peers hono ^4; see #33.
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 is blocked by the peers of @astrojs/check, @astrojs/svelte
+      # and typescript-eslint; see #33.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Other held majors need no ignore (cloudflare 15, mdx 8,
+      # prettier-plugin-astro 1.x): a major matches no group, so it opens its
+      # own PR to review or close. Tracked in #33.
     # A dependency joins the first group it matches, so specific groups come
     # before the catch-all. Every group takes minor and patch only: a major
     # matches no group and arrives as its own PR for a separate review.
+    # For 0.x packages Dependabot treats 0.23 -> 0.24 as a minor, so breaking
+    # releases of tsdown, oxfmt, publint, cnfast, hono-rate-limiter and
+    # @hono/valibot-validator land inside groups; read those PRs' changelogs.
     groups:
+      # Before astro, which also matches @astrojs/*. Its own group so the
+      # held checker (see ignore above) cannot block the other Astro updates
+      # once the ignore entries go.
+      astro-check:
+        patterns: ["@astrojs/check", "@astrojs/ts-plugin"]
+        update-types: ["minor", "patch"]
       emdash:
         patterns: ["emdash", "@emdash-cms/*"]
         update-types: ["minor", "patch"]
@@ -59,10 +90,15 @@ updates:
       types:
         patterns: ["@types/*"]
         update-types: ["minor", "patch"]
+      # Before lint-format (first match wins): a formatter release must not
+      # block eslint/typescript-eslint. oxfmt 0.83 formats .astro natively
+      # (decision in #33).
+      oxfmt:
+        patterns: ["oxfmt"]
+        update-types: ["minor", "patch"]
       lint-format:
         patterns:
           - "oxlint"
-          - "oxfmt"
           - "eslint"
           - "eslint-*"
           - "typescript-eslint"
@@ -88,8 +124,10 @@ updates:
       include: "scope"
     cooldown:
       default-days: 7
-    # Actions are pinned to a major tag (actions/checkout@v7), so almost every
-    # update is a major bump. One PR for all of them keeps this quiet.
+    # Most actions are pinned to a major tag (actions/checkout@v7), so their
+    # updates are major bumps. moonrepo/setup-toolchain and
+    # Infisical/secrets-action are pinned to exact versions and also get minor
+    # and patch bumps. One PR for all of them keeps this quiet.
     groups:
       github-actions:
         patterns: ["*"]
