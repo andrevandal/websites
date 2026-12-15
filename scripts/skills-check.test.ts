@@ -48,7 +48,9 @@ describe("checkSkillFrontmatter", () => {
     const messages = checkSkillFrontmatter("test-skill", text).map(
       finding => finding.message
     )
+
     expect(messages).toHaveLength(expected.length)
+
     expected.forEach((part, i) => expect(messages[i]).toContain(part))
   })
 })
@@ -110,6 +112,7 @@ describe("registry skills", () => {
       const entry: Record<string, unknown> = { ...registryEntry }
       delete entry[field]
       const result = check(await fixture(entry))
+
       expect(result.status).toBe(1)
       expect(result.output).toContain(field)
     }
@@ -119,6 +122,7 @@ describe("registry skills", () => {
     "rejects non-immutable ref %s",
     async ref => {
       const result = check(await fixture({ ...registryEntry, ref }))
+
       expect(result.status).toBe(1)
       expect(result.output).toContain("ref")
     }
@@ -131,6 +135,7 @@ describe("registry skills", () => {
     { computedHash: "not-a-sha256" },
   ])("rejects invalid lock metadata %j", async invalid => {
     const result = check(await fixture({ ...registryEntry, ...invalid }))
+
     expect(result.status).toBe(1)
     expect(result.output).toContain(Object.keys(invalid)[0]!)
   })
@@ -138,6 +143,7 @@ describe("registry skills", () => {
   test("an installed pristine copy passes without a README listing", async () => {
     const root = await fixture()
     const dir = await installSkill(root, "registry-skill", registryText)
+
     expect(await computeFolderHash(dir)).toBe(registryEntry.computedHash)
     expect(check(root)).toEqual({ status: 0, output: "" })
   })
@@ -146,6 +152,7 @@ describe("registry skills", () => {
     const root = await fixture()
     await installSkill(root, "registry-skill", `${registryText}Modified\n`)
     const result = check(root)
+
     expect(result.status).toBe(1)
     expect(result.output).toContain("hash mismatch")
   })
@@ -154,6 +161,7 @@ describe("registry skills", () => {
     const root = await fixture()
     await installSkill(root, "registry-skill", "No frontmatter\n")
     const result = check(root)
+
     expect(result.status).toBe(1)
     expect(result.output).toContain("must start with YAML frontmatter")
   })
@@ -168,6 +176,7 @@ describe("local skills", () => {
       "---\nname: local-skill\ndescription: Use when testing local skills.\n---\n"
     )
     const result = check(root)
+
     expect(result.status).toBe(1)
     expect(result.output).toContain('"local-skill" not mentioned in README.md')
   })
@@ -177,6 +186,7 @@ describe("local skills", () => {
     await installSkill(root, "local-skill", "No frontmatter\n")
     await writeFile(join(root, ".agents/skills/README.md"), "`local-skill`\n")
     const result = check(root)
+
     expect(result.status).toBe(1)
     expect(result.output).toContain("must start with YAML frontmatter")
   })
@@ -189,6 +199,7 @@ describe("local skills", () => {
       "---\nname: local-skill\ndescription: Use when testing local skills.\n---\n"
     )
     await writeFile(join(root, ".agents/skills/README.md"), "`local-skill`\n")
+
     expect(check(root)).toEqual({ status: 0, output: "" })
   })
 })

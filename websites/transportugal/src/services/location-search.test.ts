@@ -6,6 +6,7 @@ describe("searchAllowedLocations", () => {
   it("returns every area and every cidade, grouped in ALLOWED_LOCATIONS order, for an empty query", () => {
     const results = searchAllowedLocations(""),
       totalCidades = ALLOWED_LOCATIONS.reduce((n, a) => n + a.cidades.length, 0)
+
     expect(results.length).toBe(ALLOWED_LOCATIONS.length + totalCidades)
     expect(results[0]).toEqual({
       type: "area",
@@ -22,6 +23,7 @@ describe("searchAllowedLocations", () => {
 
   it("ranks a typo-tolerant match against a cidade name", () => {
     const results = searchAllowedLocations("Sorocba")
+
     expect(
       results.some(r => r.type === "cidade" && r.cidade === "Sorocaba")
     ).toBe(true)
@@ -29,6 +31,7 @@ describe("searchAllowedLocations", () => {
 
   it("ranks a typo-tolerant match against an area name", () => {
     const results = searchAllowedLocations("Grand Vitoria")
+
     expect(
       results.some(
         r => r.type === "area" && r.areaId === "es-vitoria-e-grande-vitoria"

@@ -68,6 +68,7 @@ describe("queue/setup: enqueueTransform behavior", () => {
     expect(total(after) - total(before)).toBe(1)
 
     const job = await transformQueue.getJob(cacheKey)
+
     expect(job).not.toBeNull()
     expect(job?.id).toBe(cacheKey)
   })

@@ -4,6 +4,7 @@ import { createAccessProxy } from "./access-proxy"
 type RecordedRequest = { url: string; headers: Record<string, string> }
 type RawRequestData = { response: string }
 const servers: { stop: (force?: boolean) => void }[] = []
+
 afterEach(() => {
   for (const server of servers.splice(0)) server.stop(true)
 })
@@ -108,6 +109,7 @@ describe("Access audit proxy", () => {
       "CF-Access-Client-Id": "forged-id",
       "CF-Access-Client-Secret": "forged-secret",
     })
+
     expect(raw).toStartWith("HTTP/1.1 200")
     expect(received).toHaveLength(1)
     expect(received[0]!.url).toBe(`${upstream.url.origin}/ok?x=1`)
@@ -116,7 +118,9 @@ describe("Access audit proxy", () => {
     expect(received[0]!.headers["cf-access-client-secret"]).toBe(
       "server-secret"
     )
+
     const response = await fetch(`${proxy.url.origin}/ok?x=1`)
+
     expect(response.status).toBe(200)
     expect((await response.json()).url).toBe(`${upstream.url.origin}/ok?x=1`)
   })
@@ -129,14 +133,17 @@ describe("Access audit proxy", () => {
       `\\\\127.0.0.1:${second.port}/capture`,
     ]) {
       const raw = await rawHttpRequest(proxy.port!, target)
+
       expect(raw).toStartWith("HTTP/1.1 400")
     }
+
     expect(received).toEqual([])
     expect(external).toEqual([])
 
     // Bun rewrites an absolute-form target onto the Host authority, so the proxy
     // cannot reject it; it must still be pinned to the configured upstream.
     await rawHttpRequest(proxy.port!, `http://127.0.0.1:${second.port}/capture`)
+
     expect(received.map(r => r.url)).toEqual([`${upstream.url.origin}/capture`])
     expect(external).toEqual([])
   })
@@ -156,17 +163,21 @@ describe("Access audit proxy", () => {
       const response = await fetch(`${proxy.url.origin}/${path}`, {
         redirect: "manual",
       })
+
       expect(response.status).toBe(302)
       expect(response.headers.get("location")).toBe(expected)
     }
+
     expect(received).toHaveLength(5)
     expect(external).toEqual([])
+
     const redirect = await fetch(`${proxy.url.origin}/external`, {
       redirect: "manual",
     })
     const followed = await fetch(
       new URL(redirect.headers.get("location")!, proxy.url.origin)
     )
+
     expect(await followed.text()).toBe("external")
     expect(external).toHaveLength(1)
     expect(external[0]!.headers["cf-access-client-id"]).toBeUndefined()

@@ -175,6 +175,7 @@ describe("preview resources", () => {
       }
       await deployPreview(previewTarget, state.deps)
       const first = state.writtenConfig()
+
       expect(first).toMatchObject(state.originalConfig)
       expect(first.previews).toEqual({
         vars: previewTarget.vars,
@@ -192,12 +193,14 @@ describe("preview resources", () => {
           { binding: "MEDIA", bucket_name: `${worker}-pr-42-media` },
         ],
       })
+
       state.kv.get(`${worker}-pr-42`)!.values.set("session", "signed-in")
       state.d1.get(`${worker}-pr-42-cms`)!.rows.push("CMS edit")
       state.r2
         .get(`${worker}-pr-42-media`)!
         .objects.set("image.jpg", "uploaded bytes")
       await deployPreview(previewTarget, state.deps)
+
       expect(state.writtenConfig()).toEqual(first)
       expect(state.kv.get(`${worker}-pr-42`)!.values.get("session")).toBe(
         "signed-in"
@@ -221,6 +224,7 @@ describe("preview resources", () => {
         ids.add(state.writtenConfig().previews.d1_databases[0].database_id)
       }
     }
+
     expect(ids.size).toBe(4)
     expect(state.kv.size).toBe(4)
     expect([...state.r2.keys()].sort()).toEqual([
@@ -234,6 +238,7 @@ describe("preview resources", () => {
   test("generic previews stay KV-only with unchanged top-level config", async () => {
     const state = createDeps()
     const vars = { IMAGES_BASE_URL: "https://images.example.invalid" }
+
     expect(
       (await deployPreview({ ...target, pr: 42, vars }, state.deps)).url
     ).toBe("https://pr-42-transportugal.account.workers.dev")
@@ -263,6 +268,7 @@ describe("preview resources", () => {
         objects: new Map([["prod.jpg", "production"]]),
       })
       const selected = worker !== "transportugal"
+
       expect(
         await cleanupPreview({ ...target, worker, pr: 42 }, state.deps)
       ).toEqual({
@@ -286,6 +292,7 @@ describe("preview resources", () => {
       )
       expect(state.d1.has(`${worker}-pr-42-cms`)).toBe(false)
       expect(state.r2.has(`${worker}-pr-42-media`)).toBe(false)
+
       if (selected) {
         expect(state.d1.has(`${worker}-pr-41-cms`)).toBe(true)
         expect(state.r2.has(`${worker}-pr-41-media`)).toBe(true)
@@ -313,6 +320,7 @@ describe("preview resources", () => {
           tempDir: unavailable,
         },
       }
+
       await expect(
         deployPreview(
           { ...target, worker: "pedrohenridesign", pr, vars: {} },
@@ -337,6 +345,7 @@ describe("core migrations in previews", () => {
     const { databaseId, bucketName } = await deployPreview(pedro, state.deps)
 
     const databaseArgs = ["--d1", databaseId!, "--account-id", ACCOUNT_ID]
+
     expect(state.calls).toEqual([
       ["emdash", "migrate", "--status", "--json", ...databaseArgs],
       [
@@ -472,8 +481,10 @@ describe("migrateStage", () => {
     )
 
     expect(applied).toEqual(["001_initial"])
+
     const tempManifestPath =
       calls[0]!.args[calls[0]!.args.indexOf("--manifest") + 1]!
+
     expect(tempManifestPath).not.toBe(manifestPath)
     expect(JSON.parse(await readFile(tempManifestPath, "utf-8"))).toEqual({
       ...libsqlManifest,
@@ -592,6 +603,7 @@ describe("setupPreview", () => {
     expect(await setupPreview(preview, deps)).toBe("configured")
 
     expect(requests).toHaveLength(2)
+
     for (const { url, init } of requests) {
       expect(url).toBe(`${preview.url}/_emdash/api/setup`)
       expect(init.headers).toMatchObject({
@@ -605,6 +617,7 @@ describe("setupPreview", () => {
         includeContent: true,
       })
     }
+
     expect(
       dbCalls.filter(call => call.sql.startsWith("INSERT INTO _emdash_seo"))
     ).toHaveLength(1)
@@ -624,6 +637,7 @@ describe("setupPreview", () => {
 
     // Only the requests before 409 should be made
     expect(requests).toHaveLength(3)
+
     // All requests should be to setup endpoint
     for (let i = 0; i < 3; i++)
       expect(requests[i]!.url).toBe(`${preview.url}/_emdash/api/setup`)
@@ -787,11 +801,13 @@ describe("setupPreview", () => {
       expect(await setupPreview(setupTarget, deps)).toBe("configured")
       expect(failedDownloads).toBe(1)
       expect(uploaded).toHaveLength(1)
+
       const pendingFavicon = sqlite
         .query<{ value: string }, []>(
           "SELECT value FROM options WHERE name = 'site:favicon'"
         )
         .get()
+
       expect(JSON.parse(pendingFavicon?.value ?? "null")).toHaveProperty(
         "$media"
       )
@@ -840,23 +856,27 @@ describe("setupPreview", () => {
         ])
       const edited = snapshot()
       mediaAvailable = true
+
       expect(await setupPreview(setupTarget, deps)).toBe("already-configured")
       expect(snapshot()).toBe(edited)
       expect(coreSeeds).toBe(1)
       expect(setupRequests).toBe(2)
       expect(failedDownloads).toBe(1)
       expect(uploaded).toHaveLength(2)
+
       const resolvedFavicon = sqlite
         .query<{ value: string }, []>(
           "SELECT value FROM options WHERE name = 'site:favicon'"
         )
         .get()
       const favicon = JSON.parse(resolvedFavicon?.value ?? "null")
+
       expect(favicon.mediaId).toBeString()
       expect(favicon).not.toHaveProperty("$media")
       expect(
         sqlite.query("SELECT id FROM media WHERE id = ?").get(favicon.mediaId)
       ).not.toBeNull()
+
       for (const headers of requestHeaders) {
         expect(headers.get("cf-access-client-id")).toBe("client-id")
         expect(headers.get("cf-access-client-secret")).toBe("client-secret")
@@ -887,6 +907,7 @@ describe("resolvePreviewUrl", () => {
       null,
       2
     )
+
     expect(resolvePreviewUrl(`${banner}\n${json}`)).toBe(
       "https://pr-7-x.workers.dev"
     )
@@ -978,11 +999,13 @@ describe("versionUpload", () => {
           deps
         )
         const config = await configAt(calls[0]!)
+
         expect(config.vars).toEqual({ STAGE: stage })
         expect(config.previews).toBeUndefined()
         expect(config.d1_databases).toBeUndefined()
         expect(config.r2_buckets).toBeUndefined()
         expect(await digestDirectory(artifactDir)).toBe(before)
+
         await versionDeploy(
           {
             siteDir: `/repo/websites/${worker}`,
@@ -991,10 +1014,12 @@ describe("versionUpload", () => {
           },
           deps
         )
+
         expect(await digestDirectory(artifactDir)).toBe(before)
       }
     }
   )
+
   test("uploads a Version of the given Worker from a configured copy and never deploys it", async () => {
     const artifactDir = await createArtifact()
     const before = await digestDirectory(artifactDir)
@@ -1013,8 +1038,10 @@ describe("versionUpload", () => {
 
     expect(result).toEqual({ versionId: VERSION_ID })
     expect(calls).toHaveLength(1)
+
     const [args] = calls as [string[]]
     const configPath = args[args.indexOf("-c") + 1]!
+
     expect(args).toEqual([
       "wrangler",
       "versions",
@@ -1050,7 +1077,9 @@ describe("versionUpload", () => {
     )
 
     expect(result).toEqual({ versionId: VERSION_ID })
+
     const [args] = production.calls as [string[]]
+
     expect((await configAt(args)).vars).toEqual({ STAGE_FLAG: "production" })
     expect(await digestDirectory(artifactDir)).toBe(before)
     expect(args.slice(0, 2)).not.toEqual(["wrangler", "deploy"])
@@ -1197,11 +1226,13 @@ describe("versionDeploy", () => {
       { exitCode: 0, stdout: "" },
     ])
     await run()
+
     expect(calls).toHaveLength(3)
   })
 
   test("gives up after five attempts and reports the output", async () => {
     const { calls, run } = versionDeployWith([notVisible])
+
     await expect(run()).rejects.toThrow("100146")
     expect(calls).toHaveLength(5)
   })
@@ -1210,6 +1241,7 @@ describe("versionDeploy", () => {
     const { calls, run } = versionDeployWith([
       { exitCode: 1, stdout: "Authentication error [code: 10000]" },
     ])
+
     await expect(run()).rejects.toThrow("10000")
     expect(calls).toHaveLength(1)
   })
@@ -1239,10 +1271,12 @@ describe("digestDirectory", () => {
     expect(await digestDirectory(first)).toBe(await digestDirectory(second))
 
     await writeFile(join(second, "client/.assetsignore"), "_routes.json")
+
     expect(await digestDirectory(second)).not.toBe(await digestDirectory(first))
 
     const third = await createArtifact()
     await writeFile(join(third, "client/extra.txt"), "")
+
     expect(await digestDirectory(third)).not.toBe(await digestDirectory(first))
   })
 })
@@ -1298,6 +1332,7 @@ describe("parseStageSecrets", () => {
 
   test("an EmDash site requires its database, bucket and encryption key", () => {
     const { TURSO_AUTH_TOKEN: _token, ...incomplete } = completeSecrets
+
     expect(() =>
       parseStageSecrets("brunabraz", "staging", dotenv(incomplete))
     ).toThrow(
@@ -1312,6 +1347,7 @@ describe("parseStageSecrets", () => {
       "staging",
       dotenv(missingPublicUrl)
     )
+
     expect(result).toEqual({
       ...missingPublicUrl,
       S3_PUBLIC_URL: `${missingPublicUrl.S3_ENDPOINT}/${missingPublicUrl.S3_BUCKET}`,
@@ -1330,6 +1366,7 @@ describe("parseStageSecrets", () => {
 
   test("non-CMS sites have no required keys", () => {
     const result = parseStageSecrets("bellypao", "staging", "")
+
     expect(result).toEqual({})
   })
 })
@@ -1412,6 +1449,7 @@ describe.each(["staging", "production"])("check-secrets CLI: %s", stage => {
                 S3_PUBLIC_URL: `${secrets.S3_ENDPOINT}/${secrets.S3_BUCKET}`,
               }
             : secrets
+
         expect(code).toBe(valid ? 0 : 1)
         expect(masks).toEqual(
           valid && githubActions
@@ -1420,6 +1458,7 @@ describe.each(["staging", "production"])("check-secrets CLI: %s", stage => {
               )
             : []
         )
+
         for (const value of Object.values(expectedSecrets))
           if (value) expect(normalOutput).not.toContain(value)
 
@@ -1452,6 +1491,7 @@ describe("versionUpload secrets", () => {
     const [args] = calls as [string[]]
     const secretsPath = args[args.indexOf("--secrets-file") + 1]!
     const configPath = args[args.indexOf("-c") + 1]!
+
     expect(JSON.parse(await readFile(secretsPath, "utf-8"))).toEqual(
       completeSecrets
     )
@@ -1472,6 +1512,7 @@ describe("versionUpload secrets", () => {
       },
       deps
     )
+
     expect(calls[0]).not.toContain("--secrets-file")
   })
 })
@@ -1685,6 +1726,7 @@ describe("seed-content CLI", () => {
         new Response(child.stderr).text(),
         child.exited,
       ])
+
       expect(code).toBe(1)
       expect(stdout + stderr).toContain(
         "Infisical staging secrets are missing or empty:"
@@ -1768,6 +1810,7 @@ describe("rollout CLI", () => {
       "--dry-run",
     ]
     const locals: { cleanup: () => Promise<void> }[] = []
+
     afterEach(async () => {
       for (const local of locals.splice(0)) await local.cleanup()
     })
@@ -1853,8 +1896,10 @@ describe("rollout CLI", () => {
       expect(code).toBe(0)
       expect(await stage.summary()).toContain("Pending: 0001-layout-expand")
       expect(output).toContain("dry run")
+
       for (const value of [TOKEN, ...Object.values(BACKUP_SECRETS)])
         expect(output).not.toContain(value)
+
       expect(stage.controlTables()).toEqual([])
     }, 30_000)
 

@@ -15,7 +15,9 @@ describe("notFoundHandler", () => {
     const response = await app.request("/nonexistent")
 
     expect(response.status).toBe(404)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe(404)
     expect(data.error).toBe("Not Found")
   })
@@ -35,7 +37,9 @@ describe("errorHandler", () => {
     console.error = originalError
 
     expect(response.status).toBe(500)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe(500)
     expect(data.error).toBe("Internal Server Error")
   })
@@ -55,11 +59,15 @@ describe("validationErrorResponse", () => {
     const response = await app.request("/validate")
 
     expect(response.status).toBe(400)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe(400)
     expect(data.error).toBe("Validation Failed")
     expect(Array.isArray(data.issues)).toBe(true)
+
     const issues = data.issues as string[]
+
     expect(issues).toContain("Field is required.")
     expect(issues).toContain("Value must be shorter.")
   })
@@ -77,6 +85,7 @@ describe("validationErrorResponse", () => {
 
     const data = (await response.json()) as Record<string, unknown>
     const issues = data.issues as string[]
+
     expect(issues[0]).toBe("Path is too long.")
   })
 })

@@ -181,6 +181,7 @@ const setup = async (
   const resolved = plugin?.resolveId(
     "virtual:@vandal-websites/robots-sitemap/config"
   )
+
   expect(resolved).toBeString()
 
   const source = plugin?.load(resolved ?? "") ?? ""

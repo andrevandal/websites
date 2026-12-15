@@ -82,6 +82,7 @@ describe("hostname guard", () => {
       for (const host of privateHostnames(bytes.toString("utf8")))
         violations.push(`${path}: ${host}`)
     }
+
     expect(violations).toEqual([])
   })
 })

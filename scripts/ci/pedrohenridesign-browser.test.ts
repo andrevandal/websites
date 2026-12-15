@@ -37,6 +37,7 @@ beforeAll(async () => {
   await writeFile(fixturePath, JSON.stringify(fixtures))
   await writeFile(statePath, JSON.stringify({ cookies: [], origins: [] }))
 })
+
 afterAll(async () => {
   await rm(directory, { recursive: true, force: true })
 })
@@ -51,6 +52,7 @@ const rejectedCli = async (args: string[]) => {
     new Response(process.stdout).text(),
     new Response(process.stderr).text(),
   ])
+
   expect(code).not.toBe(0)
   expect(stdout + stderr).not.toContain(SENTINEL)
   // A rejected input must never proceed to the browser assertion phase.
@@ -75,8 +77,10 @@ describe("fixtures and pure assertion logic", () => {
         '</script><script id="issue197-injected">window.issue197Injected=1</script>',
       conversionLabel: "x',value:(window.issue197Injected=1),unused:'x",
     }
+
     expect(validateFixtures(hostile)).toEqual(hostile)
   })
+
   it("rejects nonobjects, missing keys, wrong types, and extra keys", () => {
     for (const value of [
       null,
@@ -92,6 +96,7 @@ describe("fixtures and pure assertion logic", () => {
     ])
       expect(() => validateFixtures(value)).toThrow()
   })
+
   it("rejects missing tokens, non-HTTPS URLs, credentials, and wrong rendering paths", () => {
     for (const value of [
       { ...fixtures, postPreviewUrl: `${ORIGIN}/posts/no-token/` },
@@ -105,8 +110,10 @@ describe("fixtures and pure assertion logic", () => {
     ])
       expect(() => validateFixtures(value)).toThrow()
   })
+
   it("requires one bare origin matching both signed fixture URLs", () => {
     expect(validateOrigin(ORIGIN, fixtures)).toBe(ORIGIN)
+
     for (const value of [
       "not a URL",
       "http://example.com",
@@ -124,6 +131,7 @@ describe("fixtures and pure assertion logic", () => {
       })
     ).toThrow()
   })
+
   it("corrupts decoded HMAC signature bytes, not unused base64 padding bits", () => {
     const key = "issue197-test-signing-key"
     const header = Buffer.from('{"alg":"HS256"}').toString("base64url")
@@ -143,7 +151,9 @@ describe("fixtures and pure assertion logic", () => {
         break
       }
     }
+
     expect(token).not.toBe("")
+
     const valid = (value: string) => {
       const separator = value.lastIndexOf(".")
       const signature = Buffer.from(value.slice(separator + 1), "base64url")
@@ -155,11 +165,14 @@ describe("fixtures and pure assertion logic", () => {
         timingSafeEqual(signature, expected)
       )
     }
+
     expect(valid(token)).toBe(true)
+
     const original = new URL(`${ORIGIN}/posts/draft/?x=1`)
     original.searchParams.set("_preview", token)
     const changed = new URL(corruptPreviewUrl(original.href))
     const changedToken = changed.searchParams.get("_preview") ?? ""
+
     expect(changed.pathname).toBe("/posts/draft/")
     expect(changed.searchParams.get("x")).toBe("1")
     expect(valid(changedToken)).toBe(false)
@@ -173,6 +186,7 @@ describe("fixtures and pure assertion logic", () => {
     ).toBe("aoken")
     expect(() => corruptPreviewUrl(ORIGIN)).toThrow()
   })
+
   it("detects actual transform endpoints, not host-prefix lookalikes", () => {
     expect(isTransformedImage("/_image?href=x", ORIGIN)).toBe(true)
     expect(
@@ -192,8 +206,10 @@ describe("fixtures and pure assertion logic", () => {
       )
     ).toBe(false)
   })
+
   it("parses supported CLI arguments without launching a browser", async () => {
     const parsed = await parseCliArgs(["bun", script, ...args()])
+
     expect(parsed.phase).toBe("analytics")
     expect(parsed.url).toBe(ORIGIN)
   })
@@ -208,6 +224,7 @@ describe("spawned CLI rejection without input disclosure", () => {
       await rejectedCli(input)
     }
   )
+
   it("rejects malformed fixtures JSON without echoing its contents", async () => {
     const path = join(directory, "malformed.json")
     await writeFile(path, `{ "${SENTINEL}": `)
@@ -215,6 +232,7 @@ describe("spawned CLI rejection without input disclosure", () => {
     input[input.indexOf("--fixtures") + 1] = path
     await rejectedCli(input)
   })
+
   it("rejects extra fixture keys and values without echoing either", async () => {
     const path = join(directory, "extra.json")
     await writeFile(path, JSON.stringify({ ...fixtures, [SENTINEL]: SENTINEL }))
@@ -222,6 +240,7 @@ describe("spawned CLI rejection without input disclosure", () => {
     input[input.indexOf("--fixtures") + 1] = path
     await rejectedCli(input)
   })
+
   it("rejects wrong-origin signed URLs without echoing their tokens", async () => {
     const path = join(directory, "wrong-origin.json")
     await writeFile(
@@ -235,16 +254,19 @@ describe("spawned CLI rejection without input disclosure", () => {
     input[input.indexOf("--fixtures") + 1] = path
     await rejectedCli(input)
   })
+
   it("rejects invalid --url without echoing the input", async () => {
     const input = args()
     input[input.indexOf("--url") + 1] = SENTINEL
     await rejectedCli(input)
   })
+
   it("rejects unreadable storage state without echoing its path", async () => {
     const input = args()
     input[input.indexOf("--storage-state") + 1] = join(directory, SENTINEL)
     await rejectedCli(input)
   })
+
   it("rejects malformed storage state without echoing its contents", async () => {
     const path = join(directory, "invalid-state.json")
     await writeFile(path, `{ "cookies": "${SENTINEL}" }`)
@@ -252,11 +274,13 @@ describe("spawned CLI rejection without input disclosure", () => {
     input[input.indexOf("--storage-state") + 1] = path
     await rejectedCli(input)
   })
+
   it("rejects an unsupported phase without echoing it", async () => {
     const input = args()
     input[input.indexOf("--phase") + 1] = SENTINEL
     await rejectedCli(input)
   })
+
   it("rejects unknown flags without echoing them", async () => {
     await rejectedCli([...args(), `--${SENTINEL}`, SENTINEL])
   })

@@ -20,12 +20,14 @@ const freshStore = () => {
 describe("SqliteRateLimitStore", () => {
   test("get returns undefined for a client with no hits yet", async () => {
     const store = freshStore()
+
     expect(await store.get("1.1.1.1")).toBeUndefined()
   })
 
   test("increment starts a client's hit count at 1", async () => {
     const store = freshStore()
     const info = await store.increment("2.2.2.2")
+
     expect(info.totalHits).toBe(1)
   })
 
@@ -34,6 +36,7 @@ describe("SqliteRateLimitStore", () => {
     await store.increment("3.3.3.3")
     await store.increment("3.3.3.3")
     const info = await store.increment("3.3.3.3")
+
     expect(info.totalHits).toBe(3)
   })
 
@@ -43,8 +46,11 @@ describe("SqliteRateLimitStore", () => {
     await store.increment("4.4.4.4")
 
     const info = await store.get("4.4.4.4")
+
     expect(info?.totalHits).toBe(2)
+
     const infoAgain = await store.get("4.4.4.4")
+
     expect(infoAgain?.totalHits).toBe(2)
   })
 
@@ -55,6 +61,7 @@ describe("SqliteRateLimitStore", () => {
     await store.decrement("5.5.5.5")
 
     const info = await store.get("5.5.5.5")
+
     expect(info?.totalHits).toBe(1)
   })
 

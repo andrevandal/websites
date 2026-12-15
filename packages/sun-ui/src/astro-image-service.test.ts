@@ -20,6 +20,7 @@ const imageConfigWith = (
 describe("sunImageService.validateOptions", () => {
   it("throws when src is not a string", () => {
     const options = { src: { src: "photo.jpg" } } as unknown as ImageTransform
+
     expect(() =>
       sunImageService.validateOptions?.(options, imageConfigWith())
     ).toThrow(/remote URL/)
@@ -35,12 +36,14 @@ describe("sunImageService.validateOptions", () => {
       options,
       imageConfigWith()
     )
+
     expect(result?.width).toBe(801)
     expect(result?.height).toBe(599)
   })
 
   it("rejects local paths like /hero.jpg", () => {
     const options = { src: "/hero.jpg" } as ImageTransform
+
     expect(() =>
       sunImageService.validateOptions?.(options, imageConfigWith())
     ).toThrow(/remote URL/)
@@ -48,6 +51,7 @@ describe("sunImageService.validateOptions", () => {
 
   it("rejects relative paths like hero.jpg", () => {
     const options = { src: "hero.jpg" } as ImageTransform
+
     expect(() =>
       sunImageService.validateOptions?.(options, imageConfigWith())
     ).toThrow(/remote URL/)
@@ -55,6 +59,7 @@ describe("sunImageService.validateOptions", () => {
 
   it("rejects non-http schemes like ftp://example.com/photo.jpg", () => {
     const options = { src: "ftp://example.com/photo.jpg" } as ImageTransform
+
     expect(() =>
       sunImageService.validateOptions?.(options, imageConfigWith())
     ).toThrow(/remote URL/)
@@ -62,6 +67,7 @@ describe("sunImageService.validateOptions", () => {
 
   it("accepts valid https URLs", () => {
     const options = { src: "https://example.com/photo.jpg" } as ImageTransform
+
     expect(
       sunImageService.validateOptions?.(options, imageConfigWith())
     ).toEqual(options)
@@ -77,6 +83,7 @@ describe("sunImageService.getURL", () => {
       format: "webp",
     }
     const url = await sunImageService.getURL(options, imageConfigWith())
+
     expect(url).toBe(
       "https://images.example.com/w_800,h_600,f_webp/https%3A%2F%2Fcdn.example.com%2Fphoto.jpg"
     )
@@ -85,6 +92,7 @@ describe("sunImageService.getURL", () => {
   it("uses the passthrough segment when no modifiers apply", async () => {
     const options: ImageTransform = { src: "https://cdn.example.com/photo.jpg" }
     const url = await sunImageService.getURL(options, imageConfigWith())
+
     expect(url).toBe(
       "https://images.example.com/_/https%3A%2F%2Fcdn.example.com%2Fphoto.jpg"
     )
@@ -96,11 +104,13 @@ describe("sunImageService.getURL", () => {
       options,
       imageConfigWith({ baseUrl: "https://images.example.com/" })
     )
+
     expect(url.startsWith("https://images.example.com/_/")).toBe(true)
   })
 
   it("throws a clear error when baseUrl is not configured", () => {
     const options: ImageTransform = { src: "https://cdn.example.com/photo.jpg" }
+
     expect(() =>
       sunImageService.getURL(options, imageConfigWith({ baseUrl: "" }))
     ).toThrow(/baseUrl/)
@@ -122,6 +132,7 @@ describe("sunImageService.getHTMLAttributes", () => {
       options,
       imageConfigWith()
     )
+
     expect(attrs).toStrictEqual({
       width: 800,
       height: 600,
@@ -142,6 +153,7 @@ describe("sunImageService.getHTMLAttributes", () => {
       options,
       imageConfigWith()
     )
+
     expect(attrs?.loading).toBe("eager")
     expect(attrs?.decoding).toBe("sync")
   })
@@ -156,6 +168,7 @@ describe("sunImageService.getHTMLAttributes", () => {
       options,
       imageConfigWith()
     )
+
     expect(attrs).not.toHaveProperty("layout")
     expect(attrs).toHaveProperty("alt", "test")
   })
@@ -168,6 +181,7 @@ describe("sunImageService.getSrcSet", () => {
       width: 493,
       height: 481,
     }
+
     expect(sunImageService.getSrcSet?.(options, imageConfigWith())).toEqual([])
   })
 
@@ -176,6 +190,7 @@ describe("sunImageService.getSrcSet", () => {
       src: "https://cdn.example.com/photo.jpg",
       densities: [2],
     }
+
     expect(sunImageService.getSrcSet?.(options, imageConfigWith())).toEqual([])
   })
 
@@ -187,6 +202,7 @@ describe("sunImageService.getSrcSet", () => {
       densities: [3, 1.5, 2],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet).toHaveLength(3)
     expect(srcSet?.[0]).toMatchObject({ descriptor: "1.5x" })
     expect(srcSet?.[0]?.transform).toMatchObject({ width: 740, height: 722 })
@@ -204,6 +220,7 @@ describe("sunImageService.getSrcSet", () => {
       densities: ["2x"],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet?.[0]).toMatchObject({ descriptor: "2x" })
     expect(srcSet?.[0]?.transform).toMatchObject({ width: 200, height: 200 })
   })
@@ -218,6 +235,7 @@ describe("sunImageService.getSrcSet", () => {
       densities: [2],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet?.[0]?.transform).toMatchObject({
       format: "webp",
       quality: 90,
@@ -232,6 +250,7 @@ describe("sunImageService.getSrcSet", () => {
       widths: [600, 300, 472],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet).toHaveLength(3)
     // Sorted ascending by width
     expect(srcSet?.[0]).toMatchObject({ descriptor: "300w" })
@@ -250,6 +269,7 @@ describe("sunImageService.getSrcSet", () => {
       widths: [600],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet?.[0]?.transform).toMatchObject({
       width: 600,
       height: 450,
@@ -263,6 +283,7 @@ describe("sunImageService.getSrcSet", () => {
       widths: [600, 800],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet).toHaveLength(2)
     expect(srcSet?.[0]?.transform).toMatchObject({
       width: 600,
@@ -283,6 +304,7 @@ describe("sunImageService.getSrcSet", () => {
       densities: [2],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     // Should use densities branch (2x descriptor, not w descriptor)
     expect(srcSet).toHaveLength(1)
     expect(srcSet?.[0]).toMatchObject({ descriptor: "2x" })
@@ -303,6 +325,7 @@ describe("sunImageService.getSrcSet", () => {
       widths: [600],
     }
     const srcSet = await sunImageService.getSrcSet?.(options, imageConfigWith())
+
     expect(srcSet?.[0]?.transform).toMatchObject({
       src: "https://cdn.example.com/photo.jpg",
       width: 600,

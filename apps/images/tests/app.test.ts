@@ -8,7 +8,9 @@ describe("GET /", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toContain("text/html")
+
     const body = await response.text()
+
     expect(body).toContain("Hello world")
   })
 })
@@ -18,7 +20,9 @@ describe("GET /healthy", () => {
     const response = await app.request("/healthy")
 
     expect(response.status).toBe(200)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe("ok")
   })
 })
@@ -28,7 +32,9 @@ describe("GET /favicon.ico", () => {
     const response = await app.request("/favicon.ico")
 
     expect(response.status).toBe(200)
+
     const contentType = response.headers.get("content-type")
+
     expect(contentType).toBeTruthy()
     expect(
       contentType?.includes("image") ||
@@ -41,6 +47,7 @@ describe("GET /favicon.ico", () => {
     const response = await app.request("/favicon.ico")
 
     const contentType = response.headers.get("content-type")
+
     expect(contentType).toBeTruthy()
   })
 })
@@ -50,7 +57,9 @@ describe("Route matching priority", () => {
     const response = await app.request("/favicon.ico")
 
     expect(response.status).toBe(200)
+
     const contentType = response.headers.get("content-type")
+
     expect(contentType).toBeTruthy()
   })
 
@@ -58,7 +67,9 @@ describe("Route matching priority", () => {
     const response = await app.request("/healthy")
 
     expect(response.status).toBe(200)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe("ok")
   })
 
@@ -70,7 +81,9 @@ describe("Route matching priority", () => {
     const response = await app.request("/malformed")
 
     expect(response.status).toBe(400)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBe(400)
     expect(typeof data.error).toBe("string")
   })
@@ -82,7 +95,9 @@ describe("Route matching priority", () => {
 
     // Should get a response from the image handler (400 or 404 depending on the source resolution)
     expect([400, 404]).toContain(response.status)
+
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.status).toBeDefined()
   })
 })
@@ -92,7 +107,9 @@ describe("GET /robots.txt", () => {
     const response = await app.request("/robots.txt")
 
     expect(response.status).toBe(200)
+
     const body = await response.text()
+
     expect(body).toContain("Disallow: /")
   })
 })
@@ -102,10 +119,12 @@ describe("bot defense: blocklist", () => {
     const response = await app.request("/.git/config")
 
     expect(response.status).toBe(404)
+
     // Discriminates from the natural fs-source-not-found 404 (message "not
     // found" / "fs source disabled: ..."), which this path would ALSO hit
     // if the blocklist middleware weren't wired in ahead of it.
     const data = (await response.json()) as Record<string, unknown>
+
     expect(data.error).toBe("Not Found")
   })
 })
@@ -121,10 +140,12 @@ describe("bot defense: ban escalation", () => {
 
     for (let i = 0; i < config.banStrikeThreshold; i++) {
       const response = await app.request("/.git/config", undefined, env)
+
       expect(response.status).toBe(404)
     }
 
     const bannedResponse = await app.request("/malformed", undefined, env)
+
     expect(bannedResponse.status).toBe(403)
   })
 })

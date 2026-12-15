@@ -4,6 +4,7 @@ import { findAreaById, isCityAllowed } from "./coverage"
 describe("findAreaById", () => {
   it("returns the matching area", () => {
     const area = findAreaById("es-vitoria-e-grande-vitoria")
+
     expect(area?.nome).toBe("Vitória e Grande Vitória")
   })
 

@@ -186,6 +186,7 @@ describe("seed-content", () => {
       const pages = await sql<{
         slug: string
       }>`SELECT slug FROM ec_pages`.execute(db)
+
       expect(pages.rows.map(row => row.slug)).toEqual(["selected"])
     } finally {
       await db.destroy()
@@ -196,6 +197,7 @@ describe("seed-content", () => {
     const f = await fixture()
     const fetched = mockMediaFetch()
     const result = await seedContent(f.options, f.deps)
+
     expect(result.registered).toBe(1)
     expect(result.alreadyRegistered).toBe(0)
     expect(result.media.created).toBe(0)
@@ -204,7 +206,9 @@ describe("seed-content", () => {
     expect(f.uploads()).toBe(0)
     expect(fetched).toContain(url)
     expect(f.configs[0]).toMatchObject({ bucket: "example-staging" })
+
     const [row] = await f.query()
+
     expect(row).toMatchObject({
       storage_key: key,
       filename: "home.png",
@@ -216,9 +220,11 @@ describe("seed-content", () => {
       status: "ready",
       content_hash: await computeContentHash(png),
     })
+
     const db = await createSeedDatabase({ url: `file:${f.local.databasePath}` })
     try {
       const { rows } = await sql`SELECT * FROM ec_pages`.execute(db)
+
       expect(JSON.stringify(rows)).toContain(key)
     } finally {
       await db.destroy()
@@ -231,6 +237,7 @@ describe("seed-content", () => {
     await seedContent(f.options, f.deps)
     const before = await f.query()
     const result = await seedContent(f.options, f.deps)
+
     expect(result.registered).toBe(0)
     expect(result.alreadyRegistered).toBe(1)
     expect(result.media.created).toBe(0)
@@ -256,6 +263,7 @@ describe("seed-content", () => {
       })
     }
     const result = await seedContent({ ...f.options, dryRun: true }, f.deps)
+
     expect(result.keys).toEqual([key, "seo.svg", "avatar.svg"])
     expect(f.requested).toEqual([key, "seo.svg", "avatar.svg"])
     expect(f.opens()).toBe(0)
@@ -273,6 +281,7 @@ describe("seed-content", () => {
           media(`${endpoint}/example/missing-two.png`),
         ],
       })
+
       await expect(
         seedContent({ ...f.options, dryRun }, f.deps)
       ).rejects.toThrow("missing-one.png\nmissing-two.png")
@@ -289,6 +298,7 @@ describe("seed-content", () => {
     `${endpoint}/example/a%2F..%2F..%2Fother/secret.png`,
   ])("rejects an invalid origin or bucket URL: %s", async invalid => {
     const f = await fixture({ settings: { image: media(invalid) } })
+
     await expect(seedContent(f.options, f.deps)).rejects.toThrow(invalid)
     expect(f.requested).toEqual([])
     expect(f.opens()).toBe(0)
@@ -305,6 +315,7 @@ describe("seed-content", () => {
       },
       f.deps
     )
+
     expect(f.configs[0]).toMatchObject({ bucket: "example" })
   })
 
@@ -320,6 +331,7 @@ describe("seed-content", () => {
     f.objects.set(key, { body: png, contentType: "" })
     mockMediaFetch()
     await seedContent(f.options, f.deps)
+
     expect((await f.query())[0]).toMatchObject({
       filename: "home page.png",
       mime_type: "image/png",
@@ -340,6 +352,7 @@ describe("seed-content", () => {
       await db.destroy()
     }
     const result = await seedContent(f.options, f.deps)
+
     expect(result.alreadyRegistered).toBe(1)
     expect(result.content.skipped).toBe(1)
     expect(result.registered).toBe(0)
@@ -348,6 +361,7 @@ describe("seed-content", () => {
   test("reports a guarded upload even though EmDash catches its exception", async () => {
     const f = await fixture()
     mockMediaFetch(new TextEncoder().encode("different source bytes"))
+
     await expect(seedContent(f.options, f.deps)).rejects.toThrow("upload")
     expect(f.uploads()).toBe(0)
     expect(await f.query()).toEqual([])
@@ -356,11 +370,14 @@ describe("seed-content", () => {
   test("a failed public download rolls back media and content so a retry can succeed", async () => {
     const f = await fixture()
     mockMediaFetch(png, 404)
+
     await expect(seedContent(f.options, f.deps)).rejects.toThrow("media")
     expect(await f.query()).toEqual([])
+
     spies.pop()?.mockRestore()
     mockMediaFetch()
     const retried = await seedContent(f.options, f.deps)
+
     expect(retried.registered).toBe(1)
     expect(retried.content.created).toBe(1)
     expect(f.uploads()).toBe(0)

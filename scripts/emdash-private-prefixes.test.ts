@@ -48,12 +48,16 @@ const privatePrefixes = (source: string): string[] => {
 
 test("every installed EmDash keeps the private storage prefixes the bucket policy denies", () => {
   const copies = emdashCopies()
+
   expect(copies.length).toBeGreaterThan(0)
+
   for (const root of copies) {
     const prefixes = privatePrefixes(
       readFileSync(join(root, KEYS_SOURCE), "utf8")
     )
+
     expect({ root, prefixes }).toEqual({ root, prefixes: DENIED_PREFIXES })
+
     // S3 policy Resource matching is case-sensitive; EmDash's guard is not.
     for (const prefix of prefixes) expect(prefix).toBe(prefix.toLowerCase())
   }

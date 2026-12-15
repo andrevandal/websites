@@ -119,6 +119,7 @@ const rejected = async (run: Promise<unknown>) => {
 describe("schema operations", () => {
   test("add missing fields in order, adopt existing ones and keep editor labels", async () => {
     const db = await open()
+
     expect(await ensureFields(db, "pages", heroFields)).toBe(2)
     expect(await ensureFields(db, "pages", heroFields)).toBe(0)
 
@@ -127,6 +128,7 @@ describe("schema operations", () => {
       .set({ label: "Editor label" })
       .where("slug", "=", "hero_title")
       .execute()
+
     expect(
       await ensureFields(db, "pages", [
         { slug: "hero_title", label: "Snapshot label", type: "string" },
@@ -138,6 +140,7 @@ describe("schema operations", () => {
       .select(["slug", "label", "type", "sort_order"])
       .orderBy("sort_order")
       .execute()
+
     expect(rows.map(row => row.slug)).toEqual([
       "title",
       "count",
@@ -159,6 +162,7 @@ describe("schema operations", () => {
         { slug: "hero_title", label: "Hero title", type: "string" },
       ])
     )
+
     expect(incompatible).toBeInstanceOf(RolloutError)
     expect((incompatible as RolloutError).code).toBe("incompatible-schema")
     // The first incompatible field stops the run before any later field.
@@ -176,11 +180,13 @@ describe("schema operations", () => {
     ).toBe(0)
 
     const missing = await rejected(ensureFields(db, "nowhere", heroFields))
+
     expect((missing as RolloutError).code).toBe("missing-target")
   })
 
   test("adopt a block type with the same contract and refuse a different one", async () => {
     const db = await open()
+
     expect(await ensureBlockTypes(db, [processStage])).toBe(1)
     expect(await ensureBlockTypes(db, [processStage])).toBe(0)
     expect(
@@ -202,6 +208,7 @@ describe("schema operations", () => {
         },
       ])
     )
+
     expect((different as RolloutError).code).toBe("incompatible-schema")
   })
 
@@ -226,6 +233,7 @@ describe("schema operations", () => {
       validation: { allowedTypes: ["process_stage", "other_stage"] },
     }
     const error = await rejected(ensureFields(db, "pages", [wanted]))
+
     expect((error as RolloutError).code).toBe("incompatible-schema")
   })
 })
@@ -243,6 +251,7 @@ describe("published entries", () => {
     const countBefore = (await revisions(db)).length
 
     const values = { hero_title: "Hero", hero_subtitle: "Sub", title: "Snap" }
+
     expect(
       await fillPublishedEntry(db, {
         collection: "pages",
@@ -253,6 +262,7 @@ describe("published entries", () => {
     ).toBe(2)
 
     const after = await page(db)
+
     // `title` already had a value: editor copy is never replaced.
     expect(after.data).toMatchObject({
       title: "Home",
@@ -262,16 +272,22 @@ describe("published entries", () => {
     expect(after.status).toBe("published")
     expect(after.draftRevisionId).toBeNull()
     expect(after.publishedAt).toBe(before.publishedAt)
+
     const all = await revisions(db)
+
     expect(all.length).toBe(countBefore + 1)
+
     const live = all.find(revision => revision.id === after.liveRevisionId)
+
     expect(live?.data).toMatchObject({
       hero_title: "Hero",
       hero_subtitle: "Sub",
     })
+
     const row = await sql<{ hero_title: string; hero_subtitle: string }>`
       SELECT hero_title, hero_subtitle FROM ec_pages WHERE id = ${after.id}
     `.execute(db)
+
     expect(row.rows[0]).toEqual({ hero_title: "Hero", hero_subtitle: "Sub" })
 
     // A rerun adopts: no new revision, no version bump.
@@ -290,6 +306,7 @@ describe("published entries", () => {
   test("treat false-like values as present unless a sentinel names them", async () => {
     const db = await withHero()
     const fill = { collection: "pages", slug: "inicio", locale: LOCALE }
+
     expect(
       await fillPublishedEntry(db, { ...fill, values: { count: 5, note: "x" } })
     ).toBe(0)
@@ -318,6 +335,7 @@ describe("published entries", () => {
       data: { title: "Editor draft" },
     })
     const draft = await rejected(fillPublishedEntry(db, fill))
+
     expect((draft as RolloutError).code).toBe("editor-state")
     expect((await page(db)).data.hero_title).toBeUndefined()
     expect((await page(db)).draftRevisionId).not.toBeNull()
@@ -331,6 +349,7 @@ describe("published entries", () => {
     await sql`UPDATE ec_pages SET draft_revision_id = NULL, status = 'scheduled', scheduled_at = '2099-01-01T00:00:00.000Z' WHERE id = ${entry.id}`.execute(
       db
     )
+
     expect(
       ((await rejected(fillPublishedEntry(db, fill))) as RolloutError).code
     ).toBe("editor-state")
@@ -338,6 +357,7 @@ describe("published entries", () => {
     await sql`UPDATE ec_pages SET status = 'draft', scheduled_at = NULL WHERE id = ${entry.id}`.execute(
       db
     )
+
     expect(
       ((await rejected(fillPublishedEntry(db, fill))) as RolloutError).code
     ).toBe("editor-state")
@@ -354,6 +374,7 @@ describe("published entries", () => {
         values: { hero_title: "x" },
       })
     )
+
     expect((error as RolloutError).code).toBe("missing-target")
     // seed-content replaces editor menus on a seeded stage: never advise it there.
     expect((error as RolloutError).message).toContain(
@@ -376,6 +397,7 @@ describe("published entries", () => {
         throw failure
       })
     )
+
     expect(error).toBe(failure)
     expect((await page(db)).data.hero_title).toBeUndefined()
   })
@@ -522,12 +544,14 @@ describe("published entries in other collection shapes", () => {
       db
     )
     const before = await repo.findBySlug("notes", "um", LOCALE)
+
     expect(before?.data["title"]).toBe("Editor title")
 
     const fill = { collection: "notes", slug: "um", locale: LOCALE }
     const error = await rejected(
       fillPublishedEntry(db, { ...fill, values: { extra: "Filled" } })
     )
+
     expect((error as RolloutError).code).toBe("unsupported")
     expect(await repo.findBySlug("notes", "um", LOCALE)).toEqual(before)
 
@@ -541,6 +565,7 @@ describe("published entries in other collection shapes", () => {
     const db = await open(linkedSeed)
     const repo = new ContentRepository(db)
     const before = await links(db)
+
     expect(before).toHaveLength(2)
 
     expect(
@@ -553,7 +578,9 @@ describe("published entries in other collection shapes", () => {
     ).toBe(1)
 
     expect(await links(db)).toEqual(before)
+
     const category = await repo.findBySlug("categories", "a", LOCALE)
+
     expect(category?.data["tagline"]).toBe("Tag")
     expect(category?.status).toBe("published")
     expect(category?.draftRevisionId).toBeNull()
@@ -605,15 +632,20 @@ describe("menus", () => {
 
   test("create a missing nested menu once and leave an editor menu alone", async () => {
     const db = await open()
+
     expect(await ensureMenu(db, blog)).toBe(1)
+
     const items = await itemsOf(db, "blog")
+
     expect(items.map(item => item.label).toSorted()).toEqual([
       "Child 1",
       "Child 2",
       "Parent",
       "Social",
     ])
+
     const parent = items.find(item => item.label === "Parent")
+
     expect(
       items.filter(item => item.parent === parent?.id).map(item => item.label)
     ).toEqual(["Child 1", "Child 2"])
@@ -623,6 +655,7 @@ describe("menus", () => {
     expect(await itemsOf(db, "blog")).toEqual(items)
 
     const editorMenu = { ...blog, name: "primary", label: "Changed" }
+
     expect(await ensureMenu(db, editorMenu)).toBe(0)
     expect((await itemsOf(db, "primary")).map(item => item.label)).toEqual([
       "Editor item",
@@ -648,6 +681,7 @@ describe("menus", () => {
       .select("id")
       .where("name", "=", "blog")
       .execute()
+
     expect(rows).toEqual([])
   })
 })
@@ -749,6 +783,7 @@ describe("bylines", () => {
     expect(await fillByline(db, fill)).toBe(7)
 
     const row = await bylineRow(db)
+
     expect(row).toMatchObject({
       display_name: "Bruna Braz (editor)",
       bio: "Snapshot bio",
@@ -759,16 +794,20 @@ describe("bylines", () => {
       ["headline", "Snapshot headline"],
       ["cta_label", "Snapshot CTA"],
     ])
+
     const defs = await db
       .selectFrom("_emdash_byline_fields")
       .select(["slug", "type", "translatable"])
       .orderBy("sort_order")
       .execute()
+
     expect(defs).toEqual([
       { slug: "headline", type: "string", translatable: 1 },
       { slug: "cta_label", type: "string", translatable: 1 },
     ])
+
     const versionAfter = await version(db)
+
     expect(versionAfter % 2).toBe(0)
     expect(versionAfter).toBeGreaterThan(versionBefore)
     expect(await db.selectFrom("media").select("id").execute()).toEqual(
@@ -827,6 +866,7 @@ describe("bylines", () => {
       .insertInto("_emdash_byline_field_values")
       .values({ byline_id: "byline-1", field_id: field.id, value: '""' })
       .execute()
+
     // bio, headline (stored as "") and cta_label (no row)
     expect(await fillByline(db, fill)).toBe(3)
     expect(await bylineRow(db)).toMatchObject({
@@ -856,6 +896,7 @@ describe("bylines", () => {
       .selectFrom("_emdash_byline_field_group_values")
       .select(["translation_group", "value"])
       .execute()
+
     expect(rows).toEqual([
       { translation_group: "byline-1", value: JSON.stringify("one value") },
     ])
@@ -865,10 +906,12 @@ describe("bylines", () => {
   test("fail before any write when the byline or avatar media is missing", async () => {
     const wrongLocale = await setup({ locale: "en" })
     const missingByline = await rejected(fillByline(wrongLocale, fill))
+
     expect((missingByline as RolloutError).code).toBe("missing-target")
 
     const noMedia = await setup({}, false)
     const missingMedia = await rejected(fillByline(noMedia, fill))
+
     expect((missingMedia as RolloutError).code).toBe("missing-media")
 
     for (const db of [wrongLocale, noMedia]) {
@@ -876,6 +919,7 @@ describe("bylines", () => {
         await db.selectFrom("_emdash_byline_fields").select("id").execute()
       ).toEqual([])
     }
+
     expect((await bylineRow(noMedia)).avatar_media_id).toBeNull()
   })
 
@@ -897,6 +941,7 @@ describe("bylines", () => {
       .where("id", "=", "byline-1")
       .execute()
     await fillByline(db, fill)
+
     expect((await bylineRow(db)).avatar_media_id).toBe("media-other")
   })
 
@@ -909,12 +954,14 @@ describe("bylines", () => {
         fields: [{ slug: "headline", label: "Headline", type: "url" }],
       })
     )
+
     expect((error as RolloutError).code).toBe("incompatible-schema")
 
     await sql`UPDATE options SET value = '3' WHERE name = 'byline_fields_version'`.execute(
       db
     )
     await fillByline(db, { ...fill, metadata: {}, customFields: {} })
+
     expect((await version(db)) % 2).toBe(0)
   })
 })

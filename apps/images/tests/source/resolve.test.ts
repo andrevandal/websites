@@ -7,10 +7,13 @@ describe("source/resolve: real behavioral tests", () => {
     const result = await resolveSource("https://example.com/image.jpg")
 
     expect("ok" in result).toBe(true)
+
     if (result.ok) {
       expect(result.source.kind).toBe("http")
+
       // Type-safe access to http-specific fields
       const httpSource = result.source as Extract<SourceRef, { kind: "http" }>
+
       expect(httpSource.url).toBe("https://example.com/image.jpg")
       expect(typeof httpSource.id).toBe("string")
     }
@@ -31,6 +34,7 @@ describe("source/resolve: real behavioral tests", () => {
     const result = await resolveSource("../../../etc/passwd")
 
     expect(result.ok).toBe(false)
+
     if (!result.ok) {
       expect(result.error.status).toBe(404)
       expect(typeof result.error.message).toBe("string")
@@ -41,6 +45,7 @@ describe("source/resolve: real behavioral tests", () => {
     const result = await resolveSource("nonexistent-definitely-not-there.jpg")
 
     expect(result.ok).toBe(false)
+
     if (!result.ok) expect(result.error.status).toBe(404)
   })
 
@@ -49,7 +54,9 @@ describe("source/resolve: real behavioral tests", () => {
 
     if (result.ok) {
       expect(result.source.kind).toBe("fs")
+
       const fsSource = result.source as Extract<SourceRef, { kind: "fs" }>
+
       expect("absolutePath" in fsSource).toBe(true)
       expect("mtime" in fsSource).toBe(true)
     }
@@ -72,7 +79,9 @@ describe("source/resolve: real behavioral tests", () => {
 
     if (result.ok) {
       expect(result.source.kind).toBe("fs")
+
       const fsSource = result.source as Extract<SourceRef, { kind: "fs" }>
+
       expect(fsSource.mtime instanceof Date).toBe(true)
     }
   })

@@ -20,6 +20,7 @@ test.each([
     const html = await container.renderToString(EmptyState, {
       props: { message, href, label },
     })
+
     expect(html).toContain(message)
     expect(html).toContain(`href="${href}"`)
     expect(html).toContain(label)

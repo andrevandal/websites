@@ -43,9 +43,11 @@ describe("hot-cache: get", () => {
 
     // Prime the hot cache via a miss-then-populate round trip.
     await hot.get("key1", "webp")
+
     expect(getCallCount()).toBe(1)
 
     const result = await hot.get("key1", "webp")
+
     expect(getCallCount()).toBe(1) // no second underlying call: served from KV
     expect(new TextDecoder().decode(result?.bytes)).toBe("cached")
   })
@@ -61,6 +63,7 @@ describe("hot-cache: get", () => {
     const hot = wrapWithHotCache(backend, kv, { maxEntryBytes: 1_000_000 })
 
     const result = await hot.get("key2", "webp")
+
     expect(new TextDecoder().decode(result?.bytes)).toBe("fresh")
     expect(kv.get("key2.webp")).not.toBeNull()
   })
@@ -86,6 +89,7 @@ describe("hot-cache: staleness", () => {
     const hot = wrapWithHotCache(backend, kv, { maxEntryBytes: 1_000_000 })
 
     await hot.get("key3", "webp") // primes hot cache with the old entry
+
     expect(getCallCount()).toBe(1)
 
     const sourceMtime = new Date("2026-01-01T00:00:00.000Z")
@@ -104,7 +108,9 @@ describe("hot-cache: put", () => {
     await hot.put("key4", "webp", new TextEncoder().encode("payload"))
 
     expect(kv.get("key4.webp")).not.toBeNull()
+
     const result = await backend.get("key4", "webp")
+
     expect(new TextDecoder().decode(result?.bytes)).toBe("payload")
   })
 
@@ -116,7 +122,9 @@ describe("hot-cache: put", () => {
     await hot.put("key5", "webp", new TextEncoder().encode("way too big"))
 
     expect(kv.get("key5.webp")).toBeNull()
+
     const result = await backend.get("key5", "webp")
+
     expect(new TextDecoder().decode(result?.bytes)).toBe("way too big")
   })
 })

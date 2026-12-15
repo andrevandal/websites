@@ -10,6 +10,7 @@ type Fruit = { id: string; name: string; group?: string }
 describe("groupItems", () => {
   it("returns null when groupKey is omitted", () => {
     const fruits: Fruit[] = [{ id: "mango", name: "Mango" }]
+
     expect(groupItems(fruits, undefined)).toBeNull()
   })
 
@@ -18,6 +19,7 @@ describe("groupItems", () => {
       apple: Fruit = { id: "apple", name: "Apple", group: "Temperate" },
       kiwi: Fruit = { id: "kiwi", name: "Kiwi", group: "Tropical" },
       groups = groupItems([mango, apple, kiwi], f => f.group)
+
     expect(groups?.get("Tropical")).toEqual([mango, kiwi])
     expect(groups?.get("Temperate")).toEqual([apple])
   })
@@ -25,11 +27,13 @@ describe("groupItems", () => {
   it("buckets items with an undefined groupKey result under the undefined key", () => {
     const fruits: Fruit[] = [{ id: "mango", name: "Mango" }],
       groups = groupItems(fruits, f => f.group)
+
     expect(groups?.get(undefined)).toEqual(fruits)
   })
 
   it("returns an empty map for an empty items array when groupKey is provided", () => {
     const groups = groupItems<Fruit>([], f => f.group)
+
     expect(groups?.size).toBe(0)
   })
 })

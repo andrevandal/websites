@@ -30,6 +30,7 @@ describe("splitNavCategories", () => {
     ]
 
     const result = splitNavCategories(terms)
+
     expect(result.nav).toHaveLength(4)
     expect(result.more).toHaveLength(2)
     expect(result.nav[0]!.slug).toBe("linguistics")
@@ -49,6 +50,7 @@ describe("splitNavCategories", () => {
     ]
 
     const result = splitNavCategories(terms)
+
     expect(result.nav).toHaveLength(4)
     expect(result.more).toHaveLength(0)
     expect(result.nav[0]!.slug).toBe("linguistics")
@@ -59,6 +61,7 @@ describe("splitNavCategories", () => {
     const terms: TaxonomyTerm[] = []
 
     const result = splitNavCategories(terms)
+
     expect(result.nav).toHaveLength(0)
     expect(result.more).toHaveLength(0)
   })
@@ -70,6 +73,7 @@ it("filters unused terms before the four-category overflow split", () => {
     count: i < 2 ? 0 : 1,
   }))
   const result = splitNavCategories(visibleCategories(terms))
+
   expect(result.nav.map(t => t.slug)).toEqual([
     "category-2",
     "category-3",
@@ -115,6 +119,7 @@ describe("blog menu from the CMS", () => {
       const { nav, more } = splitNavCategories(
         Array.from({ length: count }, (_, i) => item(i))
       )
+
       expect(nav).toHaveLength(Math.min(count, 4))
       expect(more).toHaveLength(Math.max(count - 4, 0))
     }

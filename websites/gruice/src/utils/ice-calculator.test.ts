@@ -36,6 +36,7 @@ describe("iceForDrinks", () => {
   it("rounds float sums to two decimals", () => {
     const quantities = DRINKS.map(() => 0)
     quantities[index("Cerveja Lata")] = 3
+
     expect(iceForDrinks(quantities)).toBe(0.9)
   })
 
@@ -55,6 +56,7 @@ describe("order link", () => {
 
   it("opens WhatsApp with the order message", () => {
     const link = orderLink(1.5)
+
     expect(link.startsWith("https://wa.me/5511989152923?text=")).toBe(true)
     expect(decodeURIComponent(link.split("?text=")[1] ?? "")).toBe(
       "Olá, equipe Gru Ice! Vim pelo site e gostaria de solicitar 1.5kg de gelo!"

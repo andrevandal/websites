@@ -164,7 +164,9 @@ describe("createRolloutBackup", () => {
     expect(backup).toEqual({ key: upload.key, checksum: sha256(upload.body) })
 
     expect(network.calls).toHaveLength(1)
+
     const call = network.calls[0]!
+
     // Row ids are kept so a full-text index restores against the same rows.
     expect(call.url).toBe(
       "https://site-org.turso.io/dump?preserve_row_ids=true"
@@ -176,6 +178,7 @@ describe("createRolloutBackup", () => {
     const text = new TextDecoder().decode(upload.body)
     for (const secret of ["SENSITIVE-EMAIL", TOKEN, key])
       expect(text).not.toContain(secret)
+
     expect(decryptRolloutBackup(upload.body, key, identity)).toEqual(
       encoder.encode(DUMP)
     )
@@ -196,6 +199,7 @@ describe("createRolloutBackup", () => {
     const db = new Database(":memory:")
     try {
       db.exec(sql)
+
       expect(db.query("PRAGMA integrity_check").get()).toEqual({
         integrity_check: "ok",
       })
@@ -264,11 +268,13 @@ describe("createRolloutBackup", () => {
       "Rollout backup: dump was truncated",
     ],
   ]
+
   test.each(dumpFailures)(
     "dump failure (%s) stops before storage and leaks no token",
     async (_name, respond, message) => {
       const { fake, result } = runBackup(secretsFor(newKey()), { respond })
       const error = await captureError(result)
+
       expect(error.message).toBe(message)
       expect(error.cause).toBeUndefined()
       expect(error.message).not.toContain(TOKEN)
@@ -290,6 +296,7 @@ describe("createRolloutBackup", () => {
       { EMDASH_ENCRYPTION_KEY: "emdash_enc_v1_short" },
     ],
   ]
+
   test.each(invalidSettings)(
     "invalid settings (%s) fail before any network call",
     async (_name, override) => {
@@ -297,6 +304,7 @@ describe("createRolloutBackup", () => {
         ...secretsFor(newKey()),
         ...override,
       })
+
       await expect(result).rejects.toThrow(/^Rollout backup: /)
       expect(network.calls).toHaveLength(0)
       expect(fake.uploads).toHaveLength(0)
@@ -305,6 +313,7 @@ describe("createRolloutBackup", () => {
 
   test("missing secrets are named without their values", async () => {
     const { result } = runBackup({ ...secretsFor(newKey()), S3_BUCKET: "" })
+
     await expect(result).rejects.toThrow(
       "Rollout backup: missing secrets: S3_BUCKET"
     )
@@ -338,12 +347,14 @@ describe("createRolloutBackup", () => {
       "Rollout backup: readback does not match the uploaded object",
     ],
   ]
+
   test.each(storageFailures)(
     "storage failure (%s) reports a generic error",
     async (_name, options, message) => {
       const error = await captureError(
         runBackup(secretsFor(newKey()), options).result
       )
+
       expect(error.message).toBe(message)
       expect(error.cause).toBeUndefined()
     }
@@ -388,6 +399,7 @@ describe("the shared S3 adapter behind the backup", () => {
             createStorage: async config => createS3Storage(config),
           }).result
         )
+
         expect(error.message).toBe(message)
         expect(error.cause).toBeUndefined()
       } finally {
@@ -395,9 +407,12 @@ describe("the shared S3 adapter behind the backup", () => {
       }
 
       expect(logged).toHaveBeenCalledTimes(1)
+
       const output = logged.mock.calls.map(call => call.join(" ")).join("\n")
+
       expect(output).toContain("403")
       expect(output).toContain("_cms-rollout-backups/site/staging/")
+
       for (const secret of [
         TOKEN,
         key,
@@ -417,6 +432,7 @@ describe("the shared S3 adapter behind the backup", () => {
 describe("decryptRolloutBackup", () => {
   test("wrong keys throw and a malformed key is rejected", async () => {
     const body = await backupOf(newKey())
+
     expect(() => decryptRolloutBackup(body, newKey(), identity)).toThrow(
       "Rollout backup: no encryption key matches this backup"
     )
@@ -443,6 +459,7 @@ describe("decryptRolloutBackup", () => {
   test("truncated envelope is not valid", async () => {
     const key = newKey()
     const body = await backupOf(key)
+
     expect(() =>
       decryptRolloutBackup(
         body.slice(0, Math.floor(body.length / 2)),
@@ -459,6 +476,7 @@ describe("decryptRolloutBackup", () => {
     ["sha256", e => (e.sha256 = "0".repeat(64))],
     ["kid", e => (e.kid = "00000000")],
   ]
+
   test.each(tamperings)(
     "tampering with %s is rejected",
     async (_name, change) => {
@@ -467,6 +485,7 @@ describe("decryptRolloutBackup", () => {
         new TextDecoder().decode(await backupOf(key))
       ) as Envelope
       change(envelope)
+
       expect(() =>
         decryptRolloutBackup(
           encoder.encode(JSON.stringify(envelope)),
@@ -482,11 +501,13 @@ describe("decryptRolloutBackup", () => {
     ["stage", { ...identity, stage: "production" }],
     ["database", { ...identity, databaseUrl: "libsql://other-org.turso.io" }],
   ]
+
   test.each(mismatches)(
     "identity mismatch on %s is rejected before decrypting",
     async (_name, expected) => {
       const key = newKey()
       const body = await backupOf(key)
+
       expect(() => decryptRolloutBackup(body, key, expected)).toThrow(
         "Rollout backup: envelope belongs to a different site, stage or database"
       )

@@ -15,6 +15,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
     })
 
     const res = await app.request("/")
+
     expect(res.headers.get("ETag")).toBe('"unique-test-123"')
   })
 
@@ -33,6 +34,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
     })
 
     const res = await app.request("/")
+
     expect(res.headers.get("Last-Modified")).toBe(expected)
   })
 
@@ -49,6 +51,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
 
     const res = await app.request("/")
     const cc = res.headers.get("Cache-Control") || ""
+
     expect(cc).toContain("max-age=4500")
     expect(cc).toContain("public")
   })
@@ -62,6 +65,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
 
     const res = await app.request("/")
     const cc = res.headers.get("Cache-Control") || ""
+
     expect(cc).toContain("no-store")
   })
 
@@ -78,6 +82,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
 
     const res = await app.request("/")
     const cc = res.headers.get("Cache-Control") || ""
+
     expect(cc).toContain("max-age=0")
   })
 
@@ -94,6 +99,7 @@ describe("HTTP headers: setCacheHeaders and setNoStoreHeaders behavior", () => {
 
     const res = await app.request("/")
     const cc = res.headers.get("Cache-Control") || ""
+
     expect(cc).toContain("s-maxage=1800")
   })
 })

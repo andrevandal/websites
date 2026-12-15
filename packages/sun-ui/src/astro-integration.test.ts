@@ -29,6 +29,7 @@ const setup = (props?: IntegrationProps): ConfigUpdate => {
     integration.hooks["astro:config:setup"]?.(hookParams)
 
     expect(updateConfig).toHaveBeenCalled()
+
     return updateConfig.mock.calls[0]![0] as ConfigUpdate
   },
   configPlugin = (props?: IntegrationProps): VirtualConfigPlugin => {
@@ -91,6 +92,7 @@ describe("SunUIAstroIntegration", () => {
     } as unknown as any)
 
     const [call] = updateConfig.mock.calls[0]!
+
     expect(call.integrations.length).toBe(1)
   })
 
@@ -103,6 +105,7 @@ describe("SunUIAstroIntegration", () => {
     } as unknown as any)
 
     const [call] = updateConfig.mock.calls[0]!
+
     expect(call.integrations.length).toBe(2)
   })
 })

@@ -37,8 +37,10 @@ describe("generated rules", () => {
       ["waf-secret-extensions", "block", true],
       ["waf-infra-probes", "managed_challenge", true],
     ])
+
     for (const [ref, expression] of Object.entries(LIVE_EXPRESSIONS))
       expect(byRef(ref).expression).toBe(expression)
+
     expect(byRef("waf-infra-probes").expression).toHaveLength(1347)
   })
 
@@ -48,7 +50,9 @@ describe("generated rules", () => {
       const generated = buildRules(s)
 
       validateRules(generated)
+
       expect(generated.length).toBeLessThanOrEqual(MAX_RULES)
+
       for (const { expression } of generated) {
         expect(expression.length).toBeLessThanOrEqual(MAX_EXPRESSION_LENGTH)
         expect(expression).not.toMatch(/\bmatches\b|~/)
@@ -168,6 +172,7 @@ describe("planRules", () => {
     const stale = live()
 
     stale[0]!.enabled = false
+
     expect(planRules(rules, stale).changes[0]).toMatchObject({
       op: "update",
       fields: ["enabled"],

@@ -39,11 +39,11 @@
         "fuse.js": "^7.5.0"
       },
       "linting": {
-        "oxfmt": "^0.56.0",
-        "oxlint": "^1.71.0",
+        "oxfmt": "^0.82.0",
+        "oxlint": "^1.98.0",
         "eslint": "^10.17.0",
         "eslint-plugin-astro": "^2.1.0",
-        "eslint-plugin-oxlint": "^1.71.0",
+        "eslint-plugin-oxlint": "^1.98.0",
         "@typescript-eslint/parser": "^8.76.0",
         "typescript-eslint": "^8.76.0",
         "prettier": "^3.10.3",
