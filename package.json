@@ -61,7 +61,7 @@
       },
       "vite": {
         "vite": "^8.4.4",
-        "@vite-env/core": "0.6.4",
+        "@vite-env/core": "0.9.0",
         "vite-env-only": "^3.0.3",
         "@vitejs/plugin-react": "^6.0.3"
       },
@@ -126,8 +126,8 @@
         "@iconify/json": "^2.2.569"
       },
       "markdown": {
-        "comark": "0.6.2",
-        "@comark/react": "0.6.2"
+        "comark": "0.10.0",
+        "@comark/react": "0.10.0"
       }
     }
   },
