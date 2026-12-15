@@ -126,6 +126,10 @@ jobs:
     runs-on: ubuntu-26.04
     # Runtime secrets come from Infisical over OIDC (id-token).
     environment: production
+    # Shared with Deploy Manual's production promotion: one per site at a time.
+    concurrency:
+      group: website-${{ matrix.target }}-production
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read

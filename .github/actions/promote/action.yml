@@ -36,6 +36,23 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # CMS rollouts load from this checkout, not from the artifact, so another
+    # commit's rollouts must never run for the promoted build. Check first: a
+    # wrong checkout then fails in seconds, long before the first production
+    # database change.
+    - name: Verify checkout is the promoted commit
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      shell: bash
+      env:
+        PROMOTED_SHA: ${{ inputs.sha }}
+      run: |
+        head=$(git rev-parse HEAD)
+        promoted=$(git rev-parse --verify "${PROMOTED_SHA}^{commit}")
+        if [ "$head" != "$promoted" ]; then
+          echo "::error::Checked out $head, not the promoted commit $promoted; its CMS rollouts would not match the build."
+          exit 1
+        fi
+
     - name: Fetch production secrets from Infisical
       if: inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign'
       uses: Infisical/secrets-action@v1.0.18
@@ -99,6 +116,14 @@ runs:
         fi
         echo "Build digest $actual matches Main CI."
 
+    # The rollout backup uploads through this package, which promote never
+    # builds. It is a tool of the job, not of the artifact, and fails here
+    # rather than after the core migrations.
+    - name: Build rollout storage client
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      shell: bash
+      run: moon run sun-ui-emdash:build
+
     # Core migrations run before the new Version exists, so a Worker that only
     # checks (migrations.runtime: "check") never meets an unmigrated database.
     - name: Apply EmDash migrations (production)
@@ -108,6 +133,13 @@ runs:
         bun scripts/deploy.ts migrate ${{ inputs.target }}
         --stage production
         --manifest "$RUNNER_TEMP/website-dist/.emdash/migrations.json"
+
+    # Rollouts follow the core migrations they build on and, like them, finish
+    # before the new Version exists. No rebuild: the artifact is untouched.
+    - name: Apply CMS rollouts (production)
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      shell: bash
+      run: bun scripts/deploy.ts rollout --site ${{ inputs.target }} --stage production
 
     - name: Upload production Version
       id: upload

@@ -19,7 +19,7 @@ on:
           ]
         required: true
       environment:
-        description: Target environment (websites to staging build the selected ref without CI; to production promote a Main CI build)
+        description: Target environment (websites to staging build the selected ref without CI, the CMS sites brunabraz and pedrohenridesign from main only; to production promote a Main CI build)
         type: choice
         options: [staging, production]
         default: staging
@@ -51,6 +51,13 @@ jobs:
     name: Build and deploy website to staging
     if: ${{ github.event.repository.fork == false && inputs.target != 'images' && inputs.environment == 'staging' }}
     environment: staging
+    # A CMS site dispatched from main shares its staging group with Main CI, so
+    # two runs never roll out one database. Any other dispatch (another ref, or
+    # a site that writes no data) keeps a group per run: the deploy action
+    # refuses a CMS branch dispatch, which must not replace a pending main one.
+    concurrency:
+      group: website-${{ inputs.target }}-${{ github.ref == 'refs/heads/main' && (inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign') && 'staging' || format('staging-run-{0}', github.run_id) }}
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -90,6 +97,10 @@ jobs:
     name: Promote website build to production
     if: ${{ github.event.repository.fork == false && inputs.target != 'images' && inputs.environment == 'production' }}
     environment: production
+    # Shared with Release's production promotion: one per site at a time.
+    concurrency:
+      group: website-${{ inputs.target }}-production
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read

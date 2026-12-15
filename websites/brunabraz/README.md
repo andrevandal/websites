@@ -66,17 +66,18 @@ Kept in code on purpose: pricing values and rules (`src/data/pricing.ts`, it
 has tests), the WhatsApp number (`src/data/whatsapp.ts`), decorative artwork,
 and each block's layout.
 
-### One-time admin setup for the blog byline
+### Blog byline on staging and production
 
-Seeds cannot upload a byline photo or create byline custom fields. After the
-first seed, in the admin:
+`seed-content` applies no byline extensions, so the rollout `0001-layout-expand`
+(in `seed/migrations`) completes the `bruna-braz` byline: it creates the byline
+fields `headline` and `cta_label`, and fills the byline's empty bio, website
+URL, headline, call-to-action label and photo (the media row `seed-content`
+registered for `images/blog/authors/bruna-braz.jpg`). It also creates the
+`blog` menu when it is missing. Values editors already set, and an existing
+menu, are left alone. Locally, `moon run brunabraz:seed` applies the same
+through `scripts/seed-extensions.ts`.
 
-1. Open the `bruna-braz` byline and upload her photo.
-2. Create two byline custom fields: `role` (string) and `cta_label` (string).
-3. Set `role` to "Professora de inglês e escritora deste blog" and
-   `cta_label` to "Conheça minhas aulas".
-
-The Author card on a post hides the role line when `role` is empty, and
+The Author card on a post hides the headline when `headline` is empty, and
 hides its button when `cta_label` or the byline's `websiteUrl` is empty.
 
 `seed/seed.json` holds the schema (block types, collections, menus)
@@ -119,7 +120,9 @@ provider can be auto-selected, so the JMAP email plugin is loaded in builds only
 
 Changing `seed/seed.json` does not touch an existing database. Delete
 `.data/` and seed again, or make the change in the admin and export it with
-`bunx emdash export-seed --database ./.data/emdash.db --with-content all`.
+`bunx emdash export-seed --database ./.data/emdash.db --with-content all`. On
+staging and production, ship the change as a versioned rollout instead (see
+Production).
 
 ## Production
 
@@ -163,7 +166,11 @@ Stage's Turso database before the Version is uploaded), on `main` pushes
 (staging) and releases (production). A job cancelled mid-migration leaves a
 lock; release it with `bunx emdash migrate --status`, then
 `--release-lock <id> --expected-target-fingerprint <fp>`, from
-`websites/brunabraz`.
+`websites/brunabraz`. CI then applies the site's versioned CMS rollouts from
+`seed/migrations`, still before the Version is uploaded:
+`bun scripts/deploy.ts rollout --site brunabraz --stage <stage>`. Authoring,
+encrypted backups and stuck-lock recovery are in the
+[rollout guide](../../docs/guides/provision-new-site-and-rotate-secrets.md#versioned-cms-rollouts).
 
 Both sites use `@vandal-websites/sun-ui-emdash` to prefer EmDash's public media URL,
 falling back to the Worker route for local and preview storage. The S3

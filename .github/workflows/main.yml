@@ -103,6 +103,11 @@ jobs:
           scope="--affected --downstream deep"
           [ "$ALL" = "true" ] && scope=
           affected="$(moon query projects "projectLayer=application" $scope | jq -r '.projects | map(.source) | map(sub("^apps/|^websites/"; ""))')"
+          if [ "$ALL" != "true" ]; then
+            # Moon project selection ignores workspace-level task inputs, so
+            # shared rollout script changes must enqueue the CMS sites here.
+            affected="$(moon query changed-files --remote | bun scripts/ci/rollout-affected-apps.ts "$affected")"
+          fi
           apps=$(echo "$affected" | jq -c 'map(select(. != "images"))')
           container_apps=$(echo "$affected" | jq -c 'map(select(. == "images"))')
           echo "apps_affected=$apps" >> $GITHUB_OUTPUT
@@ -128,6 +133,17 @@ jobs:
       pull-requests: write
       id-token: write
     environment: ${{ github.ref == 'refs/heads/main' && 'staging' || 'preview' }}
+    # A CMS site's staging deploys share one group with Deploy Manual's main
+    # dispatches, so two runs never roll out one database or race to the final
+    # Version. A group keeps one running and one pending job: a newer pending
+    # deploy replaces an older one, and the replaced job ends cancelled, which
+    # marks that commit's Main CI run cancelled and blocks its promotion until
+    # it is re-run. The other sites write no data and keep a group per run, so
+    # none of their pushes is dropped. Previews are scoped to their pull
+    # request.
+    concurrency:
+      group: website-${{ matrix.app }}-${{ github.ref == 'refs/heads/main' && ((matrix.app == 'brunabraz' || matrix.app == 'pedrohenridesign') && 'staging' || format('staging-run-{0}', github.run_id)) || format('preview-pr-{0}', github.event.pull_request.number) }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

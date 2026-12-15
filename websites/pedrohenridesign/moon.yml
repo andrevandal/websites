@@ -41,6 +41,14 @@ tasks:
       - "@globs(typescript)"
       - "/packages/sun-ui/src/**/*"
       - "seed/**/*"
+      # Root code the rollout command runs; keep in sync with ROLLOUT_SCRIPTS
+      # in scripts/ci/rollout-affected-apps.ts.
+      - "/scripts/cms-rollout.ts"
+      - "/scripts/cms-rollout-data.ts"
+      - "/scripts/cms-rollout-backup.ts"
+      - "/scripts/deploy.ts"
+      - "/scripts/seed-content.ts"
+      - "/scripts/utils/schemas.ts"
       - "./astro.config.js"
       - "./emdash-env.d.ts"
       - "./wrangler.json"

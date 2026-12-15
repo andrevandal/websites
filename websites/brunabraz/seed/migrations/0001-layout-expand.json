@@ -1,0 +1,144 @@
+{
+  "locale": "pt-BR",
+  "bylineFields": [
+    {
+      "slug": "headline",
+      "label": "Headline",
+      "type": "string"
+    },
+    {
+      "slug": "cta_label",
+      "label": "CTA label",
+      "type": "string"
+    }
+  ],
+  "byline": {
+    "slug": "bruna-braz",
+    "bio": "Dou aula de inglês desde 2016 e estudo idiomas desde muito antes disso. Escrevo aqui sobre o que a sala de aula me ensina: pronúncia, gramática viva, linguística e as culturas que aprendemos junto com as palavras.",
+    "websiteUrl": "https://brunabraz.com.br/aula-ingles-particular",
+    "customFields": {
+      "headline": "Professora de inglês e escritora deste blog",
+      "cta_label": "Conheça minhas aulas"
+    },
+    "avatarStorageKey": "images/blog/authors/bruna-braz.jpg"
+  },
+  "menus": [
+    {
+      "name": "blog",
+      "label": "Blog categories (header)",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Aprenda Inglês",
+          "url": "/blog/categoria/aprenda-ingles",
+          "children": [
+            {
+              "type": "custom",
+              "label": "Gramática e Uso",
+              "url": "/blog/categoria/gramatica-e-uso"
+            },
+            {
+              "type": "custom",
+              "label": "Vocabulário e Expressões",
+              "url": "/blog/categoria/vocabulario-e-expressoes"
+            },
+            {
+              "type": "custom",
+              "label": "Fala e Pronúncia",
+              "url": "/blog/categoria/fala-e-pronuncia"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "label": "Laboratório Linguístico",
+          "url": "/blog/categoria/laboratorio-linguistico",
+          "children": [
+            {
+              "type": "custom",
+              "label": "Etimologia",
+              "url": "/blog/categoria/etimologia"
+            },
+            {
+              "type": "custom",
+              "label": "Curiosidades",
+              "url": "/blog/categoria/curiosidades"
+            },
+            {
+              "type": "custom",
+              "label": "História",
+              "url": "/blog/categoria/história"
+            },
+            {
+              "type": "custom",
+              "label": "Reflexões",
+              "url": "/blog/categoria/reflexoes"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "label": "Sala dos Professores",
+          "url": "/blog/categoria/sala-dos-professores",
+          "children": [
+            {
+              "type": "custom",
+              "label": "Planos de aulas",
+              "url": "/blog/categoria/planos-de-aulas"
+            },
+            {
+              "type": "custom",
+              "label": "Experiências",
+              "url": "/blog/categoria/experiencias"
+            },
+            {
+              "type": "custom",
+              "label": "Recursos e Ferramentas",
+              "url": "/blog/categoria/recursos-e-ferramentas"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "label": "Cantinho da Leitura",
+          "url": "/blog/categoria/cantinho-da-leitura",
+          "children": [
+            {
+              "type": "custom",
+              "label": "Contos",
+              "url": "/blog/categoria/contos"
+            },
+            {
+              "type": "custom",
+              "label": "Poesia",
+              "url": "/blog/categoria/poesia"
+            },
+            {
+              "type": "custom",
+              "label": "Resenhas",
+              "url": "/blog/categoria/resenhas"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "label": "Volta ao Mundo",
+          "url": "/blog/categoria/volta-ao-mundo",
+          "children": [
+            {
+              "type": "custom",
+              "label": "Viagens",
+              "url": "/blog/categoria/viagens"
+            },
+            {
+              "type": "custom",
+              "label": "Cultura",
+              "url": "/blog/categoria/cultura"
+            }
+          ]
+        }
+      ],
+      "locale": "pt-BR"
+    }
+  ]
+}

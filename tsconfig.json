@@ -1,6 +1,11 @@
 {
   "extends": "./tsconfig.options.json",
-  "include": ["scripts/**/*.ts", "./*.config.ts"],
+  "include": [
+    "scripts/**/*.ts",
+    "./*.config.ts",
+    "websites/*/seed/migrations/*.ts",
+    "websites/*/seed/migrations/*.json"
+  ],
   "files": [],
   "references": [
     {
