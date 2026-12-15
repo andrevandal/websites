@@ -3,13 +3,14 @@
 // down. `data-heading` keeps the source style for global.css, which gives each
 // the look it had before the shift. `tocId` comes from annotateHeadingIds().
 type Props = {
-  node: { style: "h1" | "h2" | "h3"; tocId?: string }
+  node: { style: string; tocId?: string }
   class?: string
 }
 
+// PostBody routes only h1-h3 here; EmDash 1.8 types block styles as a wide union.
 const tags = { h1: "h2", h2: "h3", h3: "h4" } as const
 const { node, class: className } = Astro.props
-const Tag = tags[node.style]
+const Tag = tags[node.style as keyof typeof tags]
 ---
 
 <Tag id={node.tocId} class={className} data-heading={node.style}><slot /></Tag>
