@@ -42,7 +42,7 @@
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
     "astro": "catalog:astro",
-    "happy-dom": "^20.11.6",
+    "happy-dom": "^21.0.4",
     "publint": "catalog:tools",
     "tsdown": "catalog:tools",
     "typescript": "catalog:typescript"
