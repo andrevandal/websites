@@ -113,10 +113,14 @@ jobs:
     # saves the build that release.yml later promotes to production.
     name: Deploy (Preview or staging Version)
     needs: check-all
-    # Fork PRs receive no Cloudflare credentials, so only same-repository PRs
-    # get a Workers Preview.
+    # Fork and Dependabot runs receive no Cloudflare credentials (Dependabot
+    # runs get a read-only token and only Dependabot secrets), so only
+    # same-repository PRs not triggered by Dependabot get a Workers Preview.
+    # github.actor, not the PR author: a maintainer pushing to a Dependabot
+    # branch still gets one.
     if: >-
       github.event.repository.fork == false &&
+      github.actor != 'dependabot[bot]' &&
       (needs.check-all.outputs.affected_apps != '[]' &&
       github.head_ref != 'release-please--branches--main' &&
       (github.event_name != 'pull_request' ||
