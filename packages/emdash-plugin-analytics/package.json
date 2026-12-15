@@ -17,7 +17,7 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@cloudflare/kumo": "^2.6.0",
+    "@cloudflare/kumo": "^2.20.0",
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
     "@types/react": "catalog:types",
@@ -28,7 +28,7 @@
     "typescript": "catalog:typescript"
   },
   "peerDependencies": {
-    "@cloudflare/kumo": "^2.6.0",
+    "@cloudflare/kumo": "^2.20.0",
     "emdash": "^1.8.0",
     "react": "catalog:react"
   },
