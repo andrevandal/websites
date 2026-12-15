@@ -9,5 +9,10 @@ plugin({
       exports: { default: {} },
       loader: "object",
     }))
+    // emdash 1.8's runtime imports the dev server handle from the build module.
+    build.module("virtual:emdash/build", () => ({
+      exports: { devServer: undefined },
+      loader: "object",
+    }))
   },
 })
