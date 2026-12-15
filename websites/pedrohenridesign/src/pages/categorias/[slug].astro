@@ -16,7 +16,7 @@ if (slug === undefined) throw new Error("Slug is required")
 
 const category = await categoryWithPosts(slug)
 
-if (!category) return Astro.rewrite(new URL("/404", Astro.url), { status: 404 })
+if (!category) return Astro.rewrite(new URL("/404", Astro.url))
 
 const { name, tagline, process, social_image } = category.category
 const socialImage = social_image
