@@ -120,7 +120,6 @@ path = [
   "docker/**",
   "docs/**",
   "packages/**",
-  "patches/**",
   "scripts/**",
   ".dockerignore",
   ".env.example",
