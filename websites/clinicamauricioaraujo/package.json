@@ -8,7 +8,6 @@
     "@astro-community/astro-embed-youtube": "catalog:astro",
     "@astrojs/check": "catalog:astro",
     "@astrojs/cloudflare": "catalog:astro",
-    "@astrojs/mdx": "catalog:astro",
     "@astrojs/ts-plugin": "catalog:astro",
     "@tailwindcss/typography": "catalog:tailwind",
     "@tailwindcss/vite": "catalog:tailwind",
