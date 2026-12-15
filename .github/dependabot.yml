@@ -1,0 +1,133 @@
+# Weekly version updates. Dependabot does not support Bun for security updates
+# (supported-ecosystems table: version updates yes, security updates no), so
+# nothing here, and no repository toggle, covers Bun security fixes. Alerts
+# still arrive and may open package.json-only `npm_and_yarn` PRs (like closed
+# #29); those need `bun install` with the pinned Bun 1.4.2 before merge.
+#
+# Bun: one entry at "/" is enough. Dependabot reads the root package.json,
+# every workspace package.json from its globs, bun.lock and bunfig.toml/patches
+# (it clones the repo), and since dependabot-core#16544 it also updates the
+# root `workspaces.catalogs`, which holds almost every version here. Nested
+# directories would be worse: a job on a workspace folder does not fetch the
+# root package.json, so it cannot see catalogs.
+#
+# Commit titles read `chore(deps): ...` / `ci(deps): ...`. Neither type makes
+# release-please cut a release, so a dependency bump never ships a site by
+# itself; commitlint (conventional config) has no scope-enum, so `deps` passes.
+#
+# Not covered, on purpose:
+# - docker: docker/images.Dockerfile pins oven/bun to the same version as
+#   .prototools and `packageManager`. Dependabot would bump only the Dockerfile
+#   and leave the three out of step. Bump all three together by hand.
+# - .prototools (node, moon, bun, proto): no Dependabot ecosystem reads it.
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Ten groups plus one PR per major would starve the default limit of 5.
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Wait for a release to age before proposing it, so a hijacked or yanked
+    # version is usually gone by then.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    ignore:
+      # @types/node must match the Node pinned in .prototools, not the newest.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # @astrojs/check and @astrojs/ts-plugin: the newer checker reports 2
+      # errors in packages/sun-ui Button.astro. Held in PR #32 until the
+      # Button fix lands; drop both entries then. See #33
+      # (https://github.com/andrevandal/websites/issues/33).
+      - dependency-name: "@astrojs/check"
+        versions: [">0.9.10"]
+      - dependency-name: "@astrojs/ts-plugin"
+        versions: [">1.10.11"]
+      # hono-rate-limiter peers hono ^4; see #33.
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 is blocked by the peers of @astrojs/check, @astrojs/svelte
+      # and typescript-eslint; see #33.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Other held majors need no ignore (cloudflare 15, mdx 8,
+      # prettier-plugin-astro 1.x): a major matches no group, so it opens its
+      # own PR to review or close. Tracked in #33.
+    # A dependency joins the first group it matches, so specific groups come
+    # before the catch-all. Every group takes minor and patch only: a major
+    # matches no group and arrives as its own PR for a separate review.
+    # For 0.x packages Dependabot treats 0.23 -> 0.24 as a minor, so breaking
+    # releases of tsdown, oxfmt, publint, cnfast, hono-rate-limiter and
+    # @hono/valibot-validator land inside groups; read those PRs' changelogs.
+    groups:
+      # Before astro, which also matches @astrojs/*. Its own group so the
+      # held checker (see ignore above) cannot block the other Astro updates
+      # once the ignore entries go.
+      astro-check:
+        patterns: ["@astrojs/check", "@astrojs/ts-plugin"]
+        update-types: ["minor", "patch"]
+      emdash:
+        patterns: ["emdash", "@emdash-cms/*"]
+        update-types: ["minor", "patch"]
+      # Before astro: @astrojs/svelte also matches @astrojs/*.
+      svelte:
+        patterns: ["svelte", "@astrojs/svelte", "bits-ui"]
+        update-types: ["minor", "patch"]
+      astro:
+        patterns: ["astro", "astro-*", "@astrojs/*", "@astro-community/*"]
+        update-types: ["minor", "patch"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+        update-types: ["minor", "patch"]
+      react:
+        patterns: ["react", "react-dom"]
+        update-types: ["minor", "patch"]
+      types:
+        patterns: ["@types/*"]
+        update-types: ["minor", "patch"]
+      # Before lint-format (first match wins): a formatter release must not
+      # block eslint/typescript-eslint. oxfmt 0.83 formats .astro natively
+      # (decision in #33).
+      oxfmt:
+        patterns: ["oxfmt"]
+        update-types: ["minor", "patch"]
+      lint-format:
+        patterns:
+          - "oxlint"
+          - "eslint"
+          - "eslint-*"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "prettier"
+          - "prettier-plugin-*"
+          - "@prettier/*"
+          - "@commitlint/*"
+          - "lefthook"
+        update-types: ["minor", "patch"]
+      other:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    # "/" scans .github/workflows and a root action.yml only. The composite
+    # actions under .github/actions hold their own `uses:` lines.
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    cooldown:
+      default-days: 7
+    # Most actions are pinned to a major tag (actions/checkout@v7), so their
+    # updates are major bumps. moonrepo/setup-toolchain and
+    # Infisical/secrets-action are pinned to exact versions and also get minor
+    # and patch bumps. One PR for all of them keeps this quiet.
+    groups:
+      github-actions:
+        patterns: ["*"]
