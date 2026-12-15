@@ -42,7 +42,7 @@
         "oxfmt": "^0.82.0",
         "oxlint": "^1.98.0",
         "eslint": "^10.17.0",
-        "eslint-plugin-astro": "^2.1.0",
+        "eslint-plugin-astro": "^3.2.3",
         "eslint-plugin-oxlint": "^1.98.0",
         "@typescript-eslint/parser": "^8.76.0",
         "typescript-eslint": "^8.76.0",
