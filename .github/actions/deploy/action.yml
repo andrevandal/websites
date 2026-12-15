@@ -42,6 +42,17 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # Rollouts are recorded in the stage database as immutable history. A
+    # branch's unmerged or later-edited rollout would make every deploy from
+    # main refuse that site, so CMS staging accepts main only. This runs first,
+    # before anything is built or written.
+    - name: Require main for CMS staging deploys
+      if: inputs.mode == 'staging' && (inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz') && github.ref != 'refs/heads/main'
+      shell: bash
+      run: |
+        echo "::error::CMS staging deploys record rollouts as immutable history, so they run from main only. Dispatch this deploy from main."
+        exit 1
+
     - name: Fetch staging secrets from Infisical
       if: inputs.mode == 'staging' && (inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign')
       uses: Infisical/secrets-action@v1.0.18
@@ -105,6 +116,14 @@ runs:
         bun scripts/deploy.ts migrate ${{ inputs.target }}
         --stage staging
         --manifest websites/${{ inputs.target }}/.emdash/migrations.json
+
+    # Versioned CMS rollouts build on the core schema and, like it, finish
+    # before the new Version exists: the Worker still serving keeps a database
+    # it can read.
+    - name: Apply CMS rollouts (staging)
+      if: inputs.mode == 'staging' && (inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz')
+      shell: bash
+      run: bun scripts/deploy.ts rollout --site ${{ inputs.target }} --stage staging
 
     - name: Upload staging Version
       id: staging

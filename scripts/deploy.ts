@@ -27,6 +27,9 @@ import { applySeedExtensions } from "./seed-extensions"
 import type { PutMedia, Seed, SeedDb } from "./seed-extensions"
 import { createSeedDatabase, seedContent } from "./seed-content"
 import type { SeedContentDeps } from "./seed-content"
+import { loadCmsRollouts, rolloutStage } from "./cms-rollout"
+import type { CmsRolloutDeps, CmsRolloutResult } from "./cms-rollout"
+import { createRolloutBackup } from "./cms-rollout-backup"
 
 type KvBinding = { binding: string; id?: string }
 type D1Binding = { binding: string; database_name: string; database_id: string }
@@ -142,8 +145,9 @@ const resolvePreviewUrl = (stdout: string): string => {
   return parsed.output.preview.urls[0]!
 }
 
-// Sites whose EmDash core migrations CI applies; their Worker runs
-// `migrations.runtime: "check"` and never migrates (or locks) itself.
+// Sites whose EmDash core migrations and versioned CMS rollouts CI applies;
+// their Worker runs `migrations.runtime: "check"` and never migrates (or
+// locks) itself.
 const CI_MIGRATED_SITES: Record<string, true> = {
   pedrohenridesign: true,
   brunabraz: true,
@@ -456,6 +460,14 @@ const requiredSecretKeys = (worker: string): string[] =>
 const SITE_SECRETS_FILE =
   process.env["SITE_SECRETS_FILE"] ?? resolve(repoRoot, ".site-secrets.env")
 
+const parseSecretEntries = (content: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parseEnv(content)).filter(
+      (entry): entry is [string, string] =>
+        entry[1] !== undefined && !PREVIEW_ONLY_SECRET_KEYS.has(entry[0])
+    )
+  )
+
 // Every key under the site's Infisical path is a runtime secret. A key left
 // empty would make `wrangler versions upload` keep the previous Version's
 // value, so production would inherit staging's: empty values are rejected
@@ -465,11 +477,7 @@ const parseStageSecrets = (
   stage: "staging" | "production",
   content: string
 ): Record<string, string> => {
-  const secrets = Object.fromEntries(
-    Object.entries(parseEnv(content)).filter(
-      ([key]) => !PREVIEW_ONLY_SECRET_KEYS.has(key)
-    )
-  )
+  const secrets = parseSecretEntries(content)
   const missing = [
     ...requiredSecretKeys(worker).filter(key => !(key in secrets)),
     ...Object.keys(secrets).filter(key => !secrets[key]),
@@ -487,6 +495,15 @@ const parseStageSecrets = (
   return secrets
 }
 
+// Rollouts need no key up front: the runner asks for the database credentials
+// only when a rollout exists and for the backup credentials only when it will
+// write, so a run with nothing pending never demands them. An empty value
+// counts as unset.
+const parseRolloutSecrets = (content: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parseSecretEntries(content)).filter(([, value]) => value)
+  )
+
 const readStageSecrets = async (
   worker: string,
   stage: "staging" | "production"
@@ -496,6 +513,26 @@ const readStageSecrets = async (
     stage,
     await readFile(SITE_SECRETS_FILE, "utf-8").catch(() => "")
   )
+
+// Keeps secret values out of every later log line of a GitHub Actions job,
+// e.g. the Turso URL `emdash migrate` prints as its target label. An empty
+// value would match everywhere, so it is skipped.
+const maskSecrets = (secrets: Record<string, string>): void => {
+  if (process.env["GITHUB_ACTIONS"] !== "true") return
+  for (const value of Object.values(secrets))
+    if (value) console.log(`::add-mask::${value}`)
+}
+
+// Longest value first, so a secret that contains another is not left half
+// visible.
+const redactSecrets = (
+  message: string,
+  secrets: Record<string, string>
+): string =>
+  Object.values(secrets)
+    .filter(Boolean)
+    .toSorted((a, b) => b.length - a.length)
+    .reduce((text, value) => text.replaceAll(value, "[redacted]"), message)
 
 // Uploads, never deploys, a Version built from `artifactDir`. The artifact is
 // copied first so its bytes, and therefore its digest, never carry Stage
@@ -689,6 +726,72 @@ const migrateStage = async (
     },
     deps
   )
+}
+
+type RolloutDeps = CmsRolloutDeps & { rolloutStage: typeof rolloutStage }
+
+// Runs a stage's versioned CMS rollouts. Every message that leaves is scrubbed
+// of the stage's secret values and the original error is dropped, so no cause
+// (and nothing the runner's boundaries missed) reaches the job log.
+const runRollout = async (
+  {
+    site,
+    siteDir,
+    stage,
+    dryRun = false,
+    secrets,
+    sourceSha,
+  }: {
+    site: string
+    siteDir: string
+    stage: "staging" | "production"
+    dryRun?: boolean
+    secrets: Record<string, string>
+    sourceSha?: string
+  },
+  { rolloutStage: run, ...runnerDeps }: RolloutDeps
+): Promise<CmsRolloutResult> => {
+  maskSecrets(secrets)
+  try {
+    return await run(
+      { site, siteDir, stage, dryRun, secrets, sourceSha },
+      {
+        ...runnerDeps,
+        log: line => runnerDeps.log(redactSecrets(line, secrets)),
+      }
+    )
+  } catch (error) {
+    // oxlint-disable-next-line eslint/preserve-caught-error -- a cause can carry the database URL or token
+    throw new Error(
+      redactSecrets(
+        error instanceof Error ? error.message : "CMS rollout failed.",
+        secrets
+      )
+    )
+  }
+}
+
+const rolloutSummary = (
+  { site, stage }: { site: string; stage: "staging" | "production" },
+  { status, applied, adopted, pending }: CmsRolloutResult
+): string[] => {
+  const subject = `CMS rollouts of "${site}" on ${stage}`
+  const headline = {
+    "no-migrations": `${subject}: none defined.`,
+    uninitialized: `${subject}: the CMS is not set up yet, so every rollout stays pending.`,
+    current: `${subject}: all recorded, nothing to apply.`,
+    pending: `${subject}: dry run, nothing written.`,
+    applied: `${subject}: ${applied.length} applied, ${adopted.length} adopted.`,
+  }[status]
+
+  return [
+    headline,
+    ...(applied.length > 0 ? [`Applied: ${applied.join(", ")}`] : []),
+    ...(adopted.length > 0
+      ? [`Adopted (already in place): ${adopted.join(", ")}`]
+      : []),
+    ...(pending.length > 0 ? [`Pending: ${pending.join(", ")}`] : []),
+  ]
 }
 
 // Content digest of a build output: every file (hidden ones included), by
@@ -886,6 +989,28 @@ if (import.meta.main) {
             })
       )
       .command(
+        "rollout",
+        "Apply a CMS site's pending versioned rollouts to a stage's database (secrets from the environment)",
+        builder =>
+          builder
+            .option("site", {
+              type: "string",
+              choices: Object.keys(CI_MIGRATED_SITES),
+              describe: "CMS website key",
+              demandOption: true,
+            })
+            .option("stage", {
+              choices: ["staging", "production"] as const,
+              demandOption: true,
+            })
+            .option("dry-run", {
+              type: "boolean",
+              default: false,
+              describe:
+                "Report what is pending without a backup or any database write",
+            })
+      )
+      .command(
         "digest <dir>",
         "Print the content digest of a build output directory",
         builder =>
@@ -901,6 +1026,10 @@ if (import.meta.main) {
         "$0 version-deploy vandallabs --stage production --version-id <uuid>",
         "Promote a production-configured Version"
       )
+      .example(
+        "$0 rollout --site brunabraz --stage staging --dry-run",
+        "Report brunabraz's pending staging CMS rollouts without writing"
+      )
       .demandCommand(1)
       .strict()
       .help()
@@ -914,7 +1043,10 @@ if (import.meta.main) {
       process.exit(0)
     }
 
-    const project = availableTargets[`${args["target"]}`]
+    const project =
+      availableTargets[
+        `${command === "rollout" ? args["site"] : args["target"]}`
+      ]
 
     if (!project) throw new Error(`Target not found.`)
 
@@ -1004,12 +1136,7 @@ if (import.meta.main) {
     if (command === "check-secrets") {
       const stage = args["stage"] as "staging" | "production"
       const secrets = await readStageSecrets(worker, stage)
-      // Keeps secret values out of every later log line of the job, e.g. the
-      // Turso URL `emdash migrate` prints as its target label.
-      if (process.env["GITHUB_ACTIONS"] === "true") {
-        for (const value of Object.values(secrets))
-          console.log(`::add-mask::${value}`)
-      }
+      maskSecrets(secrets)
       consola.success(`${stage} secrets for "${worker}" are valid.`)
     }
 
@@ -1035,12 +1162,49 @@ if (import.meta.main) {
             : `Registered: ${result.registered}; already registered: ${result.alreadyRegistered}; media reused/skipped: ${result.media.skipped}; uploaded: ${result.media.created}; content created: ${result.content.created}; skipped: ${result.content.skipped}.`
         )
       } catch (error) {
-        let message =
-          error instanceof Error ? error.message : "seed-content failed"
-        for (const value of Object.values(secrets))
-          message = message.replaceAll(value, "[redacted]")
-        throw new Error(message, { cause: error })
+        throw new Error(
+          redactSecrets(
+            error instanceof Error ? error.message : "seed-content failed",
+            secrets
+          ),
+          { cause: error }
+        )
       }
+    }
+
+    if (command === "rollout") {
+      const site = `${args["site"]}`,
+        stage = args["stage"] as "staging" | "production",
+        dryRun = args["dryRun"] as boolean,
+        result = await runRollout(
+          {
+            site,
+            siteDir,
+            stage,
+            dryRun,
+            secrets: parseRolloutSecrets(
+              await readFile(SITE_SECRETS_FILE, "utf-8").catch(() => "")
+            ),
+            sourceSha: (
+              await execa("git", ["rev-parse", "HEAD"], { cwd: repoRoot })
+            ).stdout,
+          },
+          {
+            rolloutStage,
+            loadMigrations: loadCmsRollouts,
+            openDatabase: createSeedDatabase,
+            backup: createRolloutBackup(),
+            log: line => consola.info(line),
+          }
+        ),
+        [headline, ...details] = rolloutSummary({ site, stage }, result)
+
+      consola.success(headline)
+      for (const line of details) consola.info(line)
+      await appendGitHubFile(
+        "GITHUB_STEP_SUMMARY",
+        `### ${stage} CMS rollouts: \`${site}\`\n${[headline, ...details].map(line => `- ${line}`).join("\n")}\n\n`
+      )
     }
 
     if (command === "migrate") {
@@ -1128,11 +1292,14 @@ export {
   digestDirectory,
   migrateStage,
   nodeFiles,
+  parseRolloutSecrets,
   parseStageSecrets,
   resolvePreviewUrl,
+  rolloutSummary,
+  runRollout,
   setupPreview,
   stageWorkerName,
   versionDeploy,
   versionUpload,
 }
-export type { DeployDeps, SetupDeps }
+export type { DeployDeps, RolloutDeps, SetupDeps }

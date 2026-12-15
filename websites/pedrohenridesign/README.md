@@ -126,7 +126,12 @@ oldest first in the seed; keep that order when editing it.
 Never rerun `seed-content` on staging or production once the site is live. It
 deletes and re-inserts the items of every seeded menu (editor changes to
 `primary` and `social` are lost) and recreates seeded entries that were deleted.
-Roll out model changes through the admin or the EmDash REST API instead.
+Ship model and content changes as a versioned rollout in `seed/migrations`
+instead: it adds what is missing and keeps what editors changed (see the
+[rollout guide](../../docs/guides/provision-new-site-and-rotate-secrets.md#versioned-cms-rollouts)).
+`0001-v2-expand` adds the V2 model: the `process_stage` block, `tagline` and
+`process` on categories, the home copy fields on pages, and the `primary` and
+`social` menus when they do not exist.
 
 Changing `seed/seed.json` does not touch an existing database. Make model
 and content changes in the admin; to inspect what the admin changed against the
@@ -291,7 +296,9 @@ of the stage's Infisical secrets) before the Version is uploaded, on `main`
 pushes (staging) and releases (production). A job cancelled mid-migration leaves
 a lock; release it by hand with `bunx emdash migrate --status`, then
 `--release-lock <id> --expected-target-fingerprint <fp>`, from
-`websites/pedrohenridesign`. The seed schema is applied by the setup wizard, which
+`websites/pedrohenridesign`. CI then applies the site's versioned CMS rollouts
+(`bun scripts/deploy.ts rollout --site pedrohenridesign --stage <stage>`),
+still before the Version is uploaded. The seed schema is applied by the setup wizard, which
 also creates the first admin and, with **include sample content** checked,
 loads the content and downloads the images.
 

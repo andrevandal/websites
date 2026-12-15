@@ -73,6 +73,83 @@ The write run registers ready media rows on those existing keys, preserving file
 
 This deliberately uses media-library rows, not external media or `--skip-media`. The accepted trade-off is that deleting one of these items from the EmDash media library can delete the canonical bucket object that other pages or code use. Do not delete canonical library items casually. Unlike the local `seed` task, `seed-content` does not apply the repository's SEO or byline extensions (including avatars and custom fields); their metadata is still scanned for media registration. Configure those values in the stage's admin. Core seeding can replace menu items on rerun; preserve editorial menu changes before applying it again.
 
+## Versioned CMS rollouts
+
+After a stage's first seed, schema and content changes reach its database as numbered rollouts under `websites/<site>/seed/migrations`, for `brunabraz` and `pedrohenridesign` only. CI applies them after the core EmDash migrations and before the new Version is uploaded: to staging from main, to production from the promoted commit's files. Staging history is immutable, so the manual deploy workflow accepts these two sites from main only. `seed-content` is only the first-time baseline; never rerun it for a change.
+
+### Run one by hand
+
+Run a rollout by hand from a clean checkout of the commit deployed to that stage. Each attempt records the checkout's commit, and a branch or a dirty tree can record a rollout that later deploys from main refuse. A run that writes also needs the storage client built once, with `moon run sun-ui-emdash:build`; without it the backup step fails and nothing is written. A dry run and a run with nothing pending do not need it.
+
+```sh
+SITE_SECRETS_FILE=/private/staging.env bun scripts/deploy.ts rollout --site brunabraz --stage staging --dry-run
+SITE_SECRETS_FILE=/private/staging.env bun scripts/deploy.ts rollout --site brunabraz --stage staging
+```
+
+`--stage` is `staging` or `production`; previews are never rolled out. The command reads the same stage secrets file as the others (no API token or admin session) and asks for each key only when a step needs it: the database keys (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`) once the site has rollouts, the backup keys (the `S3_*` credentials and `EMDASH_ENCRYPTION_KEY`) once an initialized stage has pending work, a dry run included. A site with nothing pending needs no backup key. `--dry-run` reads the setup marker, the history and the lock, checks the history for edited, unknown or misplaced rollouts and lists what is pending, writing no backup, lock, table or content. It does not run a rollout, so it cannot tell whether a pending rollout's prerequisites (for example a byline or media row it fills) exist: a clean dry run does not predict success. The log lists rollout ids, never secret values or the backup object.
+
+### Write a rollout
+
+Add a numbered pair under the site's `seed/migrations`: `NNNN-name.ts` exporting `up(db)`, and `NNNN-name.json`, its frozen payload. The prefix is fixed-width and unique. A recorded rollout is immutable: the history stores a checksum of both files, and a run stops before any write if a pair was edited, is missing, is unknown to the code or was inserted before an applied one. Change behavior with a new pair, and never read the live `seed.json` from a rollout: later seed edits must not change what was applied.
+
+`up` returns how many changes it made. It must be safe to repeat and add only what is missing: fill absent values, keep editor-owned ones, and report 0 when everything is already in place (the rollout is then recorded as adopted). Rollouts stay compatible with the Worker still serving. Removing legacy fields is a later, separately reviewed rollout.
+
+### Pending, adopted and failed
+
+- A stage whose CMS setup is not finished is `uninitialized`: every rollout stays pending, nothing is written and the deploy goes on. Finish setup and `seed-content`; the next deploy of that stage applies them.
+- On an initialized stage a missing required entry or media row fails the run rather than being skipped. A stage that already holds a rollout's result adopts it without content writes or new revisions; the run still takes a backup and records the rollout as adopted.
+- A failed run keeps what it completed, records the failure and stops later rollouts. A retry takes a fresh backup and checks the real data again. Nothing is rolled back automatically.
+
+### Older commits and rollback
+
+Once a stage has recorded a rollout, the pipeline refuses to deploy or promote a commit that lacks it, such as an earlier commit of that site. The run stops at the rollout step, before the upload and without writing, because the history names a rollout that commit does not have, so promoting an older commit is not a general rollback. To roll the running code back, an owner reactivates a previous Worker Version in Cloudflare, outside the pipeline. Rollouts only add what an older Version can ignore, but that says nothing about EmDash's core migrations, which may have changed the core schema since: confirm that the older Version works with the current core schema first. The database is never rolled back automatically.
+
+### Backups
+
+Before its first write, control tables included, a run dumps the stage database in memory, encrypts it (AES-256-GCM, key derived from the stage's `EMDASH_ENCRYPTION_KEY`, bound to the site and stage), stores it in the stage bucket under `_cms-rollout-backups/<site>/<stage>/` and reads it back. If any step fails, nothing is written. The bucket can be public, so only ciphertext is stored; it is never registered as media and its object key stays out of logs, but the history table `_website_rollouts` records it.
+
+Keep every `EMDASH_ENCRYPTION_KEY` that encrypted a backup: without that key the backup cannot be recovered. A backup covers the stage database, not bucket media, and is taken after the core migrations, so it does not protect those.
+
+### Restore
+
+There is no automatic restore. To inspect or recover a backup:
+
+1. Stop deploys and editor writes.
+2. Download the object named in `_website_rollouts.backup_key` with the stage's S3 credentials, and obtain the retained `EMDASH_ENCRYPTION_KEY` that encrypted it.
+3. Decrypt it into a private SQL file: set `umask 077` first and delete the plaintext after inspection. The call refuses a backup of another site, stage or database, and any key that does not match.
+
+   ```ts
+   import { decryptRolloutBackup } from "./scripts/cms-rollout-backup"
+
+   const envelope = new Uint8Array(await Bun.file("backup.enc").arrayBuffer())
+   const dump = decryptRolloutBackup(
+     envelope,
+     Bun.env.EMDASH_ENCRYPTION_KEY ?? "",
+     {
+       site: "brunabraz",
+       stage: "staging",
+       databaseUrl: Bun.env.TURSO_DATABASE_URL ?? "",
+     }
+   )
+   await Bun.write("backup.sql", dump)
+   ```
+
+4. Import that file into a new, empty database file with the `sqlite3` command-line shell: `sqlite3 restored.db < backup.sql`, then `sqlite3 restored.db "PRAGMA integrity_check;"`. Do not use Bun's SQLite binding: once a collection has search enabled, the dump defines its virtual table by editing the schema table directly, which Bun rejects. Check the schema and content of the result as well.
+
+The file is a full snapshot, not SQL to append to the live database, and restoring discards later edits. Never import it into the live database: replacing a live database is an owner-authorized cutover that this guide does not cover.
+
+### Stuck lock
+
+A run holds one owner row in `_website_rollout_lock`. A killed job leaves it behind. It is never expired or taken over automatically, because a paused process must not resume beside its successor. Recover only after confirming that the job or process is stopped, with these statements against the stage database (for example in `turso db shell`). The database belongs to one site, and only the lock holder writes `running` attempts, so all of them are the dead run's:
+
+```sql
+SELECT owner, started_at FROM _website_rollout_lock;
+UPDATE _website_rollouts SET status = 'abandoned', finished_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE status = 'running' AND EXISTS (SELECT 1 FROM _website_rollout_lock WHERE id = 1 AND owner = '<owner read above>');
+DELETE FROM _website_rollout_lock WHERE id = 1 AND owner = '<owner read above>';
+```
+
+Each statement names the exact owner, so none touches a successor's lock or attempts. Run them one at a time, in this order, then rerun the rollout. A run that finds its own lock row removed or replaced stops before its next rollout with a `lock` error and never takes the lock back, but the rollout in progress still completes, so confirm the old job is stopped first.
+
 ## Rotate without competing sources
 
 Change CMS runtime values in the owning Infisical environment, not by hand-editing standard Worker secrets: the next version upload supplies that environment's file. A staging upload follows the eligible main push; production promotion uses the `production` environment and the saved staging artifact. Keep old credentials valid until every affected stage has received the replacement.

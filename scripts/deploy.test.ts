@@ -2,22 +2,26 @@ import { Database } from "bun:sqlite"
 import type { SQLQueryBindings } from "bun:sqlite"
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { dirname, join } from "node:path"
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import {
   cleanupPreview,
   deployPreview,
   digestDirectory,
   migrateStage,
   nodeFiles,
+  parseRolloutSecrets,
   parseStageSecrets,
   resolvePreviewUrl,
+  rolloutSummary,
+  runRollout,
   setupPreview,
   stageWorkerName,
   versionDeploy,
   versionUpload,
 } from "./deploy"
-import type { DeployDeps, SetupDeps } from "./deploy"
+import type { DeployDeps, RolloutDeps, SetupDeps } from "./deploy"
+import type { CmsRolloutResult } from "./cms-rollout"
 import type { SeedDb } from "./seed-extensions"
 import { createEmDashTestDb, seedEmDashDb } from "./utils/emdash-test-db"
 
@@ -1472,6 +1476,182 @@ describe("versionUpload secrets", () => {
   })
 })
 
+describe("parseRolloutSecrets", () => {
+  const databaseOnly = {
+    TURSO_DATABASE_URL: "libsql://db.example.com",
+    TURSO_AUTH_TOKEN: "token-1",
+  }
+
+  test("accepts the database credentials alone, where the stage upload still demands the rest", () => {
+    expect(parseRolloutSecrets(dotenv(databaseOnly))).toEqual(databaseOnly)
+    expect(() =>
+      parseStageSecrets("brunabraz", "staging", dotenv(databaseOnly))
+    ).toThrow("missing or empty: S3_ENDPOINT")
+  })
+
+  test("treats an empty value as unset and drops the preview-only audience", () => {
+    expect(
+      parseRolloutSecrets(
+        dotenv({ ...databaseOnly, S3_BUCKET: "", CF_ACCESS_AUDIENCE: "aud" })
+      )
+    ).toEqual(databaseOnly)
+  })
+})
+
+describe("runRollout", () => {
+  const secrets = {
+    TURSO_DATABASE_URL: "libsql://acme-db.turso.io",
+    TURSO_AUTH_TOKEN: "tok-secret-123",
+    S3_SECRET_ACCESS_KEY: "s3-secret-456",
+  }
+  const options = {
+    site: "brunabraz",
+    siteDir: "/repo/websites/brunabraz",
+    stage: "staging" as const,
+    secrets,
+  }
+  const current: CmsRolloutResult = {
+    status: "current",
+    applied: [],
+    adopted: [],
+    pending: [],
+  }
+  // The runner is replaced, so the dependencies it would use are never called.
+  const withRunner = (
+    run: RolloutDeps["rolloutStage"],
+    log: (line: string) => void = () => undefined
+  ): RolloutDeps => ({
+    rolloutStage: run,
+    loadMigrations: async () => [],
+    openDatabase: async () => {
+      throw new Error("the fake runner opens no database")
+    },
+    backup: async () => {
+      throw new Error("the fake runner takes no backup")
+    },
+    log,
+  })
+
+  test("scrubs secret values from the runner's error and log lines and drops its cause", async () => {
+    const lines: string[] = []
+    const deps = withRunner(
+      async (_options, runnerDeps) => {
+        runnerDeps.log(`opened ${secrets.TURSO_DATABASE_URL}`)
+        throw new Error(
+          `dump of ${secrets.TURSO_DATABASE_URL} refused ${secrets.TURSO_AUTH_TOKEN}`,
+          { cause: new Error(secrets.S3_SECRET_ACCESS_KEY) }
+        )
+      },
+      line => lines.push(line)
+    )
+
+    const error = await runRollout(options, deps).catch(
+      (thrown: unknown) => thrown
+    )
+
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toBe(
+      "dump of [redacted] refused [redacted]"
+    )
+    expect((error as Error).cause).toBeUndefined()
+    expect(lines).toEqual(["opened [redacted]"])
+  })
+
+  test("redacts a secret that contains another in full", async () => {
+    const deps = withRunner(async () => {
+      throw new Error("rejected tok-with-suffix")
+    })
+
+    await expect(
+      runRollout(
+        { ...options, secrets: { SHORT: "tok", LONG: "tok-with-suffix" } },
+        deps
+      )
+    ).rejects.toThrow(/^rejected \[redacted\]$/)
+  })
+
+  test("under GitHub Actions masks every non-empty secret before the runner starts", async () => {
+    const events: string[] = []
+    const logged = spyOn(console, "log").mockImplementation((line: unknown) => {
+      events.push(`log ${line}`)
+    })
+    const previous = process.env["GITHUB_ACTIONS"]
+    const deps = withRunner(async () => {
+      events.push("run")
+      return current
+    })
+
+    try {
+      process.env["GITHUB_ACTIONS"] = "true"
+      await runRollout(
+        { ...options, secrets: { A: "value-a", EMPTY: "", B: "value-b" } },
+        deps
+      )
+      delete process.env["GITHUB_ACTIONS"]
+      await runRollout(options, deps)
+    } finally {
+      logged.mockRestore()
+      if (previous === undefined) delete process.env["GITHUB_ACTIONS"]
+      else process.env["GITHUB_ACTIONS"] = previous
+    }
+
+    expect(events).toEqual([
+      "log ::add-mask::value-a",
+      "log ::add-mask::value-b",
+      "run",
+      "run",
+    ])
+  })
+})
+
+describe("rolloutSummary", () => {
+  const subject = { site: "brunabraz", stage: "staging" as const }
+  const lines = (result: Partial<CmsRolloutResult>) =>
+    rolloutSummary(subject, {
+      status: "current",
+      applied: [],
+      adopted: [],
+      pending: [],
+      ...result,
+    }).join("\n")
+
+  test("names what was applied and adopted but never the backup object", () => {
+    const text = lines({
+      status: "applied",
+      applied: ["0001-first"],
+      adopted: ["0002-second"],
+      backupKey: "_cms-rollout-backups/brunabraz/staging/key.enc",
+    })
+
+    expect(text).toContain("1 applied, 1 adopted")
+    expect(text).toContain("0001-first")
+    expect(text).toContain("0002-second")
+    expect(text).not.toContain("_cms-rollout-backups")
+  })
+
+  test("tells an uninitialized stage that every rollout waits for setup", () => {
+    const text = lines({
+      status: "uninitialized",
+      pending: ["0001-first", "0002-second"],
+    })
+
+    expect(text).toContain("not set up")
+    expect(text).toContain("Pending: 0001-first, 0002-second")
+  })
+
+  test("reports a dry run as pending without claiming any was applied", () => {
+    const text = lines({ status: "pending", pending: ["0001-first"] })
+
+    expect(text).toContain("dry run")
+    expect(text).toContain("Pending: 0001-first")
+    expect(text).not.toContain("Applied")
+  })
+
+  test.each(["current", "no-migrations"] as const)("%s is one line", status => {
+    expect(lines({ status }).split("\n")).toHaveLength(1)
+  })
+})
+
 describe("seed-content CLI", () => {
   test.each(["brunabraz", "pedrohenridesign"])(
     "%s requires the selected stage's Infisical secrets before reading objects",
@@ -1513,4 +1693,200 @@ describe("seed-content CLI", () => {
     },
     30_000
   )
+})
+
+// Runs the real CLI in a child process, like an operator or a workflow step.
+const runDeploy = async (args: string[], env: Record<string, string> = {}) => {
+  const child = Bun.spawn([process.execPath, "scripts/deploy.ts", ...args], {
+    cwd: join(import.meta.dir, ".."),
+    env: { ...process.env, NO_COLOR: "1", ...env },
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ])
+
+  return { code, output: stdout + stderr }
+}
+
+describe("rollout CLI", () => {
+  test.each([
+    {
+      name: "a preview stage",
+      args: ["--site", "brunabraz", "--stage", "preview"],
+      message: "Invalid values",
+    },
+    {
+      name: "a site without CMS rollouts",
+      args: ["--site", "bellypao", "--stage", "staging"],
+      message: "Invalid values",
+    },
+    {
+      name: "a path as the site",
+      args: ["--site", "../brunabraz", "--stage", "staging"],
+      message: "Invalid values",
+    },
+    {
+      name: "a missing stage",
+      args: ["--site", "brunabraz"],
+      message: "Missing required argument: stage",
+    },
+    {
+      name: "a missing site",
+      args: ["--stage", "staging"],
+      message: "Missing required argument: site",
+    },
+  ])(
+    "rejects $name",
+    async ({ args, message }) => {
+      const { code, output } = await runDeploy(["rollout", ...args])
+
+      expect(code).toBe(1)
+      expect(output).toContain(message)
+    },
+    30_000
+  )
+
+  describe("against a local EmDash database", () => {
+    const TOKEN = "turso-token-value-1"
+    const BACKUP_SECRETS = {
+      S3_ENDPOINT: "https://s3.example.test",
+      S3_BUCKET: "bucket-value-1",
+      S3_ACCESS_KEY_ID: "access-key-value-1",
+      S3_SECRET_ACCESS_KEY: "s3-secret-value-1",
+      EMDASH_ENCRYPTION_KEY: "encryption-key-value-1",
+    }
+    const dryRun = [
+      "rollout",
+      "--site",
+      "brunabraz",
+      "--stage",
+      "staging",
+      "--dry-run",
+    ]
+    const locals: { cleanup: () => Promise<void> }[] = []
+    afterEach(async () => {
+      for (const local of locals.splice(0)) await local.cleanup()
+    })
+
+    // A real stage: the database file, the secrets file and the step summary
+    // file a workflow step has. NODE_ENV is reset because consola mutes info
+    // lines under test; GITHUB_ACTIONS is cleared so no mask command echoes
+    // the values this test checks for.
+    const openStage = async (
+      secrets: (databaseUrl: string) => Record<string, string>,
+      initialized: boolean
+    ) => {
+      const local = await createEmDashTestDb()
+      locals.push(local)
+      const directory = dirname(local.databasePath)
+      const secretsFile = join(directory, "secrets.env")
+      const summaryFile = join(directory, "summary.md")
+      await writeFile(
+        secretsFile,
+        Object.entries(secrets(`file:${local.databasePath}`))
+          .map(([name, value]) => `${name}=${value}`)
+          .join("\n")
+      )
+      await writeFile(summaryFile, "")
+      if (initialized) {
+        const db = new Database(local.databasePath)
+        db.run(
+          "INSERT INTO options (name, value) VALUES ('emdash:setup_complete', 'true')"
+        )
+        db.close()
+      }
+
+      return {
+        env: {
+          SITE_SECRETS_FILE: secretsFile,
+          GITHUB_STEP_SUMMARY: summaryFile,
+          GITHUB_ACTIONS: "false",
+          NODE_ENV: "production",
+        },
+        summary: () => readFile(summaryFile, "utf-8"),
+        controlTables: () => {
+          const db = new Database(local.databasePath, { readonly: true })
+          try {
+            return db
+              .query(
+                "SELECT name FROM sqlite_master WHERE name LIKE '%website_rollout%'"
+              )
+              .all()
+          } finally {
+            db.close()
+          }
+        },
+      }
+    }
+
+    test("lists a stage that is not set up as pending with only the database keys and writes nothing", async () => {
+      const stage = await openStage(
+        url => ({ TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: TOKEN }),
+        false
+      )
+
+      const { code, output } = await runDeploy(dryRun, stage.env)
+
+      expect(code).toBe(0)
+      expect(await stage.summary()).toContain("Pending: 0001-layout-expand")
+      expect(output).toContain("Pending: 0001-layout-expand")
+      expect(output).not.toContain(TOKEN)
+      expect(stage.controlTables()).toEqual([])
+    }, 30_000)
+
+    test("reports a dry run on a set-up stage as pending work without a backup, lock or table", async () => {
+      const stage = await openStage(
+        url => ({
+          TURSO_DATABASE_URL: url,
+          TURSO_AUTH_TOKEN: TOKEN,
+          ...BACKUP_SECRETS,
+        }),
+        true
+      )
+
+      const { code, output } = await runDeploy(dryRun, stage.env)
+
+      expect(code).toBe(0)
+      expect(await stage.summary()).toContain("Pending: 0001-layout-expand")
+      expect(output).toContain("dry run")
+      for (const value of [TOKEN, ...Object.values(BACKUP_SECRETS)])
+        expect(output).not.toContain(value)
+      expect(stage.controlTables()).toEqual([])
+    }, 30_000)
+
+    test("names the backup keys, never values, when a set-up stage has pending work but none", async () => {
+      const stage = await openStage(
+        url => ({ TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: TOKEN }),
+        true
+      )
+
+      const { code, output } = await runDeploy(dryRun, stage.env)
+
+      expect(code).toBe(1)
+      expect(output).toContain(
+        "Missing stage secrets: S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, EMDASH_ENCRYPTION_KEY"
+      )
+      expect(output).not.toContain(TOKEN)
+      expect(stage.controlTables()).toEqual([])
+    }, 30_000)
+
+    test("names the database keys, never other values, when the secrets file lacks them", async () => {
+      const stage = await openStage(
+        () => ({ UNRELATED_SECRET: "unrelated-value-1" }),
+        false
+      )
+
+      const { code, output } = await runDeploy(dryRun, stage.env)
+
+      expect(code).toBe(1)
+      expect(output).toContain(
+        "Missing stage secrets: TURSO_DATABASE_URL, TURSO_AUTH_TOKEN"
+      )
+      expect(output).not.toContain("unrelated-value-1")
+    }, 30_000)
+  })
 })
