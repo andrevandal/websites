@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono"
-import { getConnInfo } from "hono/bun"
+import { getConnInfo } from "@hono/bun"
 import { ipRestriction } from "hono/ip-restriction"
 import { rateLimiter } from "hono-rate-limiter"
 import { consola } from "consola"

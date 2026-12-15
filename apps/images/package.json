@@ -12,6 +12,7 @@
     "start": "bun dist/index.js"
   },
   "dependencies": {
+    "@hono/bun": "catalog:server",
     "@hono/valibot-validator": "catalog:server",
     "bunqueue": "catalog:server",
     "consola": "catalog:tools",

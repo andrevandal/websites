@@ -52,6 +52,7 @@
       "name": "@vandal-websites/images-app",
       "version": "1.4.0",
       "dependencies": {
+        "@hono/bun": "catalog:server",
         "@hono/valibot-validator": "catalog:server",
         "bunqueue": "catalog:server",
         "consola": "catalog:tools",
@@ -423,6 +424,7 @@
     },
     "server": {
       "@aws-sdk/client-s3": "^3.1190.0",
+      "@hono/bun": "^1.0.2",
       "@hono/valibot-validator": "^0.6.2",
       "@libsql/client": "^0.8.1",
       "bunqueue": "^2.9.32",
@@ -949,6 +951,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@google-automations/git-file-utils": ["@google-automations/git-file-utils@3.2.3", "", { "dependencies": { "@octokit/rest": "^20.1.1", "minimatch": "^11.0.1" } }, "sha512-2pddd+SOQayM5RORvRJUbz2K6S84JaAujej70dZ865fMJgAl82Y/cQ5I9lMX/hDDhYwcb5ONQRkRWLuk3Dl0nw=="],
+
+    "@hono/bun": ["@hono/bun@1.0.2", "", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-wV4w6qoFTao3I9OJlETl3m7mWAcNNjfmuR7COdjVMBx9hxPlkys6nth2tdPealOiIbUOVV3VG+Xi1JZa2KkUlg=="],
 
     "@hono/node-server": ["@hono/node-server@2.1.3", "", { "peerDependencies": { "hono": "^4" } }, "sha512-TA//nWMqPhbfdfneACk6t5a9eqbS9lABEPyKn0/xZTah3H3U2XaVg85rJFl0/Fyit0I552YDHgXGVSf3GwqbUw=="],
 

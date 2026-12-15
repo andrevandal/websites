@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { serveStatic } from "hono/bun"
+import { serveStatic } from "@hono/bun"
 import { consola } from "consola"
 import { config } from "./config/env"
 import { errorHandler, notFoundHandler } from "./handlers/errors"
