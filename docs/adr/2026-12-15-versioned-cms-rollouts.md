@@ -10,7 +10,7 @@ Each CMS site carries numbered, immutable rollouts: a code module plus a frozen 
 
 A small runner records every attempt in the stage database with a checksum of both files, and refuses changed, missing, unknown or out-of-order history before any write. It holds an exclusive owner row that is never stolen automatically. Every rollout is idempotent and expand-only: it fills what is missing, adopts what exists and never overwrites editor-owned values. Removing legacy fields is a later, separately reviewed rollout.
 
-Before the first write of a run, the database is dumped in memory, encrypted with a key derived from the stage's existing encryption key, stored in the stage bucket and read back. If that fails, nothing is written. A stage whose CMS setup is unfinished leaves its rollouts pending and the deploy continues. Staging deploys of one CMS site share a concurrency group.
+Before the first write of a run, the database is dumped in memory as SQL through the libSQL client, encrypted with a key derived from the stage's existing encryption key, stored in the stage bucket and read back. If that fails, nothing is written. A stage whose CMS setup is unfinished leaves its rollouts pending and the deploy continues. Staging deploys of one CMS site share a concurrency group.
 
 ## Alternatives rejected
 

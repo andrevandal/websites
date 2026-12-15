@@ -6,6 +6,7 @@ import {
   randomBytes,
   randomUUID,
 } from "node:crypto"
+import type { Client, Row } from "@libsql/client"
 import type { Storage } from "emdash"
 import { v } from "./utils/schemas"
 
@@ -17,7 +18,10 @@ type RolloutBackupInput = {
 }
 type RolloutBackupResult = { key: string; checksum: string }
 type RolloutBackupDeps = {
-  fetch?: typeof fetch
+  createClient?: (config: {
+    url: string
+    authToken: string
+  }) => Client | Promise<Client>
   createStorage?: (config: Record<string, unknown>) => Promise<Storage>
   now?: () => Date
 }
@@ -38,7 +42,6 @@ type Metadata = {
 }
 
 const DUMP_LIMIT_BYTES = 256 * 1024 * 1024
-const DUMP_TIMEOUT_MS = 120_000
 const KEY_PREFIX = "emdash_enc_v1_"
 const REQUIRED_SECRETS = [
   "TURSO_DATABASE_URL",
@@ -50,13 +53,7 @@ const REQUIRED_SECRETS = [
   "EMDASH_ENCRYPTION_KEY",
 ]
 const DUMP_HEAD = /^\s*PRAGMA foreign_keys=OFF;\r?\nBEGIN TRANSACTION;/
-// sqld escapes newlines inside text values, so `COMMIT;` on a line of its own
-// is the real end of the dump and not the tail of a truncated value.
 const DUMP_TAIL = /\nCOMMIT;\s*$/
-// libsql-server's /dump takes `preserve_row_ids`; the Turso HTTP reference does
-// not list it. Without it rowids are renumbered, which would break a
-// full-text index on restore. A server that rejects it fails the backup closed.
-const DUMP_PATH = "/dump?preserve_row_ids=true"
 
 const sha256Hex = (data: string | Uint8Array) =>
   createHash("sha256").update(data).digest("hex")
@@ -64,7 +61,7 @@ const sha256Hex = (data: string | Uint8Array) =>
 const secretValue = (secrets: Record<string, string>, name: string) =>
   secrets[name]?.trim() ?? ""
 
-// Origin is the only part of the database URL that may reach the dump request.
+// Origin is the only part of the database URL that may reach the client.
 const databaseOrigin = (databaseUrl: string) => {
   let url: URL
   try {
@@ -258,77 +255,140 @@ const decryptRolloutBackup = (
   return new Uint8Array(plaintext)
 }
 
-const readBody = async (body: ReadableStream<Uint8Array> | null) => {
-  if (!body) return Buffer.alloc(0)
-  const reader = body.getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (;;) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- chunks are read serially to bound memory
-    const next = await reader.read().catch(() => {
-      throw new Error("Rollout backup: dump request failed")
-    })
-    if (next.done) return Buffer.concat(chunks, size)
-    size += next.value.byteLength
-    if (size > DUMP_LIMIT_BYTES) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the loop exits right after this cancel
-      await reader.cancel()
-      throw new Error("Rollout backup: dump exceeds 256 MiB")
-    }
-    chunks.push(next.value)
-  }
+const SCHEMA_QUERY = "SELECT type, name, sql FROM sqlite_schema ORDER BY rowid"
+const COLUMNS_QUERY =
+  "SELECT m.name, p.name FROM sqlite_schema m, pragma_table_info(m.name) p WHERE m.type = 'table' ORDER BY m.name, p.cid"
+// FTS5 creates these next to the virtual table; restoring the table recreates them.
+const FTS_SHADOW_SUFFIXES = ["_data", "_idx", "_docsize", "_config", "_content"]
+
+type SchemaRow = { type: string; name: string; sql: string }
+
+const quoteIdent = (name: string) => `"${name.replaceAll('"', '""')}"`
+const quoteLiteral = (text: string) => `'${text.replaceAll("'", "''")}'`
+
+// Only the error code of a failed call is kept: its message may carry the URL.
+const requestFailed = (error: unknown) => {
+  const code = (error as { code?: unknown } | null)?.code
+  return new Error(
+    typeof code === "string" && /^[A-Z0-9_]+$/.test(code)
+      ? `Rollout backup: dump request failed (${code})`
+      : "Rollout backup: dump request failed"
+  )
 }
 
-const requestDump = async (
-  fetchDump: typeof fetch,
-  origin: string,
-  token: string
-) => {
-  let response: Response
-  try {
-    response = await fetchDump(`${origin}${DUMP_PATH}`, {
-      method: "GET",
-      headers: { authorization: `Bearer ${token}` },
-      redirect: "manual",
-      signal: AbortSignal.timeout(DUMP_TIMEOUT_MS),
-    })
-  } catch {
-    throw new Error("Rollout backup: dump request failed")
-  }
-  if (
-    response.type === "opaqueredirect" ||
-    (response.status >= 300 && response.status < 400)
+const asSchemaRows = (rows: Row[]): SchemaRow[] =>
+  rows.flatMap(row =>
+    // Auto-created indexes have no SQL and come back with their table.
+    row[2] === null
+      ? []
+      : [{ type: String(row[0]), name: String(row[1]), sql: String(row[2]) }]
   )
-    throw new Error("Rollout backup: dump request was redirected")
 
-  if (!response.ok) {
-    throw new Error(
-      `Rollout backup: dump request failed with HTTP ${response.status}`
+// One statement per table that yields one INSERT line per row, with SQL's own
+// `quote()` doing the escaping so blobs, reals and newlines survive.
+const insertQuery = (name: string, columns: string[], withRowid: boolean) => {
+  const insert = `INSERT INTO ${quoteIdent(name)}(${[...(withRowid ? ["rowid"] : []), ...columns.map(quoteIdent)].join(",")}) VALUES(`
+  const values = [
+    ...(withRowid ? ["rowid"] : []),
+    ...columns.map(column => `quote(${quoteIdent(column)})`),
+  ].join(" || ',' || ")
+  return `SELECT ${quoteLiteral(insert)} || ${values} || ');' FROM ${quoteIdent(name)}`
+}
+
+// Dumps through the driver because the server's /dump is unavailable on Turso
+// group hosts and writes FTS5 tables that do not restore (libsql issue 2287).
+const dumpDatabase = async (client: Client) => {
+  const io = async <T>(call: Promise<T>) => {
+    try {
+      return await call
+    } catch (failed) {
+      throw requestFailed(failed)
+    }
+  }
+  const schema = asSchemaRows((await io(client.execute(SCHEMA_QUERY))).rows)
+  const columns = new Map<string, string[]>()
+  for (const row of (await io(client.execute(COLUMNS_QUERY))).rows) {
+    const table = String(row[0])
+    columns.set(table, [...(columns.get(table) ?? []), String(row[1])])
+  }
+
+  const fts = new Map<string, "own" | "external">()
+  for (const { type, name, sql } of schema) {
+    if (type !== "table" || !/^\s*CREATE\s+VIRTUAL\s+TABLE/i.test(sql)) continue
+    if (!/\bUSING\s+fts5\b/i.test(sql))
+      throw new Error(`Rollout backup: unsupported virtual table ${name}`)
+    const content =
+      /\bcontent\s*=\s*(?<quote>['"]?)(?<table>\w*)\k<quote>/i.exec(sql)?.groups
+        ?.table
+    if (content === "") {
+      throw new Error(
+        `Rollout backup: contentless FTS5 table ${name} cannot be restored`
+      )
+    }
+    fts.set(name, content ? "external" : "own")
+  }
+  const shadows = new Set(
+    [...fts.keys()].flatMap(name =>
+      FTS_SHADOW_SUFFIXES.map(suffix => name + suffix)
+    )
+  )
+
+  const ddl: string[] = []
+  const later: string[] = []
+  const queries: string[] = []
+  const rebuilds: string[] = []
+  for (const { type, name, sql } of schema) {
+    if (name.startsWith("sqlite_") || shadows.has(name)) continue
+    if (type !== "table") {
+      later.push(`${sql};`)
+      continue
+    }
+    ddl.push(`${sql};`)
+    if (fts.get(name) === "external") {
+      rebuilds.push(
+        `INSERT INTO ${quoteIdent(name)}(${quoteIdent(name)}) VALUES('rebuild');`
+      )
+      continue
+    }
+    const withRowid = !/\bWITHOUT\s+ROWID\b[\s\w,]*$/i.test(sql)
+    queries.push(insertQuery(name, columns.get(name) ?? [], withRowid))
+  }
+  // An AUTOINCREMENT counter can sit above every surviving rowid.
+  if (schema.some(row => row.name === "sqlite_sequence")) {
+    queries.push(
+      "SELECT 'DELETE FROM sqlite_sequence;' UNION ALL SELECT 'INSERT INTO sqlite_sequence(name,seq) VALUES(' || quote(name) || ',' || quote(seq) || ');' FROM sqlite_sequence"
     )
   }
 
-  const dump = await readBody(response.body)
-  // A compressed response declares its encoded length, not the decoded one.
-  const declared = response.headers.get("content-length")
-  if (
-    declared !== null &&
-    !response.headers.get("content-encoding") &&
-    Number(declared) !== dump.byteLength
+  // A read batch is one snapshot; an interactive transaction would time out.
+  const [head, ...results] = await io(
+    client.batch([SCHEMA_QUERY, ...queries], "read")
   )
-    throw new Error("Rollout backup: dump was truncated")
+  if (JSON.stringify(asSchemaRows(head!.rows)) !== JSON.stringify(schema))
+    throw new Error("Rollout backup: the schema changed during the backup")
 
-  if (dump.byteLength === 0) throw new Error("Rollout backup: dump was empty")
-  let text: string
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(dump)
-  } catch {
-    throw new Error("Rollout backup: dump is not valid UTF-8")
-  }
+  const data = results.flatMap(result => result.rows.map(row => String(row[0])))
+  const text = `${[
+    "PRAGMA foreign_keys=OFF;",
+    "BEGIN TRANSACTION;",
+    ...ddl,
+    ...data,
+    ...rebuilds,
+    ...later,
+    "COMMIT;",
+  ].join("\n")}\n`
   if (!DUMP_HEAD.test(text) || !DUMP_TAIL.test(text))
     throw new Error("Rollout backup: dump is incomplete")
-
+  const dump = Buffer.from(text)
+  if (dump.byteLength > DUMP_LIMIT_BYTES)
+    throw new Error("Rollout backup: dump exceeds 256 MiB")
   return dump
 }
+
+const defaultCreateClient = async (config: {
+  url: string
+  authToken: string
+}) => (await import("@libsql/client")).createClient(config)
 
 const defaultCreateStorage = async (config: Record<string, unknown>) => {
   // Only a real backup needs the storage package's dist entrypoint; read-only
@@ -372,7 +432,7 @@ const storeEnvelope = async (
 }
 
 const createRolloutBackup = (deps: RolloutBackupDeps = {}) => {
-  const fetchDump = deps.fetch ?? fetch
+  const createClient = deps.createClient ?? defaultCreateClient
   const now = deps.now ?? (() => new Date())
   const createStorage = deps.createStorage ?? defaultCreateStorage
 
@@ -390,7 +450,23 @@ const createRolloutBackup = (deps: RolloutBackupDeps = {}) => {
     const [activeKey] = parseEncryptionKeys(get("EMDASH_ENCRYPTION_KEY"))
     if (!activeKey) throw invalidKey()
 
-    const dump = await requestDump(fetchDump, origin, get("TURSO_AUTH_TOKEN"))
+    let dump: Buffer
+    try {
+      const client = await createClient({
+        url: origin,
+        authToken: get("TURSO_AUTH_TOKEN"),
+      })
+      try {
+        dump = await dumpDatabase(client)
+      } finally {
+        client.close()
+      }
+    } catch (error) {
+      throw error instanceof Error &&
+        error.message.startsWith("Rollout backup: ")
+        ? error
+        : requestFailed(error)
+    }
     const createdAt = now().toISOString()
     const envelope = seal(
       dump,

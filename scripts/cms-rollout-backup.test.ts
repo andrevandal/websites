@@ -1,6 +1,11 @@
 import { describe, expect, test, afterEach, spyOn } from "bun:test"
 import { Database } from "bun:sqlite"
 import { createHash, randomBytes } from "node:crypto"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { createClient } from "@libsql/client"
+import type { Client } from "@libsql/client"
 import type { Storage } from "emdash"
 import { createStorage as createS3Storage } from "../packages/sun-ui-emdash/src/storage/s3-fetch"
 import { createRolloutBackup, decryptRolloutBackup } from "./cms-rollout-backup"
@@ -26,9 +31,16 @@ type Fake = {
   downloads: string[]
   objects: Map<string, Uint8Array>
 }
+type ClientHooks = {
+  setup?: string[]
+  createFails?: Error
+  executeFails?: Error
+  batchFails?: Error
+  beforeBatch?: (db: Client) => Promise<unknown>
+}
 type RunOptions = {
   fake?: Fake
-  respond?: () => Response
+  client?: ClientHooks
   createStorage?: (config: Record<string, unknown>) => Promise<Storage>
 }
 type Envelope = Record<
@@ -39,8 +51,12 @@ type Envelope = Record<
 const DATABASE_URL = "libsql://site-org.turso.io"
 const TOKEN = "TOKEN-VALUE-123"
 const FIXED_NOW = new Date("2026-12-15T10:20:30.456Z")
+const USERS = [
+  "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)",
+  "INSERT INTO users VALUES(1,'SENSITIVE-EMAIL@example.test')",
+]
 const DUMP =
-  "PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\nCREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO users VALUES(1,'SENSITIVE-EMAIL@example.test');\nCOMMIT;\n"
+  'PRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\nCREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT);\nINSERT INTO "users"(rowid,"id","email") VALUES(1,1,\'SENSITIVE-EMAIL@example.test\');\nCOMMIT;\n'
 const KEY_PATTERN =
   /^_cms-rollout-backups\/site\/staging\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[0-9a-f-]{36}\.enc$/
 const identity: RolloutBackupIdentity = {
@@ -49,9 +65,13 @@ const identity: RolloutBackupIdentity = {
   databaseUrl: DATABASE_URL,
 }
 const spies: { mockRestore: () => void }[] = []
+const clients: Client[] = []
+const dirs: string[] = []
 
 afterEach(() => {
   for (const spy of spies.splice(0)) spy.mockRestore()
+  for (const client of clients.splice(0)) client.close()
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true })
 })
 
 const encoder = new TextEncoder()
@@ -119,13 +139,46 @@ const fakeStorage = (faults: Faults = {}): Fake => {
   }
 }
 
-const fetchStub = (respond: () => Response) => {
-  const calls: { url: string; init: RequestInit }[] = []
-  const fetch = async (url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), init: init ?? {} })
-    return respond()
+// A real local libsql database: the dump's SQL is run by the real engine.
+const openDb = async (setup: string[]) => {
+  const dir = mkdtempSync(join(tmpdir(), "rollout-backup-"))
+  dirs.push(dir)
+  const path = join(dir, "source.db")
+  const db = createClient({ url: `file:${path}` })
+  clients.push(db)
+  await db.batch(setup, "write")
+  return { db, path }
+}
+
+// The backup only sees what the Turso driver would give it, plus a record of
+// how it used the client.
+const fakeClient = (hooks: ClientHooks = {}) => {
+  const state = {
+    config: undefined as { url: string; authToken: string } | undefined,
+    modes: [] as unknown[],
+    closed: 0,
   }
-  return { fetch: fetch as typeof globalThis.fetch, calls }
+  const create = async (config: { url: string; authToken: string }) => {
+    state.config = config
+    if (hooks.createFails) throw hooks.createFails
+    const { db } = await openDb(hooks.setup ?? USERS)
+    return {
+      execute: async (statement: string) => {
+        if (hooks.executeFails) throw hooks.executeFails
+        return db.execute(statement)
+      },
+      batch: async (statements: string[], mode: "read") => {
+        state.modes.push(mode)
+        if (hooks.batchFails) throw hooks.batchFails
+        await hooks.beforeBatch?.(db)
+        return db.batch(statements, mode)
+      },
+      close: () => {
+        state.closed += 1
+      },
+    } as unknown as Client
+  }
+  return { state, create }
 }
 
 const runBackup = (
@@ -133,14 +186,14 @@ const runBackup = (
   options: RunOptions = {}
 ) => {
   const fake = options.fake ?? fakeStorage()
-  const network = fetchStub(options.respond ?? (() => new Response(DUMP)))
+  const database = fakeClient(options.client)
   const backup = createRolloutBackup({
-    fetch: network.fetch,
+    createClient: database.create,
     createStorage: options.createStorage ?? (async () => fake.storage),
     now: () => FIXED_NOW,
   })
   const input: RolloutBackupInput = { site: "site", stage: "staging", secrets }
-  return { fake, network, result: backup(input) }
+  return { fake, database: database.state, result: backup(input) }
 }
 
 const backupOf = async (key: string) => {
@@ -152,7 +205,7 @@ const backupOf = async (key: string) => {
 describe("createRolloutBackup", () => {
   test("round trip stores an encrypted envelope that decrypts to the exact dump", async () => {
     const key = newKey()
-    const { fake, network, result } = runBackup(secretsFor(key))
+    const { fake, database, result } = runBackup(secretsFor(key))
     const backup = await result
     const upload = fake.uploads[0]!
 
@@ -163,17 +216,14 @@ describe("createRolloutBackup", () => {
     expect(fake.downloads).toEqual([upload.key])
     expect(backup).toEqual({ key: upload.key, checksum: sha256(upload.body) })
 
-    expect(network.calls).toHaveLength(1)
-
-    const call = network.calls[0]!
-
-    // Row ids are kept so a full-text index restores against the same rows.
-    expect(call.url).toBe(
-      "https://site-org.turso.io/dump?preserve_row_ids=true"
-    )
-    expect(call.init.redirect).toBe("manual")
-    expect(call.init.signal).toBeInstanceOf(AbortSignal)
-    expect(call.init.headers).toEqual({ authorization: `Bearer ${TOKEN}` })
+    // Only the origin and the token reach the driver, and the data comes from
+    // one read batch so it is a single snapshot.
+    expect(database.config).toEqual({
+      url: "https://site-org.turso.io",
+      authToken: TOKEN,
+    })
+    expect(database.modes).toEqual(["read"])
+    expect(database.closed).toBe(1)
 
     const text = new TextDecoder().decode(upload.body)
     for (const secret of ["SENSITIVE-EMAIL", TOKEN, key])
@@ -191,94 +241,59 @@ describe("createRolloutBackup", () => {
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
   })
 
-  test("backup output is restorable SQL in an isolated SQLite database", async () => {
-    const key = newKey()
-    const sql = new TextDecoder().decode(
-      decryptRolloutBackup(await backupOf(key), key, identity)
-    )
-    const db = new Database(":memory:")
-    try {
-      db.exec(sql)
-
-      expect(db.query("PRAGMA integrity_check").get()).toEqual({
-        integrity_check: "ok",
-      })
-      expect(db.query("SELECT email FROM users").all()).toEqual([
-        { email: "SENSITIVE-EMAIL@example.test" },
-      ])
-    } finally {
-      db.close()
-    }
-  })
-
-  const dumpFailures: [string, () => Response, string][] = [
+  const dumpFailures: [string, ClientHooks, string][] = [
     [
-      "fetch rejects",
-      () => {
-        throw new Error(`boom ${TOKEN}`)
-      },
+      "the client cannot be created",
+      { createFails: new Error(`boom ${TOKEN}`) },
       "Rollout backup: dump request failed",
     ],
     [
-      "redirect",
-      () =>
-        new Response(null, {
-          status: 302,
-          headers: { location: "https://elsewhere.test/dump" },
+      "reading the schema fails",
+      { executeFails: new Error(`boom ${TOKEN}`) },
+      "Rollout backup: dump request failed",
+    ],
+    [
+      "the snapshot batch fails with a driver code",
+      {
+        batchFails: Object.assign(new Error(`HTTP 404 ${TOKEN}`), {
+          code: "SERVER_ERROR",
         }),
-      "Rollout backup: dump request was redirected",
+      },
+      "Rollout backup: dump request failed (SERVER_ERROR)",
     ],
     [
-      "HTTP 500 with token in body",
-      () => new Response(`bad ${TOKEN}`, { status: 500 }),
-      "Rollout backup: dump request failed with HTTP 500",
+      "the schema changes between the reads",
+      {
+        beforeBatch: db => db.execute("CREATE TABLE added_later (id)"),
+      },
+      "Rollout backup: the schema changed during the backup",
     ],
     [
-      "empty body",
-      () => new Response(new Uint8Array()),
-      "Rollout backup: dump was empty",
+      "a virtual table is not FTS5",
+      { setup: ["CREATE VIRTUAL TABLE v USING fts4(a)"] },
+      "Rollout backup: unsupported virtual table v",
     ],
     [
-      "missing COMMIT",
-      () => new Response(DUMP.replace("COMMIT;\n", "")),
-      "Rollout backup: dump is incomplete",
-    ],
-    [
-      "COMMIT; ending a truncated value",
-      () =>
-        new Response(
-          DUMP.replace(
-            "\nCOMMIT;\n",
-            "\nINSERT INTO users VALUES(2,'cut COMMIT;"
-          )
-        ),
-      "Rollout backup: dump is incomplete",
-    ],
-    [
-      "missing PRAGMA header",
-      () => new Response(DUMP.replace(/^PRAGMA.*\n/, "")),
-      "Rollout backup: dump is incomplete",
-    ],
-    [
-      "content-length larger than body",
-      () =>
-        new Response(DUMP, {
-          headers: { "content-length": String(DUMP.length + 10) },
-        }),
-      "Rollout backup: dump was truncated",
+      "an FTS5 table is contentless",
+      { setup: ["CREATE VIRTUAL TABLE v USING fts5(a, content='')"] },
+      "Rollout backup: contentless FTS5 table v cannot be restored",
     ],
   ]
 
   test.each(dumpFailures)(
     "dump failure (%s) stops before storage and leaks no token",
-    async (_name, respond, message) => {
-      const { fake, result } = runBackup(secretsFor(newKey()), { respond })
+    async (_name, client, message) => {
+      const { fake, database, result } = runBackup(secretsFor(newKey()), {
+        client,
+      })
       const error = await captureError(result)
 
       expect(error.message).toBe(message)
       expect(error.cause).toBeUndefined()
       expect(error.message).not.toContain(TOKEN)
       expect(fake.uploads).toHaveLength(0)
+      // A client that was created is always closed.
+      expect(database.closed).toBe(client.createFails ? 0 : 1)
     }
   )
 
@@ -298,15 +313,15 @@ describe("createRolloutBackup", () => {
   ]
 
   test.each(invalidSettings)(
-    "invalid settings (%s) fail before any network call",
+    "invalid settings (%s) fail before any database call",
     async (_name, override) => {
-      const { fake, network, result } = runBackup({
+      const { fake, database, result } = runBackup({
         ...secretsFor(newKey()),
         ...override,
       })
 
       await expect(result).rejects.toThrow(/^Rollout backup: /)
-      expect(network.calls).toHaveLength(0)
+      expect(database.config).toBeUndefined()
       expect(fake.uploads).toHaveLength(0)
     }
   )
@@ -359,6 +374,90 @@ describe("createRolloutBackup", () => {
       expect(error.cause).toBeUndefined()
     }
   )
+})
+
+describe("the dump of a real database", () => {
+  const SETUP = [
+    `CREATE TABLE posts (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, body TEXT, score REAL, cover BLOB, deleted_at TEXT)`,
+    `CREATE TABLE "odd ""name" (k TEXT PRIMARY KEY, v) WITHOUT ROWID`,
+    `CREATE TABLE notes (title TEXT, text TEXT)`,
+    `CREATE VIRTUAL TABLE posts_fts USING fts5(slug, body, content='posts', content_rowid='id', tokenize='porter unicode61')`,
+    `CREATE VIRTUAL TABLE notes_fts USING fts5(title, text)`,
+    `CREATE INDEX posts_slug ON posts(slug)`,
+    `CREATE TRIGGER posts_ai AFTER INSERT ON posts BEGIN INSERT INTO posts_fts(rowid, slug, body) VALUES (new.id, new.slug, new.body); END`,
+    `CREATE VIEW live_posts AS SELECT id, slug FROM posts WHERE deleted_at IS NULL`,
+    // Row 2 is deleted so the AUTOINCREMENT counter (3) is above the surviving ids.
+    `INSERT INTO posts(slug, body, score, cover) VALUES ('hello', 'Running quickly', 0.1 + 0.2, x'00ff10')`,
+    `INSERT INTO posts(slug, body, score) VALUES ('gone', 'removed', NULL)`,
+    `INSERT INTO posts(slug, body, score) VALUES ('multi', 'line one
+line two ''quoted'' \\ back; COMMIT;', -1e300)`,
+    `DELETE FROM posts WHERE slug = 'gone'`,
+    `INSERT INTO "odd ""name" VALUES ('a', 1), ('b', x'beef'), ('c', 'ünï')`,
+    `INSERT INTO notes(rowid, title, text) VALUES (40, 'First', 'zebra crossing'), (7, 'Second', 'quiet lagoon')`,
+    `INSERT INTO notes_fts(rowid, title, text) SELECT rowid, title, text FROM notes`,
+  ]
+
+  const rows = (db: Database, sql: string) => db.query(sql).all()
+
+  test("restores to the same schema, rows, row ids and search results", async () => {
+    const key = newKey()
+    const { fake, result } = runBackup(secretsFor(key), {
+      client: { setup: SETUP },
+    })
+    await result
+    const sql = new TextDecoder().decode(
+      decryptRolloutBackup(fake.uploads[0]!.body, key, identity)
+    )
+    const source = dirs.at(-1)!
+    const restoredPath = join(source, "restored.db")
+    // The sqlite3 shell is the documented restore tool; Bun's binding is only a
+    // stand-in where the shell is not installed.
+    const shell = Bun.which("sqlite3")
+    if (shell) {
+      const run = Bun.spawnSync([shell, restoredPath], {
+        stdin: encoder.encode(sql),
+      })
+
+      expect(run.stderr.toString()).toBe("")
+      expect(run.exitCode).toBe(0)
+    }
+
+    const original = new Database(join(source, "source.db"), { readonly: true })
+    const restored = new Database(restoredPath)
+    try {
+      if (!shell) restored.exec(sql)
+
+      expect(rows(restored, "PRAGMA integrity_check")).toEqual([
+        { integrity_check: "ok" },
+      ])
+
+      const queries = [
+        "SELECT type, name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE '%\\_data' ESCAPE '\\' AND name NOT LIKE '%\\_idx' ESCAPE '\\' AND name NOT LIKE '%\\_docsize' ESCAPE '\\' AND name NOT LIKE '%\\_config' ESCAPE '\\' AND name NOT LIKE '%\\_content' ESCAPE '\\' ORDER BY name",
+        "SELECT rowid, * FROM posts ORDER BY rowid",
+        'SELECT * FROM "odd ""name" ORDER BY k',
+        "SELECT rowid, * FROM notes ORDER BY rowid",
+        "SELECT name, seq FROM sqlite_sequence",
+        "SELECT rowid, slug FROM posts_fts WHERE posts_fts MATCH 'run'",
+        "SELECT rowid, title FROM notes_fts WHERE notes_fts MATCH 'lagoon'",
+        "SELECT * FROM live_posts ORDER BY id",
+      ]
+      for (const query of queries) {
+        expect(rows(restored, query)).toEqual(rows(original, query))
+        expect(rows(restored, query).length).toBeGreaterThan(0)
+      }
+
+      // The counter survived the deleted row, and the float round-tripped exactly.
+      expect(rows(restored, "SELECT seq FROM sqlite_sequence")).toEqual([
+        { seq: 3 },
+      ])
+      expect(
+        rows(restored, "SELECT score FROM posts WHERE slug = 'hello'")
+      ).toEqual([{ score: 0.1 + 0.2 }])
+    } finally {
+      original.close()
+      restored.close()
+    }
+  })
 })
 
 describe("the shared S3 adapter behind the backup", () => {
