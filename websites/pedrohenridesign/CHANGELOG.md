@@ -6,7 +6,6 @@
 ### Features
 
 * **cms:** add versioned content rollouts ([2369360](https://github.com/andrevandal/websites/commit/2369360eb013c61319267a69357515f78392be3d))
-* **cms:** add versioned content rollouts ([38bd525](https://github.com/andrevandal/websites/commit/38bd525d61e892a6ed807264686cc366d6158d69))
 
 ## [0.4.0](https://github.com/andrevandal/websites/compare/pedrohenridesign-v0.3.0...pedrohenridesign-v0.4.0) (2026-12-12)
 

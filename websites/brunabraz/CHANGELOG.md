@@ -6,13 +6,11 @@
 ### Features
 
 * **cms:** add versioned content rollouts ([2369360](https://github.com/andrevandal/websites/commit/2369360eb013c61319267a69357515f78392be3d))
-* **cms:** add versioned content rollouts ([38bd525](https://github.com/andrevandal/websites/commit/38bd525d61e892a6ed807264686cc366d6158d69))
 
 
 ### Bug Fixes
 
 * **brunabraz:** fill empty blog height ([4057b19](https://github.com/andrevandal/websites/commit/4057b190968250e3d51c88eddb1f14ac3301268e))
-* **brunabraz:** fill empty blog height ([f80c0d1](https://github.com/andrevandal/websites/commit/f80c0d16e0757e5584a416b4f6de2361f252736d))
 
 ## [1.6.0](https://github.com/andrevandal/websites/compare/brunabraz-v1.5.0...brunabraz-v1.6.0) (2026-12-12)
 
