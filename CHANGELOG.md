@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.10.0](https://github.com/andrevandal/websites/compare/v1.9.0...v1.10.0) (2026-12-15)
+
+
+### Features
+
+* **cms:** add versioned content rollouts ([2369360](https://github.com/andrevandal/websites/commit/2369360eb013c61319267a69357515f78392be3d))
+* **cms:** add versioned content rollouts ([38bd525](https://github.com/andrevandal/websites/commit/38bd525d61e892a6ed807264686cc366d6158d69))
+
+
+### Bug Fixes
+
+* **brunabraz:** fill empty blog height ([4057b19](https://github.com/andrevandal/websites/commit/4057b190968250e3d51c88eddb1f14ac3301268e))
+* **brunabraz:** fill empty blog height ([f80c0d1](https://github.com/andrevandal/websites/commit/f80c0d16e0757e5584a416b4f6de2361f252736d))
+* **cms:** back up rollouts with a logical dump ([9a6420a](https://github.com/andrevandal/websites/commit/9a6420a440d047fe7506d2d728107f5c81ec1bd5))
+* **cms:** back up rollouts with a logical dump ([5bb749e](https://github.com/andrevandal/websites/commit/5bb749e099d7c3e4512bfbbfcfa943a9309350c0))
+* **release:** promote each site's released SHA ([738098d](https://github.com/andrevandal/websites/commit/738098d41b81570f893d6e447be77a3f4c7ca274))
+* **release:** promote each site's released SHA ([02f9289](https://github.com/andrevandal/websites/commit/02f9289447739b75f8a523f36919ab388155bfea))
+
 ## [1.9.0](https://github.com/andrevandal/websites/compare/v1.8.0...v1.9.0) (2026-12-12)
 
 
