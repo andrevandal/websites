@@ -5,7 +5,7 @@
   "license": "SEE LICENSE IN CONTENT-LICENSE.md",
   "type": "module",
   "dependencies": {
-    "@astrojs/react": "^7.0.0",
+    "@astrojs/react": "^7.1.10",
     "@emdash-cms/cloudflare": "^1.2.0",
     "@iconify-json/heroicons": "catalog:icons",
     "@iconify-json/heroicons-outline": "catalog:icons",
