@@ -30,7 +30,7 @@
     "@astro-community/astro-embed-youtube": "catalog:astro",
     "@astrojs/check": "catalog:astro",
     "@astrojs/cloudflare": "catalog:astro",
-    "@astrojs/node": "^11.1.6",
+    "@astrojs/node": "^11.2.0",
     "@astrojs/svelte": "catalog:svelte",
     "@astrojs/ts-plugin": "catalog:astro",
     "@tailwindcss/vite": "catalog:tailwind",

@@ -18,46 +18,46 @@
     ],
     "catalogs": {
       "tools": {
-        "yargs": "^18.0.0",
+        "yargs": "^18.2.1",
         "execa": "^9.6.1",
         "consola": "^3.4.2",
         "destr": "^2.0.5",
-        "release-please": "^17.10.0",
-        "lefthook": "^2.1.9",
-        "@commitlint/cli": "^21.1.0",
-        "@commitlint/config-conventional": "^21.1.0",
+        "release-please": "^17.12.1",
+        "lefthook": "^2.3.3",
+        "@commitlint/cli": "^21.3.0",
+        "@commitlint/config-conventional": "^21.3.0",
         "tsdown": "^0.22.3",
-        "wrangler": "^4.147.0",
+        "wrangler": "^4.173.1",
         "msw": "^2.14.6",
-        "publint": "^0.3.21",
+        "publint": "^0.3.25",
         "@blazediff/agent": "^0.12.0"
       },
       "utils": {
         "@sindresorhus/slugify": "^3.0.0",
         "scule": "^1.3.0",
-        "valibot": "^1.4.1",
+        "valibot": "^1.6.0",
         "fuse.js": "^7.5.0"
       },
       "linting": {
         "oxfmt": "^0.56.0",
         "oxlint": "^1.71.0",
-        "eslint": "^10.5.0",
+        "eslint": "^10.17.0",
         "eslint-plugin-astro": "^2.1.0",
         "eslint-plugin-oxlint": "^1.71.0",
-        "@typescript-eslint/parser": "^8.62.0",
-        "typescript-eslint": "^8.62.0",
-        "prettier": "^3.8.4",
+        "@typescript-eslint/parser": "^8.76.0",
+        "typescript-eslint": "^8.76.0",
+        "prettier": "^3.10.3",
         "@prettier/plugin-oxc": "0.1.4",
         "prettier-plugin-astro": "^0.14.1",
         "prettier-plugin-tailwindcss": "^0.8.0",
         "@svgr/plugin-prettier": "^8.1.0",
-        "globals": "^17.12.0",
-        "eslint-plugin-svelte": "^3.23.0",
-        "agents-md-lint": "^1.0.1"
+        "globals": "^17.15.0",
+        "eslint-plugin-svelte": "^3.24.1",
+        "agents-md-lint": "^1.1.1"
       },
       "testing": {
         "@testing-library/svelte": "^5.4.2",
-        "@testing-library/user-event": "^14.6.1"
+        "@testing-library/user-event": "^14.6.15"
       },
       "vite": {
         "vite": "^8.1.0",
@@ -71,19 +71,19 @@
         "typescript": "^6.0.3"
       },
       "server": {
-        "hono": "^4.12.27",
-        "@hono/valibot-validator": "^0.6.1",
-        "@aws-sdk/client-s3": "^3.948.0",
+        "hono": "^4.13.27",
+        "@hono/valibot-validator": "^0.6.2",
+        "@aws-sdk/client-s3": "^3.1190.0",
         "bunqueue": "^2.8.26",
-        "hono-rate-limiter": "^0.5.3"
+        "hono-rate-limiter": "^0.5.4"
       },
       "node": {
         "ofetch": "^1.5.1"
       },
       "tailwind": {
-        "tailwindcss": "^4.3.1",
+        "tailwindcss": "^4.3.5",
         "cnfast": "^0.0.8",
-        "@tailwindcss/vite": "^4.3.1",
+        "@tailwindcss/vite": "^4.3.5",
         "@tailwindcss/typography": "^0.5.20"
       },
       "astro": {
@@ -96,13 +96,13 @@
         "astro-iconset": "^0.0.6"
       },
       "svelte": {
-        "svelte": "^5.43.6",
+        "svelte": "^5.61.1",
         "@astrojs/svelte": "^9.0.1",
-        "bits-ui": "^2.19.0"
+        "bits-ui": "^2.24.1"
       },
       "react": {
-        "react": "^19.1.0",
-        "react-dom": "^19.1.0"
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
       },
       "ui": {
         "@base-ui/react": "^1.6.0",
@@ -110,19 +110,19 @@
         "lucide-react": "^1.24.0"
       },
       "types": {
-        "@types/node": "^26.0.1",
-        "@types/react": "^19.2.17",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.2.3",
-        "@types/bun": "^1.3.14",
+        "@types/bun": "^1.4.5",
         "@types/yargs": "^17.0.35"
       },
       "icons": {
         "@iconify-json/heroicons": "^1.2.3",
         "@iconify-json/heroicons-outline": "^1.2.1",
-        "@iconify-json/logos": "^1.2.11",
+        "@iconify-json/logos": "^1.2.21",
         "@iconify-json/mdi": "^1.2.3",
         "@iconify-json/streamline-logos": "^1.2.0",
-        "@iconify/json": "^2.2.490"
+        "@iconify/json": "^2.2.569"
       },
       "markdown": {
         "comark": "0.6.2",
@@ -179,14 +179,14 @@
     "lefthook": "catalog:tools",
     "oxfmt": "catalog:linting",
     "oxlint": "catalog:linting",
-    "playwright": "^1.64.1",
+    "playwright": "^1.66.0",
     "png-to-ico": "^3.0.1",
     "prettier": "catalog:linting",
     "prettier-plugin-astro": "catalog:linting",
     "prettier-plugin-tailwindcss": "catalog:linting",
     "publint": "catalog:tools",
     "release-please": "catalog:tools",
-    "sharp": "^0.35.2",
+    "sharp": "^0.35.6",
     "svgo": "^4.0.1",
     "tsconfig-paths": "catalog:typescript",
     "type-fest": "catalog:typescript",
