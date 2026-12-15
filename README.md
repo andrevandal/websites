@@ -4,7 +4,7 @@ Six client websites, five shared packages and an image service, maintained with 
 
 ## Install
 
-Install the versions pinned in `.prototools`: Bun **1.4.2**, Node **26.11.1** and Moon **2.6.1**. From the repository root:
+Install the versions pinned in `.prototools`: Bun **1.4.5**, Node **26.15.0** and Moon **2.6.10**. From the repository root:
 
 ```sh
 bun install --frozen-lockfile

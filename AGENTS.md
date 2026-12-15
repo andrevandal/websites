@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Bun 1.4.2, Node 26.11.1 and Moon 2.6.1, pinned in `.prototools`.
+Use Bun 1.4.5, Node 26.15.0 and Moon 2.6.10, pinned in `.prototools`.
 
 ```sh
 bun install --frozen-lockfile
