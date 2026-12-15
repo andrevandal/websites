@@ -2,6 +2,10 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import { computeContentHash } from "emdash"
 import type { Storage } from "emdash"
 import type { SeedFile } from "emdash/seed"
+import {
+  createFetchHostTransport,
+  setDefaultHostTransport,
+} from "emdash/internal/egress/testing"
 import { sql } from "kysely"
 import { createSeedDatabase, seedContent } from "./seed-content"
 import type { SeedContentDeps } from "./seed-content"
@@ -55,6 +59,8 @@ const dbs: EmDashTestDb[] = []
 const spies: { mockRestore: () => void }[] = []
 
 afterEach(async () => {
+  // Back to the runtime transport; the file never sets any other override.
+  setDefaultHostTransport(null)
   for (const spy of spies.splice(0)) spy.mockRestore()
   await Promise.all(dbs.splice(0).map(db => db.cleanup()))
 })
@@ -136,6 +142,10 @@ const fixture = async (input: unknown = seed) => {
 }
 
 const mockMediaFetch = (body = png, status = 200) => {
+  // emdash 1.8 sends approved-address requests through node:https, which
+  // bypasses globalThis.fetch. Route them through the fetch transport so the
+  // spy below sees the media request; DNS lookups already use fetch.
+  setDefaultHostTransport(createFetchHostTransport())
   const calls: string[] = []
   const fetchMedia = Object.assign(
     async (input: RequestInfo | URL) => {
