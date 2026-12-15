@@ -1,8 +1,8 @@
-moon = "2.6.1"
-node = "26.11.1"
+moon = "2.6.10"
+node = "26.15.0"
 npm = "bundled"
-proto = "0.63.1"
-bun = "1.4.2"
+proto = "0.65.0"
+bun = "1.4.5"
 
 [settings]
 auto-install = true
