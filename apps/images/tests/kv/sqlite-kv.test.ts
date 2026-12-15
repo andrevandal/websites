@@ -10,6 +10,7 @@ const freshDbPath = () =>
 describe("SqliteKV: get/set/delete", () => {
   test("returns null for a missing key", () => {
     const kv = new SqliteKV({ path: freshDbPath(), maxBytes: 1_000_000 })
+
     expect(kv.get("missing")).toBeNull()
   })
 
@@ -19,6 +20,7 @@ describe("SqliteKV: get/set/delete", () => {
     kv.set("greeting", value)
 
     const entry = kv.get("greeting")
+
     expect(entry).not.toBeNull()
     expect(new TextDecoder().decode(entry?.value)).toBe("hello")
   })
@@ -47,6 +49,7 @@ describe("SqliteKV: get/set/delete", () => {
     })
 
     const entry = kv.get("with-meta")
+
     expect(entry?.etag).toBe('"abc"')
     expect(entry?.lastModified?.getTime()).toBe(lastModified.getTime())
   })

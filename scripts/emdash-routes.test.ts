@@ -17,16 +17,15 @@ test("every EmDash site owns its robots and sitemap routes", async () => {
       dependencies?: Record<string, string>
       devDependencies?: Record<string, string>
     }
-    if (
-      !(
-        "emdash" in (manifest.dependencies ?? {}) ||
-        "emdash" in (manifest.devDependencies ?? {})
-      )
-    )
+    if (!(
+      "emdash" in (manifest.dependencies ?? {}) ||
+      "emdash" in (manifest.devDependencies ?? {})
+    ))
       continue
 
     emdashSiteCount += 1
     const dir = dirname(packagePath)
+
     expect(existsSync(join(dir, robots))).toBeTrue()
     expect(sitemaps.some(route => existsSync(join(dir, route)))).toBeTrue()
   }

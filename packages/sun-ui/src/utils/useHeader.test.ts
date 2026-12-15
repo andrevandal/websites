@@ -29,8 +29,11 @@ describe("useHeader", () => {
   it("preserves native checkbox toggling", () => {
     cleanup = useHeader("#header")
     click("input")
+
     expect(toggle().checked).toBe(true)
+
     click("input")
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -40,10 +43,13 @@ describe("useHeader", () => {
     window.document.dispatchEvent(
       new window.KeyboardEvent("keydown", { key: "Enter" })
     )
+
     expect(toggle().checked).toBe(true)
+
     window.document.dispatchEvent(
       new window.KeyboardEvent("keydown", { key: "Escape" })
     )
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -51,8 +57,11 @@ describe("useHeader", () => {
     cleanup = useHeader("#header")
     toggle().checked = true
     click("label")
+
     expect(toggle().checked).toBe(true)
+
     click("#outside")
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -60,6 +69,7 @@ describe("useHeader", () => {
     cleanup = useHeader("#header")
     toggle().checked = true
     click("a span")
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -67,9 +77,12 @@ describe("useHeader", () => {
     window.scrollY = 12
     cleanup = useHeader("#header")
     const header = window.document.querySelector("#header")!
+
     expect(header.classList.contains("actived")).toBe(true)
+
     window.scrollY = 0
     window.dispatchEvent(new window.Event("scroll"))
+
     expect(header.classList.contains("actived")).toBe(false)
   })
 
@@ -84,6 +97,7 @@ describe("useHeader", () => {
     )
     window.scrollY = 12
     window.dispatchEvent(new window.Event("scroll"))
+
     expect(toggle().checked).toBe(true)
     expect(
       window.document.querySelector("#header")!.classList.contains("actived")
@@ -98,6 +112,7 @@ describe("useHeader", () => {
     window.document.dispatchEvent(new window.Event("astro:after-swap"))
     toggle().checked = true
     click("#outside")
+
     expect(toggle().checked).toBe(false)
     expect(oldToggle.checked).toBe(true)
   })
@@ -109,6 +124,7 @@ describe("useHeader", () => {
     window.document.dispatchEvent(new window.Event("astro:after-swap"))
     toggle().checked = true
     click("#outside")
+
     expect(toggle().checked).toBe(true)
   })
 
@@ -119,6 +135,7 @@ describe("useHeader", () => {
     window.document.dispatchEvent(new window.Event("astro:after-swap"))
     toggle().checked = true
     click("#outside")
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -127,6 +144,7 @@ describe("useHeader", () => {
     cleanup = useHeader("#header")
     toggle().checked = true
     click("a")
+
     expect(toggle().checked).toBe(false)
   })
 
@@ -135,6 +153,7 @@ describe("useHeader", () => {
     cleanup = useHeader("#header")
     window.scrollY = 12
     window.dispatchEvent(new window.Event("scroll"))
+
     expect(
       window.document.querySelector("#header")!.classList.contains("actived")
     ).toBe(true)

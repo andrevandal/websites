@@ -6,11 +6,13 @@ describe("s3CacheBackend", () => {
   test("get returns null when bucket is not configured", async () => {
     // S3 should be disabled when bucket is unset
     const result = await s3CacheBackend.get("any-key", "webp")
+
     expect(result).toBeNull()
   })
 
   test("put completes without error when bucket is not configured", async () => {
     const testBytes = new TextEncoder().encode("test-data")
+
     // Should be a no-op, not throw
     await expect(
       s3CacheBackend.put("any-key", "webp", testBytes)
@@ -19,6 +21,7 @@ describe("s3CacheBackend", () => {
 
   test("stream returns null when bucket is not configured", async () => {
     const result = await s3CacheBackend.stream("any-key", "webp")
+
     expect(result).toBeNull()
   })
 
@@ -36,6 +39,7 @@ describe("s3CacheBackend", () => {
     // Gets should all return null
     const result1 = await s3CacheBackend.get("key1", "webp")
     const result2 = await s3CacheBackend.get("key2", "jpeg")
+
     expect(result1).toBeNull()
     expect(result2).toBeNull()
   })

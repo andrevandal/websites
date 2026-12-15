@@ -71,6 +71,7 @@ describe("optimizeSvgFiles", () => {
     await optimizeSvgFiles([svgPath])
 
     const output = await readFile(svgPath, "utf8")
+
     expect(output).toContain('viewBox="0 0 10 20"')
     expect(output).toContain('xmlns="http://www.w3.org/2000/svg"')
     expect(output).toContain("<title>Preserved title</title>")
@@ -112,11 +113,13 @@ describe("optimizeSvgFiles", () => {
     )
 
     const result = await runOptimizeSvg([relativeSvgPath])
+
     expect(result.exitCode).toBe(0)
     expect(result.stdout.trim()).toBe(relativeSvgPath)
     expect(await readFile(svgPath, "utf8")).not.toContain("remove me")
 
     const missingInput = await runOptimizeSvg([])
+
     expect(missingInput.exitCode).not.toBe(0)
     expect(missingInput.stderr).toMatch(/no svg input paths/i)
   })

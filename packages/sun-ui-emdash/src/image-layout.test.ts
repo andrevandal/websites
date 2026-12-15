@@ -11,6 +11,7 @@ describe("resolveImageLayout", () => {
       { width: 3600, height: 2400 },
       {}
     )
+
     expect(layout.maxWidth).toBe(240)
     expect(layout.baseWidth).toBe(240)
     expect(ratio(layout)).toBeCloseTo(3 / 2, 2)
@@ -22,6 +23,7 @@ describe("resolveImageLayout", () => {
       { width: 3600, height: 2400 },
       {}
     )
+
     expect(layout.maxWidth).toBe(120)
   })
 
@@ -31,11 +33,13 @@ describe("resolveImageLayout", () => {
       { width: 3600, height: 2400 },
       {}
     )
+
     expect(ratio(layout)).toBeCloseTo(2, 2)
   })
 
   test("original width never becomes a sizing cap", () => {
     const layout = resolveImageLayout({}, { width: 3600, height: 2400 }, {})
+
     expect(layout.maxWidth).toBeUndefined()
     expect(layout.baseWidth).toBe(343)
     expect(layout.breakpoints.map(b => b.width)).toEqual([432, 896, 1152])
@@ -46,6 +50,7 @@ describe("resolveImageLayout", () => {
 
   test("a cap clamps every tier and the fallback sizes", () => {
     const layout = resolveImageLayout({ displayWidth: 240 }, {}, {})
+
     expect(layout.breakpoints.map(b => b.width)).toEqual([240, 240, 240])
     expect(layout.sizes).toContain("(min-width: 1280px) min(240px, 1152px)")
     expect(layout.sizes.endsWith("min(240px, calc(100vw - 32px))")).toBe(true)

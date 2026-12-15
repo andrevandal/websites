@@ -102,9 +102,11 @@ describe("release.yml released websites plan", () => {
 
   test("production job checks out and promotes each plan entry's SHA", () => {
     const job = workflow.jobs["deploy-websites-production"]
+
     expect(job?.strategy?.matrix.include).toBe(
       `\${{ fromJson(needs.release.outputs.websites_released) }}`
     )
+
     const entry = { target: "pedrohenridesign", sha: SHA_B }
     const resolve = (value: string | undefined) =>
       value?.replaceAll(
@@ -117,6 +119,7 @@ describe("release.yml released websites plan", () => {
     const promote = job?.steps?.find(
       step => step.uses === "./.github/actions/promote"
     )
+
     expect(resolve(checkout?.with?.["ref"])).toBe(SHA_B)
     expect(resolve(promote?.with?.["sha"])).toBe(SHA_B)
     expect(resolve(promote?.with?.["target"])).toBe("pedrohenridesign")

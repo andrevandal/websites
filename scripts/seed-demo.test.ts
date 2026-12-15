@@ -12,12 +12,17 @@ test("detects existing menus without treating a fresh database as seeded", async
   const databasePath = join(directory, "emdash.db")
   try {
     expect(hasExistingMenus(databasePath)).toBe(false)
+
     const db = new Database(databasePath)
     try {
       expect(hasExistingMenus(databasePath)).toBe(false)
+
       db.exec("CREATE TABLE _emdash_menus (id TEXT)")
+
       expect(hasExistingMenus(databasePath)).toBe(false)
+
       db.exec("INSERT INTO _emdash_menus VALUES ('edited-menu')")
+
       expect(hasExistingMenus(databasePath)).toBe(true)
     } finally {
       db.close()
@@ -38,6 +43,7 @@ const demoPath = new URL(
 
 test("structural seed has pages and schemas, but no editorial fixtures", async () => {
   const base = (await Bun.file(basePath).json()) as SeedFile
+
   expect(base.content?.posts ?? []).toEqual([])
   expect(base.content?.testimonials ?? []).toEqual([])
   expect(base.taxonomies?.flatMap(t => t.terms ?? [])).toEqual([])
@@ -53,10 +59,12 @@ test("composes one valid seed with resolvable category and byline references", a
   const base = (await Bun.file(basePath).json()) as SeedFile
   const demo = (await Bun.file(demoPath).json()) as SeedFile
   const effective = composeDemoSeed(base, demo, false)
+
   expect(validateSeed(effective).errors).toEqual([])
   expect(effective.content?.posts).toHaveLength(9)
   expect(effective.content?.testimonials).toHaveLength(8)
   expect(effective.content?.pages).toEqual(base.content?.pages)
+
   const bylines = new Set(effective.bylines?.map(b => b.id))
   const categories = new Set(
     effective.taxonomies?.flatMap(t => t.terms?.map(term => term.slug) ?? [])
@@ -67,6 +75,7 @@ test("composes one valid seed with resolvable category and byline references", a
     for (const slug of post.taxonomies?.category ?? [])
       expect(categories.has(slug)).toBe(true)
   }
+
   expect(effective.menus).toEqual(base.menus)
   expect(composeDemoSeed(base, demo, true).menus).toBeUndefined()
   expect(base.menus?.map(m => m.name)).toContain("blog")

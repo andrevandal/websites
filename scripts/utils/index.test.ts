@@ -56,6 +56,7 @@ test("deploy targets use project source paths, not the shared package scope", as
     }
   )
   const targets = JSON.parse(await new Response(result.stdout).text())
+
   expect(await result.exited).toBe(0)
   expect(targets).toEqual({
     pedrohenridesign: {

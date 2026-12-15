@@ -1,12 +1,10 @@
 import { beforeEach, expect, mock, test } from "bun:test"
 import type { SettingsAccess, StorageCollection } from "emdash"
 
-const sendMock = mock(
-  async (): Promise<unknown> => ({
-    emailId: "e1",
-    submissionId: "s1",
-  })
-)
+const sendMock = mock(async (): Promise<unknown> => ({
+  emailId: "e1",
+  submissionId: "s1",
+}))
 void mock.module("./jmap", () => ({ sendJmap: sendMock }))
 
 const { deliver } = await import("./deliver")
@@ -36,6 +34,7 @@ beforeEach(() => sendMock.mockClear())
 test("logs a sent delivery with ids and no body", async () => {
   const { puts, collection } = logs()
   await deliver(settings, collection, message, "system")
+
   expect(puts).toHaveLength(1)
   expect(puts[0]).toMatchObject({
     status: "sent",
@@ -51,6 +50,7 @@ test("logs a sent delivery with ids and no body", async () => {
 test("logs a failure and rethrows", async () => {
   sendMock.mockRejectedValueOnce(new Error("boom"))
   const { puts, collection } = logs()
+
   expect(
     await deliver(settings, collection, message, "test").catch(
       (error: Error) => error.message
@@ -63,6 +63,7 @@ test("logs a failure and rethrows", async () => {
 test("incomplete settings are logged as failed without sending", async () => {
   const { puts, collection } = logs()
   const empty = { get: async () => null } as unknown as SettingsAccess
+
   expect(
     await deliver(empty, collection, message, "test").catch(
       (error: Error) => error.message

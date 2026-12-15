@@ -5,6 +5,7 @@ describe("dictionaries", () => {
   test("en and pt define the exact same set of keys", () => {
     const enKeys = Object.keys(dictionaries.en).sort()
     const ptKeys = Object.keys(dictionaries.pt).sort()
+
     expect(ptKeys).toEqual(enKeys)
   })
 
@@ -13,6 +14,7 @@ describe("dictionaries", () => {
       for (const [key, value] of Object.entries(dictionaries[lang])) {
         if (Array.isArray(value)) {
           expect(value.length, `${lang}.${key}`).toBeGreaterThan(0)
+
           for (const item of value)
             expect(item.length, `${lang}.${key} item`).toBeGreaterThan(0)
         } else expect(value.length, `${lang}.${key}`).toBeGreaterThan(0)

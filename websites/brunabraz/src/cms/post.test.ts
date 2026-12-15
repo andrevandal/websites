@@ -27,6 +27,7 @@ const heading = (
 describe("readingMinutes", () => {
   it("gives 3 for a 401-word body", () => {
     const words = Array.from({ length: 401 }, (_, i) => `palavra${i}`).join(" ")
+
     expect(readingMinutes([paragraph("p1", words)])).toBe(3)
   })
 
@@ -44,6 +45,7 @@ describe("readingMinutes", () => {
         { _type: "image", _key: "img1" },
       ],
     }
+
     expect(readingMinutes([block])).toBe(1)
   })
 })
@@ -60,6 +62,7 @@ describe("postExcerpt", () => {
       heading("h1", "Titulo", "h2"),
       paragraph("p1", "Primeiro paragrafo."),
     ]
+
     expect(postExcerpt({ excerpt: "", content: body })).toBe(
       "Primeiro paragrafo."
     )
@@ -67,6 +70,7 @@ describe("postExcerpt", () => {
 
   it("falls back to the first paragraph when excerpt is only whitespace", () => {
     const body = [paragraph("p1", "Primeiro paragrafo.")]
+
     expect(postExcerpt({ excerpt: "   ", content: body })).toBe(
       "Primeiro paragrafo."
     )
@@ -88,6 +92,7 @@ describe("postExcerpt", () => {
         ],
       },
     ]
+
     expect(postExcerpt({ content: body })).toBe("Sem estilo.")
   })
 })

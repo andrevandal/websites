@@ -8,9 +8,11 @@ const block = (css: string, name: string): string =>
 describe("heroWordsCss", () => {
   it("fades each word in over 0.5 s, holds it to 2.6 s and fades it out", () => {
     const css = heroWordsCss(4)
+
     expect(css).toContain("animation: hero-word 10.4s linear infinite both")
 
     const frames = block(css, "hero-word")
+
     // 0.5 / 10.4, 2.6 / 10.4 and 3.1 / 10.4 of the loop.
     expect(frames).toContain("4.808% { opacity: 1")
     expect(frames).toContain("25% { opacity: 1")
@@ -19,6 +21,7 @@ describe("heroWordsCss", () => {
 
   it("offsets each word by one step; the first starts fully visible", () => {
     const css = heroWordsCss(3)
+
     expect(css).toContain('[data-word="1"] { animation-delay: -0.5s }')
     expect(css).toContain('[data-word="2"] { animation-delay: 2.1s }')
     expect(css).toContain('[data-word="3"] { animation-delay: 4.7s }')

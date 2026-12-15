@@ -47,6 +47,7 @@ const runScript = (file: string, env: Record<string, string>) => {
 test("no MOON_REMOTE_HOST leaves the workspace file untouched", () => {
   const file = makeWorkspace()
   const result = runScript(file, {})
+
   expect(result.exitCode).toBe(0)
   expect(result.contents).toBe(BASE_WORKSPACE)
 })
@@ -58,6 +59,7 @@ test("writes a complete remote block with a Basic Auth header", () => {
     MOON_REMOTE_HOST_USERNAME: "ci-user",
     MOON_REMOTE_HOST_PASSWORD: PASSWORD,
   })
+
   expect(result.exitCode).toBe(0)
   expect(result.contents).toContain(BASE_WORKSPACE.trimEnd())
   expect(result.contents).toContain("\nremote:\n")
@@ -75,6 +77,7 @@ test("a grpc:// host selects the grpc api", () => {
     MOON_REMOTE_HOST_USERNAME: "ci-user",
     MOON_REMOTE_HOST_PASSWORD: PASSWORD,
   })
+
   expect(result.exitCode).toBe(0)
   expect(result.contents).toContain("  api: grpc")
 })
@@ -86,6 +89,7 @@ test("never prints the password or the encoded credential", () => {
     MOON_REMOTE_HOST_USERNAME: "ci-user",
     MOON_REMOTE_HOST_PASSWORD: PASSWORD,
   })
+
   expect(result.output).not.toContain(PASSWORD)
   expect(result.output).not.toContain("Y2ktdXNlcjpzM2NyM3QtUGFzc3cwcmQ=")
 })
@@ -100,10 +104,13 @@ test("prints the sha256 of the file it wrote", () => {
   const printed = /workspace\.yml sha256=(?<digest>[0-9a-f]{64})/.exec(
     result.output
   )
+
   expect(printed).not.toBeNull()
+
   const digest = new Bun.CryptoHasher("sha256")
     .update(result.contents)
     .digest("hex")
+
   expect(printed?.groups?.digest).toBe(digest)
 })
 
@@ -113,6 +120,7 @@ test("fails when the host is set but a credential is missing", () => {
     MOON_REMOTE_HOST: "https://cache.example.dev",
     MOON_REMOTE_HOST_USERNAME: "ci-user",
   })
+
   expect(result.exitCode).toBe(1)
   expect(result.output).toContain("MOON_REMOTE_HOST_PASSWORD")
   expect(result.contents).toBe(BASE_WORKSPACE)
@@ -126,6 +134,7 @@ test("refuses to write a second remote block", () => {
     MOON_REMOTE_HOST_USERNAME: "ci-user",
     MOON_REMOTE_HOST_PASSWORD: PASSWORD,
   })
+
   expect(result.exitCode).toBe(1)
   expect(result.output).toContain("already declares a remote")
   expect(result.contents).toBe(existing)

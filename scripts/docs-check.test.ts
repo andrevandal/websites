@@ -34,6 +34,7 @@ describe("ADR filename", () => {
     },
   ])("$name", ({ file, expected }) => {
     const findings = checkAdrFilename(file)
+
     expect(findings).toHaveLength(expected)
   })
 })
@@ -62,6 +63,7 @@ describe("ADR H1 heading", () => {
     },
   ])("$name", ({ text, expected }) => {
     const findings = checkAdrH1("docs/adr/2026-09-20-test.md", text)
+
     expect(findings).toHaveLength(expected)
   })
 })
@@ -85,6 +87,7 @@ describe("ADR Status line", () => {
     },
   ])("$name", ({ text, expected }) => {
     const findings = checkAdrNoStatus("docs/adr/2026-09-20-test.md", text)
+
     expect(findings).toHaveLength(expected)
   })
 })
@@ -108,6 +111,7 @@ describe("ADR word count", () => {
     },
   ])("$name", ({ text, expected }) => {
     const findings = checkAdrWordCount("docs/adr/2026-09-20-test.md", text)
+
     expect(findings).toHaveLength(expected)
   })
 
@@ -137,6 +141,7 @@ describe("markdown links", () => {
     },
   ])("$name", ({ file, text, expected }) => {
     const findings = checkLinks(file, text)
+
     expect(findings).toHaveLength(expected)
   })
 })
@@ -151,6 +156,7 @@ describe("backticked repository paths", () => {
     },
   ])("$name", ({ file, text, expected }) => {
     const findings = checkPaths(file, text)
+
     expect(findings).toHaveLength(expected)
   })
 })
@@ -189,6 +195,7 @@ describe("smart punctuation", () => {
     },
   ])("$name", ({ file, text, expected }) => {
     const findings = checkSmartPunctuation(file, text)
+
     expect(findings).toHaveLength(expected)
   })
 })

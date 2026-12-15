@@ -38,7 +38,9 @@ const cases: { name: string; stdin: string; expected: string[] }[] = [
 describe("findBlockedPushes", () => {
   test.each(cases)("$name", ({ stdin, expected }) => {
     const findings = findBlockedPushes(stdin, isAncestor)
+
     expect(findings).toHaveLength(expected.length)
+
     expected.forEach((part, i) => expect(findings[i]).toContain(part))
   })
 })

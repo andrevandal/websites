@@ -19,6 +19,7 @@ describe("libsql createDialect", () => {
   test("adapter allows multiple connections so Kysely builds no ConnectionMutex", () => {
     process.env.TURSO_DATABASE_URL = "libsql://x.turso.io"
     const adapter = createDialect().createAdapter()
+
     expect(adapter.supportsMultipleConnections).toBe(true)
     expect(adapter.supportsReturning).toBe(true)
   })

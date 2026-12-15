@@ -18,6 +18,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("image.jpg", modifiers)
     const key2 = buildCacheKey("image.jpg", modifiers)
+
     expect(key1).toBe(key2)
   })
 
@@ -28,6 +29,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("image1.jpg", modifiers)
     const key2 = buildCacheKey("image2.jpg", modifiers)
+
     expect(key1).not.toBe(key2)
   })
 
@@ -49,6 +51,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("image.jpg", modifiers1)
     const key2 = buildCacheKey("image.jpg", modifiers2)
+
     expect(key1).toBe(key2)
   })
 
@@ -63,6 +66,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("image.jpg", mods1)
     const key2 = buildCacheKey("image.jpg", mods2)
+
     expect(key1).not.toBe(key2)
   })
 
@@ -79,6 +83,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("image.jpg", modsWebp)
     const key2 = buildCacheKey("image.jpg", modsJpeg)
+
     // Keys should be the same (format in file extension, not in key)
     // Both would be stored as key.webp and key.jpeg respectively
     expect(key1).toBe(key2)
@@ -92,6 +97,7 @@ describe("buildCacheKey", () => {
       flip: "none",
     }
     const key = buildCacheKey("image.jpg", modifiers)
+
     expect(typeof key).toBe("string")
     expect(key.length).toBeGreaterThan(0)
   })
@@ -112,6 +118,7 @@ describe("buildCacheKey", () => {
       compression: 9,
     }
     const key = buildCacheKey("test.jpg", modifiers)
+
     expect(typeof key).toBe("string")
     expect(key.length).toBeGreaterThan(0)
   })
@@ -120,6 +127,7 @@ describe("buildCacheKey", () => {
     const mods: CanonicalModifiers = baseModifiers
     const key1 = buildCacheKey("example.com/image1.jpg", mods)
     const key2 = buildCacheKey("example.com/image2.jpg", mods)
+
     expect(key1).not.toBe(key2)
   })
 
@@ -134,6 +142,7 @@ describe("buildCacheKey", () => {
     }
     const key1 = buildCacheKey("example.com/image.jpg", mods1)
     const key2 = buildCacheKey("example.com/image.jpg", mods2)
+
     expect(key1).not.toBe(key2)
   })
 
@@ -141,6 +150,7 @@ describe("buildCacheKey", () => {
     const sourceKey = buildCacheKey("image.jpg", baseModifiers)
     // Placeholder would be sourceKey/placeholder
     const placeholderKey = `${sourceKey}/placeholder`
+
     expect(placeholderKey).toContain("/placeholder")
   })
 
@@ -152,6 +162,7 @@ describe("buildCacheKey", () => {
       quality: 80,
     }
     const key = buildCacheKey("my-image.jpg", modifiers)
+
     // Should not contain spaces or problematic characters
     expect(/[\s"'<>]/.test(key)).toBe(false)
   })

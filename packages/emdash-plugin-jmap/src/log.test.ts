@@ -39,6 +39,7 @@ test("writeLog caps at 500 and drops the oldest", async () => {
   // Sequential on purpose: each write trims against the previous count.
   for (let n = 0; n < 502; n++) await writeLog(collection, entry(n))
   const subjects = [...rows.values()].map(row => row.subject)
+
   expect(rows.size).toBe(500)
   expect(subjects).not.toContain("s0")
   expect(subjects).not.toContain("s1")
@@ -50,6 +51,7 @@ test("listLogs returns newest first, capped at a page", async () => {
   // Sequential on purpose: each write trims against the previous count.
   for (let n = 0; n < 60; n++) await writeLog(collection, entry(n))
   const logs = await listLogs(collection)
+
   expect(logs).toHaveLength(50)
   expect(logs[0]!.subject).toBe("s59")
   expect(typeof logs[0]!.id).toBe("string")

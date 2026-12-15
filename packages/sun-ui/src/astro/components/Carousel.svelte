@@ -32,9 +32,7 @@
 
   // Assigned via `bind:this` in the markup below; invisible to static
   // assignment analysis, not actually unassigned at runtime.
-  // oxlint-disable-next-line no-unassigned-vars
   let containerEl: HTMLDivElement | undefined
-  // oxlint-disable-next-line no-unassigned-vars -- see containerEl above.
   let trackEl: HTMLDivElement | undefined
 
   // Closure-scoped state: the RAF hot path and drag bookkeeping never go

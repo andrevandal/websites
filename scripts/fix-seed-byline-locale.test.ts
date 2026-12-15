@@ -17,6 +17,7 @@ const INVALID = "Invalid pending byline locale repair snapshot."
 const MISMATCH = "Pending byline locale repair does not match seed."
 
 const dbs: EmDashTestDb[] = []
+
 afterEach(async () => {
   await Promise.all(dbs.splice(0).map(db => db.cleanup()))
 })
@@ -75,6 +76,7 @@ const setup = async (existing: string[] = ["editor", "unrelated"]) => {
 describe("local seed byline locale repair", () => {
   test("moves only bylines the CLI created; pre-existing rows keep their locale", async () => {
     const t = await setup()
+
     // "editor" exists already and is in the seed too: it must not be relabelled.
     expect(await t.apply(["editor", "fresh"])).toEqual({
       locale: "pt-BR",
@@ -118,6 +120,7 @@ describe("local seed byline locale repair", () => {
         "SELECT id FROM _emdash_bylines WHERE slug = 'fresh'"
       )
       t.exec(conflict(id))
+
       expect(fixSeedBylineLocale(t.paths).updated).toBe(0)
       expect(
         t.sql<{ locale: string }>(
@@ -137,10 +140,13 @@ describe("local seed byline locale repair", () => {
     t.exec(
       "CREATE TRIGGER boom BEFORE UPDATE ON _emdash_bylines BEGIN SELECT RAISE(ABORT, 'boom'); END"
     )
+
     expect(() => fixSeedBylineLocale(t.paths)).toThrow("boom")
     expect(existsSync(t.marker)).toBe(true)
     expect(t.locales().fresh).toBe("en")
+
     t.exec("DROP TRIGGER boom")
+
     expect(fixSeedBylineLocale(t.paths).updated).toBe(1)
     expect(t.locales().fresh).toBe("pt-BR")
     expect(existsSync(t.marker)).toBe(false)
@@ -154,8 +160,11 @@ describe("local seed byline locale repair", () => {
     // The CLI failed; an editor adds a byline; the task is rerun.
     await t.cli(seedWith(["late-editor"], "en"))
     captureSeedBylineLocale(t.paths)
+
     expect(readFileSync(t.marker, "utf-8")).toBe(first)
+
     await t.cli(seedWith(["fresh"]))
+
     expect(fixSeedBylineLocale(t.paths).updated).toBe(1)
     expect(t.locales()["late-editor"]).toBe("en")
   }, 30_000)
@@ -170,6 +179,7 @@ describe("local seed byline locale repair", () => {
       await t.cli(seedWith(["fresh"]))
       await Bun.write(t.db.seedPath, JSON.stringify(seedWith(["fresh"])))
       writeFileSync(t.marker, body)
+
       expect(() => captureSeedBylineLocale(t.paths)).toThrow(INVALID)
       expect(() => fixSeedBylineLocale(t.paths)).toThrow(INVALID)
       expect(readFileSync(t.marker, "utf-8")).toBe(body)
@@ -185,10 +195,12 @@ describe("local seed byline locale repair", () => {
     const marker = readFileSync(t.marker, "utf-8")
 
     await Bun.write(t.db.seedPath, JSON.stringify(seedWith(["b", "a"])))
+
     expect(() => captureSeedBylineLocale(t.paths)).not.toThrow()
 
     for (const other of [seedWith(["a", "c"]), seedWith(["a", "b"], "es")]) {
       await Bun.write(t.db.seedPath, JSON.stringify(other))
+
       expect(() => captureSeedBylineLocale(t.paths)).toThrow(MISMATCH)
       expect(() => fixSeedBylineLocale(t.paths)).toThrow(MISMATCH)
       expect(readFileSync(t.marker, "utf-8")).toBe(marker)
@@ -204,9 +216,11 @@ describe("local seed byline locale repair", () => {
     ]) {
       await Bun.write(t.db.seedPath, JSON.stringify(seed))
       captureSeedBylineLocale(t.paths)
+
       expect(existsSync(t.marker)).toBe(false)
       expect(fixSeedBylineLocale(t.paths).updated).toBe(0)
     }
+
     expect(t.locales()).toEqual({ editor: "en", unrelated: "en" })
   }, 30_000)
 
@@ -216,6 +230,7 @@ describe("local seed byline locale repair", () => {
       seedPath: resolve(repoRoot, "websites/pedrohenridesign/seed/seed.json"),
       databasePath: t.db.databasePath,
     })
+
     expect(existsSync(t.marker)).toBe(false)
   })
 
@@ -228,6 +243,7 @@ describe("local seed byline locale repair", () => {
     }
     await Bun.$`mkdir -p ${join(t.db.directory, "new")}`
     captureSeedBylineLocale(missing)
+
     expect(
       JSON.parse(
         readFileSync(
@@ -240,6 +256,7 @@ describe("local seed byline locale repair", () => {
     const corrupt = join(t.db.directory, "corrupt", "emdash.db")
     await Bun.$`mkdir -p ${join(t.db.directory, "corrupt")}`
     writeFileSync(corrupt, "this is not a sqlite database")
+
     expect(() =>
       captureSeedBylineLocale({
         seedPath: t.db.seedPath,
@@ -257,6 +274,7 @@ describe("local seed byline locale repair", () => {
     const t = await setup()
     await t.cli(seedWith(["fresh"]))
     await Bun.write(t.db.seedPath, JSON.stringify(seedWith(["fresh"])))
+
     expect(fixSeedBylineLocale(t.paths)).toEqual({
       locale: "pt-BR",
       updated: 0,

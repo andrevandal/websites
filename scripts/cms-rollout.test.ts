@@ -194,6 +194,7 @@ describe("rolloutStage", () => {
       { site: "site", siteDir: "/unused", stage: "staging", secrets: {} },
       deps
     )
+
     expect(result).toEqual({
       status: "no-migrations",
       applied: [],
@@ -210,6 +211,7 @@ describe("rolloutStage", () => {
     const malformed = await rejected(
       run(site, first.deps, { sourceSha: "refs/heads/main" })
     )
+
     expect(codeOf(malformed)).toBe("input")
     expect(first.calls.load).toBe(0)
 
@@ -218,6 +220,7 @@ describe("rolloutStage", () => {
     // Nothing is guessed from the environment when the caller gives none.
     const second = makeDeps([migration("0001-a"), migration("0002-b")])
     await run(site, second.deps)
+
     expect((await ledger(site.db)).map(row => row.source_sha)).toEqual([
       commit,
       null,
@@ -233,12 +236,14 @@ describe("rolloutStage", () => {
       { stage: "preview" as never },
     ])
       expect(codeOf(await rejected(run(site, deps, options)))).toBe("input")
+
     expect(calls.load).toBe(0)
   })
 
   test("leaves an uninitialized site untouched with every migration pending", async () => {
     const site = await openSite(undefined, false)
     const { deps, calls } = makeDeps([migration("0001-a"), migration("0002-b")])
+
     expect(await run(site, deps)).toEqual({
       status: "uninitialized",
       applied: [],
@@ -260,6 +265,7 @@ describe("rolloutStage", () => {
       { site: "site", siteDir: "/unused", stage: "staging", secrets: empty },
       deps
     )
+
     expect(result.status).toBe("uninitialized")
   })
 
@@ -280,6 +286,7 @@ describe("rolloutStage", () => {
     )
 
     const result = await run(site, deps)
+
     expect(result).toEqual({
       status: "applied",
       applied: ["0001-a", "0002-b"],
@@ -290,7 +297,9 @@ describe("rolloutStage", () => {
     // Nothing, not even a control table, existed when the backup ran.
     expect(seenAtBackup).toEqual([{ tables: [], markers: [] }])
     expect(await markers(site.db)).toEqual(["test:0001-a", "test:0002-b"])
+
     const rows = await ledger(site.db)
+
     expect(rows).toEqual([
       {
         migration_id: "0001-a",
@@ -330,6 +339,7 @@ describe("rolloutStage", () => {
         TURSO_AUTH_TOKEN: "TOKEN-VALUE-123",
       },
     }
+
     expect(await run(dbOnly, again)).toEqual({
       status: "current",
       applied: [],
@@ -343,6 +353,7 @@ describe("rolloutStage", () => {
   test("dry run reports pending work without any write or backup", async () => {
     const site = await openSite()
     const { deps, calls } = makeDeps([migration("0001-a")])
+
     expect(await run(site, deps, { dryRun: true })).toEqual({
       status: "pending",
       applied: [],
@@ -358,6 +369,7 @@ describe("rolloutStage", () => {
       secrets: { ...site.secrets, S3_BUCKET: "", EMDASH_ENCRYPTION_KEY: "" },
     }
     const error = await rejected(run(missing, deps, { dryRun: true }))
+
     expect(error.message).toBe(
       "Missing stage secrets: S3_BUCKET, EMDASH_ENCRYPTION_KEY"
     )
@@ -367,13 +379,16 @@ describe("rolloutStage", () => {
     const site = await openSite()
     const { deps, calls } = makeDeps([migration("0001-a")])
     const noDb = { ...site, secrets: {} }
+
     expect((await rejected(run(noDb, deps))).message).toBe(
       "Missing stage secrets: TURSO_DATABASE_URL, TURSO_AUTH_TOKEN"
     )
+
     const noBackup = {
       ...site,
       secrets: { ...site.secrets, S3_ENDPOINT: "", S3_SECRET_ACCESS_KEY: "" },
     }
+
     expect((await rejected(run(noBackup, deps))).message).toBe(
       "Missing stage secrets: S3_ENDPOINT, S3_SECRET_ACCESS_KEY"
     )
@@ -390,6 +405,7 @@ describe("rolloutStage", () => {
         ),
     })
     const error = await rejected(run(site, deps))
+
     expect(codeOf(error)).toBe("backup")
     expect(error.message).toContain("nothing was changed")
     expect(error.message).not.toContain("TOKEN-VALUE-123")
@@ -419,6 +435,7 @@ describe("rolloutStage", () => {
       }
     )
     const error = await rejected(run(site, deps))
+
     expect(codeOf(error)).toBe("ledger-changed")
     expect(error.message).toContain("fresh backup")
     expect(ran).toBe(0)
@@ -443,6 +460,7 @@ describe("rolloutStage", () => {
       }),
     ])
     await run(site, deps)
+
     expect(seen).toEqual([{ status: "running", backup_key: BACKUP_KEY }])
   })
 
@@ -456,6 +474,7 @@ describe("rolloutStage", () => {
       )
     const { deps } = makeDeps([migration("0001-a")], { openDatabase: leaky })
     const error = await rejected(run(site, deps))
+
     expect(codeOf(error)).toBe("database")
     expect(error.message).not.toContain("TOKEN-VALUE-123")
     expect(error.message).not.toContain(site.local.databasePath)
@@ -470,6 +489,7 @@ describe("rolloutStage", () => {
     const done = await markers(site.db)
 
     const unknown = makeDeps([migration("0001-a")])
+
     expect(codeOf(await rejected(run(site, unknown.deps)))).toBe("history")
     expect((await rejected(run(site, unknown.deps))).message).toContain(
       "0003-c"
@@ -479,6 +499,7 @@ describe("rolloutStage", () => {
       migration("0001-a", undefined, sha("edited")),
       migration("0003-c"),
     ])
+
     expect((await rejected(run(site, changed.deps))).message).toContain(
       "changed after it was recorded"
     )
@@ -492,6 +513,7 @@ describe("rolloutStage", () => {
       }),
       migration("0003-c"),
     ])
+
     expect((await rejected(run(site, earlier.deps))).message).toContain(
       "never applied"
     )
@@ -508,6 +530,7 @@ describe("rolloutStage", () => {
 
     for (const { calls } of [unknown, changed, earlier])
       expect(calls.backup).toBe(0)
+
     expect(await markers(site.db)).toEqual(done)
     expect(await ledger(site.db)).toHaveLength(2)
   })
@@ -524,10 +547,12 @@ describe("rolloutStage", () => {
     ]) {
       const next = makeDeps([migration("0001-a"), migration("0002-b")])
       const error = await rejected(run(site, next.deps, options))
+
       expect(codeOf(error)).toBe("binding")
       expect(error.message).toContain("site/staging")
       expect(next.calls.backup).toBe(0)
     }
+
     expect(calls.backup).toBe(1)
     expect(await ledger(site.db)).toEqual(rows)
     expect(await markers(site.db)).toEqual(["test:0001-a"])
@@ -560,6 +585,7 @@ describe("rolloutStage", () => {
     deps.loadMigrations = () => Promise.resolve(migrations())
 
     const error = await rejected(run(site, deps))
+
     expect(codeOf(error)).toBe("migration")
     expect(error.message).toContain("0002-b")
     expect(error.message).not.toContain("TOKEN-VALUE-123")
@@ -579,6 +605,7 @@ describe("rolloutStage", () => {
 
     broken = false
     const result = await run(site, deps)
+
     expect(result.applied).toEqual(["0002-b", "0003-c"])
     expect(calls.backup).toBe(2)
     expect(later).toBe(1)
@@ -596,6 +623,7 @@ describe("rolloutStage", () => {
       }),
     ])
     await rejected(run(site, deps))
+
     expect(await lockRows(site.db)).toEqual([{ owner: "someone-else" }])
   })
 
@@ -607,6 +635,7 @@ describe("rolloutStage", () => {
     ],
     ["removed", "DELETE FROM _website_rollout_lock", []],
   ]
+
   test.each(lockLosses)(
     "a run whose lock was %s stops before the next migration",
     async (_name, statement, remaining) => {
@@ -629,6 +658,7 @@ describe("rolloutStage", () => {
       ])
 
       const error = await rejected(run(site, deps))
+
       expect(codeOf(error)).toBe("lock")
       expect(error.message).toContain("0002-b")
       expect(error.message).toContain("no longer holds the rollout lock")
@@ -675,15 +705,19 @@ describe("rolloutStage", () => {
       }
     )
     const error = await rejected(run(site, crashing.deps))
+
     expect(error.message).toContain("lock was kept")
     expect(await markers(site.db)).toEqual(["test:0001-a"])
+
     const [stuck] = await lockRows(site.db)
+
     expect(stuck?.owner).toBeString()
     expect((await ledger(site.db)).map(row => row.status)).toEqual(["running"])
 
     // The lock is never stolen, even though its owner is long gone.
     const retry = makeDeps([migration("0001-a")])
     const held = await rejected(run(site, retry.deps))
+
     expect(codeOf(held)).toBe("lock")
     expect(held.message).toContain(stuck?.owner ?? "")
     expect(retry.calls.backup).toBe(0)
@@ -693,6 +727,7 @@ describe("rolloutStage", () => {
       site.db
     )
     const result = await run(site, retry.deps)
+
     expect(result).toMatchObject({
       status: "applied",
       applied: [],
@@ -740,6 +775,7 @@ describe("rolloutStage", () => {
     ])
     const fulfilled = results.filter(result => result.status === "fulfilled")
     const failed = results.filter(result => result.status === "rejected")
+
     expect(fulfilled).toHaveLength(1)
     expect(failed).toHaveLength(1)
     expect(["lock", "ledger-changed"]).toContain(
@@ -767,6 +803,7 @@ describe("loadCmsRollouts", () => {
   test("returns nothing without a migrations directory", async () => {
     const siteDir = await mkdtemp(join(tmpdir(), "rollout-none-"))
     directories.push(siteDir)
+
     expect(await loadCmsRollouts(siteDir)).toEqual([])
   })
 
@@ -778,6 +815,7 @@ describe("loadCmsRollouts", () => {
       "0001-first.json": '{"a":1}',
     })
     const loaded = await loadCmsRollouts(siteDir)
+
     expect(loaded.map(item => item.id)).toEqual(["0001-first", "0002-second"])
     expect(await loaded[0]?.up({} as Kysely<Database>)).toBe(7)
     expect(loaded[0]?.checksum).toMatch(/^[0-9a-f]{64}$/)
@@ -789,6 +827,7 @@ describe("loadCmsRollouts", () => {
       const before = (await loadCmsRollouts(siteDir))[0]?.checksum
       await writeFile(join(dir, name), content)
       const edited = await loadCmsRollouts(siteDir)
+
       expect(edited[0]?.checksum).not.toBe(before)
       // The other migration is unaffected.
       expect(edited[1]?.checksum).toBe(loaded[1]?.checksum)
@@ -825,6 +864,7 @@ describe("loadCmsRollouts", () => {
     ]
     for (const [files, message] of cases) {
       const { siteDir } = await siteWith(files)
+
       expect((await rejected(loadCmsRollouts(siteDir))).message).toContain(
         message
       )
@@ -960,6 +1000,7 @@ describe("initial site migrations", () => {
     const homeBefore = await entry(site, "pages", "inicio")
 
     const first = await migrate("pedrohenridesign", site)
+
     expect(first.result).toMatchObject({
       status: "applied",
       applied: ["0001-v2-expand"],
@@ -969,8 +1010,10 @@ describe("initial site migrations", () => {
 
     const identity = await entry(site, "categories", "identidade-visual")
     const web = await entry(site, "categories", "web-design")
+
     expect(identity.data["showcase"]).toBe(1)
     expect(web.data["showcase"]).toBe(2)
+
     for (const category of [identity, web]) {
       expect(category.data["tagline"]).toBeString()
       expect(category.data["process"]).toHaveLength(2)
@@ -978,6 +1021,7 @@ describe("initial site migrations", () => {
       expect(category.draftRevisionId).toBeNull()
     }
     const home = await entry(site, "pages", "inicio")
+
     expect(home.data).toMatchObject({
       title: "Home",
       hero_title: "Design",
@@ -985,9 +1029,11 @@ describe("initial site migrations", () => {
     })
     expect(home.data["hero_words"]).toHaveLength(4)
     expect(home.publishedAt).toBe(homeBefore.publishedAt)
+
     const live = (await revisionsOf(site, "pages", "inicio")).find(
       revision => revision.id === home.liveRevisionId
     )
+
     expect(live?.data["hero_title"]).toBe("Design")
     expect(await menuLabels(site.db, "primary")).toEqual([
       "ID Visual",
@@ -998,15 +1044,18 @@ describe("initial site migrations", () => {
       "Behance",
       "WhatsApp",
     ])
+
     const target = await site.db
       .selectFrom("_emdash_menu_items")
       .select("target")
       .where("label", "=", "Instagram")
       .executeTakeFirst()
+
     expect(target?.target).toBe("_blank")
 
     // Same state, current ledger: nothing runs.
     const again = await migrate("pedrohenridesign", site)
+
     expect(again.result.status).toBe("current")
     expect(again.calls.backup).toBe(0)
 
@@ -1014,6 +1063,7 @@ describe("initial site migrations", () => {
     await loseLedger(site.db)
     const revisions = (await revisionsOf(site, "pages", "inicio")).length
     const adopted = await migrate("pedrohenridesign", site)
+
     expect(adopted.result).toMatchObject({
       status: "applied",
       applied: [],
@@ -1064,6 +1114,7 @@ describe("initial site migrations", () => {
     await loseLedger(site.db)
 
     const again = await migrate("pedrohenridesign", site)
+
     expect(again.result).toMatchObject({
       applied: [],
       adopted: ["0001-v2-expand"],
@@ -1093,6 +1144,7 @@ describe("initial site migrations", () => {
         deps
       )
     )
+
     expect(codeOf(error)).toBe("missing-target")
     expect(error.message).toContain("pages/inicio")
     expect((await ledger(site.db)).map(row => row.status)).toEqual(["failed"])
@@ -1148,6 +1200,7 @@ describe("initial site migrations", () => {
     const mediaBefore = await site.db.selectFrom("media").select("id").execute()
 
     const first = await migrate("brunabraz", site)
+
     expect(first.result).toMatchObject({
       applied: ["0001-layout-expand"],
       adopted: [],
@@ -1158,12 +1211,14 @@ describe("initial site migrations", () => {
       .selectAll()
       .where("id", "=", "byline-bruna")
       .executeTakeFirstOrThrow()
+
     expect(byline).toMatchObject({
       display_name: "Bruna (editor)",
       avatar_media_id: "media-avatar",
       website_url: "https://brunabraz.com.br/aula-ingles-particular",
     })
     expect(byline.bio).toStartWith("Dou aula de inglês")
+
     const values = await site.db
       .selectFrom("_emdash_byline_field_values")
       .innerJoin(
@@ -1174,6 +1229,7 @@ describe("initial site migrations", () => {
       .select(["_emdash_byline_fields.slug as slug", "value"])
       .orderBy("_emdash_byline_fields.sort_order")
       .execute()
+
     expect(
       values.map(row => [row.slug, JSON.parse(row.value ?? "null")])
     ).toEqual([
@@ -1188,6 +1244,7 @@ describe("initial site migrations", () => {
 
     await loseLedger(site.db)
     const adopted = await migrate("brunabraz", site)
+
     expect(adopted.result).toMatchObject({
       applied: [],
       adopted: ["0001-layout-expand"],
@@ -1210,6 +1267,7 @@ describe("initial site migrations", () => {
         deps
       )
     )
+
     expect(codeOf(error)).toBe("missing-media")
     expect((await ledger(site.db)).map(row => row.status)).toEqual(["failed"])
     expect(await menuLabels(site.db, "blog")).toEqual([])

@@ -9,6 +9,7 @@ describe("SunFigure", () => {
       props: { caption: "A caption", captionClass: "cap" },
       slots: { default: "<img>" },
     })
+
     expect(html).toMatch(/<figure class="sun-figure[^"]*"/)
     expect(html).not.toContain("sun-figure--overlay")
     expect(html).toMatch(
@@ -20,6 +21,7 @@ describe("SunFigure", () => {
     const html = await renderAstro(componentUrl, {
       props: { caption: "x", captionPlacement: "overlay", align: "left" },
     })
+
     expect(html).toContain("sun-figure--overlay")
     expect(html).toContain("sun-figure--left")
   })
@@ -28,6 +30,7 @@ describe("SunFigure", () => {
     const html = await renderAstro(componentUrl, {
       slots: { default: "<img>" },
     })
+
     expect(html).not.toContain("figcaption")
     expect(html).not.toContain("style=")
   })
@@ -36,6 +39,7 @@ describe("SunFigure", () => {
     const html = await renderAstro(componentUrl, {
       props: { maxWidth: 400, style: "color: red" },
     })
+
     expect(html).toContain('style="--cap: 400px; color: red"')
   })
 })

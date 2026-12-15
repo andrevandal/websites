@@ -36,6 +36,7 @@ test("unrelated scripts and rollout test files add no sites", () => {
     "scripts/seed-extensions.ts",
     "scripts/utils/cloudflare.ts",
   ]
+
   expect(includeRolloutApps(apps, files)).toBe(apps)
 })
 
@@ -56,6 +57,7 @@ test("does not duplicate CMS sites that are already affected", () => {
 
 test("a site migration change keeps only its owning site", () => {
   const apps = ["brunabraz"]
+
   expect(
     includeRolloutApps(apps, [
       "websites/brunabraz/seed/migrations/0002-test.ts",
@@ -68,6 +70,7 @@ test("CLI prints the affected apps for Moon changed files", () => {
     '["images","vandallabs"]',
     '{"files":["scripts/cms-rollout-data.ts"]}'
   )
+
   expect(result.exitCode).toBe(0)
   expect(JSON.parse(result.stdout.toString())).toEqual([
     "images",

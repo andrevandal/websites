@@ -17,7 +17,7 @@
     "consola": "catalog:tools",
     "hono": "catalog:server",
     "hono-rate-limiter": "catalog:server",
-    "sharp": "^0.35.2",
+    "sharp": "^0.35.6",
     "valibot": "catalog:utils"
   },
   "devDependencies": {
