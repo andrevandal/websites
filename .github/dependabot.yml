@@ -1,0 +1,95 @@
+# Weekly version updates. Security updates are repository settings, not this file.
+#
+# Bun: one entry at "/" is enough. Dependabot reads the root package.json,
+# every workspace package.json from its globs, bun.lock and bunfig.toml/patches
+# (it clones the repo), and since dependabot-core#16544 it also updates the
+# root `workspaces.catalogs`, which holds almost every version here. Nested
+# directories would be worse: a job on a workspace folder does not fetch the
+# root package.json, so it cannot see catalogs.
+#
+# Commit titles read `chore(deps): ...` / `ci(deps): ...`. Neither type makes
+# release-please cut a release, so a dependency bump never ships a site by
+# itself; commitlint (conventional config) has no scope-enum, so `deps` passes.
+#
+# Not covered, on purpose:
+# - docker: docker/images.Dockerfile pins oven/bun to the same version as
+#   .prototools and `packageManager`. Dependabot would bump only the Dockerfile
+#   and leave the three out of step. Bump all three together by hand.
+# - .prototools (node, moon, bun, proto): no Dependabot ecosystem reads it.
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Eight groups plus one PR per major would starve the default limit of 5.
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Wait for a release to age before proposing it, so a hijacked or yanked
+    # version is usually gone by then. Does not delay security updates.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    # @types/node must match the Node pinned in .prototools, not the newest.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    # A dependency joins the first group it matches, so specific groups come
+    # before the catch-all. Every group takes minor and patch only: a major
+    # matches no group and arrives as its own PR for a separate review.
+    groups:
+      emdash:
+        patterns: ["emdash", "@emdash-cms/*"]
+        update-types: ["minor", "patch"]
+      # Before astro: @astrojs/svelte also matches @astrojs/*.
+      svelte:
+        patterns: ["svelte", "@astrojs/svelte", "bits-ui"]
+        update-types: ["minor", "patch"]
+      astro:
+        patterns: ["astro", "astro-*", "@astrojs/*", "@astro-community/*"]
+        update-types: ["minor", "patch"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+        update-types: ["minor", "patch"]
+      react:
+        patterns: ["react", "react-dom"]
+        update-types: ["minor", "patch"]
+      types:
+        patterns: ["@types/*"]
+        update-types: ["minor", "patch"]
+      lint-format:
+        patterns:
+          - "oxlint"
+          - "oxfmt"
+          - "eslint"
+          - "eslint-*"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "prettier"
+          - "prettier-plugin-*"
+          - "@prettier/*"
+          - "@commitlint/*"
+          - "lefthook"
+        update-types: ["minor", "patch"]
+      other:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    # "/" scans .github/workflows and a root action.yml only. The composite
+    # actions under .github/actions hold their own `uses:` lines.
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    cooldown:
+      default-days: 7
+    # Actions are pinned to a major tag (actions/checkout@v7), so almost every
+    # update is a major bump. One PR for all of them keeps this quiet.
+    groups:
+      github-actions:
+        patterns: ["*"]
