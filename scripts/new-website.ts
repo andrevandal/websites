@@ -557,18 +557,14 @@ const updateCleanupMatrix = (content: string, slug: string) =>
   )
 
 const updateReleaseWorkflow = (content: string, slug: string) => {
-  if (content.includes(`websites/${slug}--release_created`))
-    throw alreadyRegistered(slug)
-  const match = content.match(/^(?<indentation>\s*)'(?<entries>\[.*\])'\)$/m)
+  const match = content.match(/^(?<prefix>\s*sites=')(?<entries>\[.*\])'$/m)
   if (!match?.groups)
     throw new Error("Release workflow has no released websites list.")
-  const alias = `site_${slug.replaceAll(/[^a-z0-9]/g, "_")}`
-  const { indentation, entries } = match.groups
-  const releaseArg = `${indentation}--argjson ${alias} "$([ "\${{ steps.release.outputs['websites/${slug}--release_created'] }}" = "true" ] && echo true || echo false)" \\`
-  const releasedEntries = `${entries!.slice(0, -1)}, if $${alias} then "${slug}" else empty end]`
+  const sites = JSON.parse(match.groups["entries"]!) as string[]
+  if (sites.includes(slug)) throw alreadyRegistered(slug)
   return content.replace(
     match[0],
-    `${releaseArg}\n${indentation}'${releasedEntries}')`
+    `${match.groups["prefix"]}${JSON.stringify([...sites, slug]).replaceAll(",", ", ")}'`
   )
 }
 

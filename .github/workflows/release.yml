@@ -82,19 +82,24 @@ jobs:
             gh pr edit "$PR" --body-file "$RUNNER_TEMP/body.md"
           fi
 
+      # Each released site carries the commit release-please tagged: the push
+      # that triggers this run may be a later commit (a release PR merging
+      # while this run was queued), whose Main CI holds a different artifact set.
       - name: Compute released websites
         id: websites
         shell: bash
+        env:
+          RELEASE_OUTPUTS: ${{ toJSON(steps.release.outputs) }}
         run: |
-          json=$(jq -nc \
-            --argjson br "$([ "${{ steps.release.outputs['websites/brunabraz--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson cl "$([ "${{ steps.release.outputs['websites/clinicamauricioaraujo--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson tp "$([ "${{ steps.release.outputs['websites/transportugal--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson vl "$([ "${{ steps.release.outputs['websites/vandallabs--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson site_bellypao "$([ "${{ steps.release.outputs['websites/bellypao--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson site_pedrohenridesign "$([ "${{ steps.release.outputs['websites/pedrohenridesign--release_created'] }}" = "true" ] && echo true || echo false)" \
-            --argjson site_gruice "$([ "${{ steps.release.outputs['websites/gruice--release_created'] }}" = "true" ] && echo true || echo false)" \
-            '[if $br then "brunabraz" else empty end, if $cl then "clinicamauricioaraujo" else empty end, if $tp then "transportugal" else empty end, if $vl then "vandallabs" else empty end, if $site_bellypao then "bellypao" else empty end, if $site_pedrohenridesign then "pedrohenridesign" else empty end, if $site_gruice then "gruice" else empty end]')
+          sites='["brunabraz", "clinicamauricioaraujo", "transportugal", "vandallabs", "bellypao", "pedrohenridesign", "gruice"]'
+          json=$(jq -c --argjson sites "$sites" '
+            . as $out
+            | [$sites[]
+              | select($out["websites/\(.)--release_created"] == "true")
+              | {target: ., sha: $out["websites/\(.)--sha"]}
+              | if (.sha | type == "string" and test("^[0-9a-f]{40}$")) then .
+                else error("release-please reported no valid commit SHA for \(.target): \(.sha)") end]
+          ' <<<"$RELEASE_OUTPUTS")
           echo "released=$json" >> "$GITHUB_OUTPUT"
 
   deploy-images-production:
@@ -128,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJson(needs.release.outputs.websites_released) }}
+        include: ${{ fromJson(needs.release.outputs.websites_released) }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -136,6 +141,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          ref: ${{ matrix.sha }}
           fetch-depth: 0
 
       - name: Init
@@ -145,7 +151,7 @@ jobs:
         uses: ./.github/actions/promote
         with:
           target: ${{ matrix.target }}
-          sha: ${{ github.sha }}
+          sha: ${{ matrix.sha }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           infisical-identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           infisical-project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}

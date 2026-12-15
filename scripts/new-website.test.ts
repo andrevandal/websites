@@ -84,19 +84,23 @@ const releasedWebsites = async (root: string, slug: string) => {
   const step = Object.values(workflow.jobs)
     .flatMap(job => job.steps ?? [])
     .find(candidate => candidate.id === "websites")
-  const script = (step?.run ?? "").replaceAll(
-    /\$\{\{ steps\.release\.outputs\['websites\/(?<site>[^']+)--release_created'\] \}\}/g,
-    (_match, site: string) => (site === slug ? "true" : "false")
-  )
   const output = join(root, "github-output")
   await writeFile(output, "")
-  await execa("bash", ["-e", "-o", "pipefail", "-c", script], {
-    env: { GITHUB_OUTPUT: output },
+  await execa("bash", ["-e", "-o", "pipefail", "-c", step?.run ?? ""], {
+    env: {
+      GITHUB_OUTPUT: output,
+      RELEASE_OUTPUTS: JSON.stringify({
+        [`websites/${slug}--release_created`]: "true",
+        [`websites/${slug}--sha`]: "a".repeat(40),
+      }),
+    },
   })
   const released = (await readFile(output, "utf8")).match(
     /^released=(?<json>.*)$/m
   )
-  return JSON.parse(released?.groups?.["json"] ?? "null") as string[]
+  return (
+    JSON.parse(released?.groups?.["json"] ?? "null") as { target: string }[]
+  ).map(({ target }) => target)
 }
 
 const generatedFiles = async (root: string) => {
