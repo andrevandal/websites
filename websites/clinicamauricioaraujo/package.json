@@ -26,7 +26,6 @@
     "@iconify-json/streamline-logos": "catalog:icons",
     "@iconify/json": "catalog:icons",
     "cnfast": "catalog:tailwind",
-    "vite": "catalog:vite",
-    "wrangler": "catalog:tools"
+    "vite": "catalog:vite"
   }
 }

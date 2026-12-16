@@ -29,7 +29,6 @@
     "@astrojs/node": "^11.2.0",
     "@astrojs/svelte": "catalog:svelte",
     "svelte": "catalog:svelte",
-    "vite": "catalog:vite",
-    "wrangler": "catalog:tools"
+    "vite": "catalog:vite"
   }
 }

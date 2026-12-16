@@ -20,7 +20,6 @@
   "devDependencies": {
     "@astrojs/svelte": "catalog:svelte",
     "svelte": "catalog:svelte",
-    "vite": "catalog:vite",
-    "wrangler": "catalog:tools"
+    "vite": "catalog:vite"
   }
 }
