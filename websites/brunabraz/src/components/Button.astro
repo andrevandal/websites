@@ -1,16 +1,13 @@
 ﻿---
 import { SunButton, SunIcon } from "@vandal-websites/sun-ui/astro"
+import type { ButtonProps } from "@vandal-websites/sun-ui/astro"
 import { cn } from "@vandal-websites/sun-ui"
-import type { Polymorphic } from "astro/types"
 
-type AllowedTags = "button" | "a"
 type Variant = "primary" | "secondary" | "secondary-inverted"
 type AllowedIcons = "globe-outline" | "whatsapp" | "chevron-right"
 
-type Props<Tag extends AllowedTags = AllowedTags> = Polymorphic<{ as: Tag }> & {
+type Props = ButtonProps & {
   variant?: Variant
-  block?: boolean
-  centered?: boolean
   iconName?: AllowedIcons
 }
 

@@ -1,8 +1,9 @@
 ---
-import type { ButtonProps, AllowedTags } from "./Button.props.ts"
+import type { HTMLAttributes } from "astro/types"
+import type { ButtonProps } from "./Button.props.ts"
 import { cn } from "../../index"
 
-type Props<Tag extends AllowedTags> = ButtonProps<Tag>
+type Props = ButtonProps
 
 const {
   as: Tag = "button",
@@ -15,8 +16,10 @@ const {
 
 const isLink = Tag === "a"
 
-const isExternalLink = href ? /^https?:\/\//i.test(href) : false
+const isExternalLink = href ? /^https?:\/\//i.test(String(href)) : false
 
+// `<Tag>` must accept the attributes of `<a>` and `<button>` at once, and their
+// `type` differs, so assert it here; `ButtonProps` keeps each tag to its own.
 const customProps = {
   ...(isLink && {
     href,
@@ -24,7 +27,7 @@ const customProps = {
     rel: isExternalLink ? "noopener noreferrer" : undefined,
   }),
   ...props,
-}
+} as HTMLAttributes<"a"> & HTMLAttributes<"button">
 ---
 
 <Tag

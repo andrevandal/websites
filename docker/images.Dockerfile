@@ -5,7 +5,6 @@ FROM base AS deps
 # Pruned workspace manifests + lockfile, generated before the build by
 # `moon docker scaffold images` (see .github/workflows/container.yml).
 COPY .moon/docker/configs ./
-COPY patches ./patches
 RUN bun install --frozen-lockfile --ignore-scripts
 
 FROM base AS sharp-deps

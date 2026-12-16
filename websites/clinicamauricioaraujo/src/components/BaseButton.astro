@@ -1,6 +1,6 @@
 ---
-import type { Polymorphic } from "astro/types"
 import { SunButton } from "@vandal-websites/sun-ui/astro"
+import type { ButtonProps } from "@vandal-websites/sun-ui/astro"
 
 import { cn } from "#/utils"
 
@@ -16,18 +16,14 @@ type CustomProps = {
     | "brand"
     | "brand-outline"
   reverse?: boolean
-  block?: boolean
-  centered?: boolean
   size?: Sizes
   increaseSize?: boolean
 }
 
-type Props<T extends "a" | "button"> = Polymorphic<{ as: T }> & CustomProps
+type Props = ButtonProps & CustomProps
 
 const {
-  as: Tag = "button",
   class: className,
-  href,
   variant,
   reverse,
   size = "base",
@@ -39,8 +35,6 @@ const {
 ---
 
 <SunButton
-  as={Tag}
-  href={href?.toString()}
   block={block}
   centered={centered}
   className={cn(

@@ -85,9 +85,9 @@
       "astro": {
         "astro": "^7.5.1",
         "@astrojs/cloudflare": "^14.4.11",
-        "@astrojs/check": "^0.9.9",
+        "@astrojs/check": "^0.9.12",
         "@astro-community/astro-embed-youtube": "^0.5.10",
-        "@astrojs/ts-plugin": "^1.10.9",
+        "@astrojs/ts-plugin": "^1.11.1",
         "astro-iconset": "^0.0.6"
       },
       "svelte": {
@@ -185,8 +185,5 @@
   "engines": {
     "node": "26.15.0"
   },
-  "packageManager": "bun@1.4.5",
-  "patchedDependencies": {
-    "@volar/kit@2.4.28": "patches/@volar__kit@2.4.28.patch"
-  }
+  "packageManager": "bun@1.4.5"
 }

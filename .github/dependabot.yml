@@ -40,14 +40,6 @@ updates:
       # @types/node must match the Node pinned in .prototools, not the newest.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # @astrojs/check and @astrojs/ts-plugin: the newer checker reports 2
-      # errors in packages/sun-ui Button.astro. Held in PR #32 until the
-      # Button fix lands; drop both entries then. See #33
-      # (https://github.com/andrevandal/websites/issues/33).
-      - dependency-name: "@astrojs/check"
-        versions: [">0.9.10"]
-      - dependency-name: "@astrojs/ts-plugin"
-        versions: [">1.10.11"]
       # Must equal the exact Kumo @emdash-cms/admin pins (2.19.0 for EmDash
       # 1.8.0; emdash-cms/emdash `pnpm-workspace.yaml` catalog). Another
       # version leaves plugin admin controls unstyled. Bump by hand in the
@@ -75,9 +67,8 @@ updates:
     # releases of tsdown, oxfmt, publint, cnfast, hono-rate-limiter and
     # @hono/valibot-validator land inside groups; read those PRs' changelogs.
     groups:
-      # Before astro, which also matches @astrojs/*. Its own group so the
-      # held checker (see ignore above) cannot block the other Astro updates
-      # once the ignore entries go.
+      # Before astro, which also matches @astrojs/*. Its own group so a stricter
+      # checker release (new type errors) cannot block the other Astro updates.
       astro-check:
         patterns: ["@astrojs/check", "@astrojs/ts-plugin"]
         update-types: ["minor", "patch"]
