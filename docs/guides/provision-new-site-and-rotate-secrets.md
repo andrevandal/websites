@@ -14,7 +14,7 @@ Non-production hosts are not public: a site's staging hostname and its `<site>-s
 
 Each site declares its staging hostname in its own `cloudflare.config.ts`, for example `defineSiteConfig({ name: "vandallabs", stagingHostname: "beta.vandallabs.com.br" })`. `bun run website:new <domain-style-slug>` writes it as `beta.<slug>`. A site without a domain yet (`workersDev: true`) omits it, and only its Worker is protected; any other site without one fails the staging deploy.
 
-The staging deploy (`scripts/deploy.ts version-upload --stage staging`) runs `ensureStagingAccess` after the staging Worker exists. It finds the application by name, adds only the destinations the site is missing (a `preview_worker` destination for `<site>-staging` and a `public` one for the staging hostname), writes the application back with its other settings and policy ids, and does nothing when both are present. It never removes a destination.
+The staging deploy (`scripts/deploy.ts version-upload --stage staging`) runs `ensureStagingAccess` after the staging Worker exists. It finds the application by name, adds only the destinations the site is missing (a `preview_worker` destination for `<site>-staging` and a `public` one for the staging hostname), writes the application back with its other settings and policy ids, and does nothing when both are present. A destination already held by any other Access application (Cloudflare allows one application per destination) counts as present and is logged, not moved. It never removes a destination.
 
 `CLOUDFLARE_API_TOKEN` needs the account permission **Access: Apps and Policies Edit** besides its deploy permissions. Without it the staging deploy fails with an error naming that permission. Fix it on the token; do not skip the step.
 

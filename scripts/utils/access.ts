@@ -56,7 +56,7 @@ const accessFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
   }
 }
 
-const findStagingApp = async (accountId: string): Promise<AccessApp> => {
+const listApps = async (accountId: string): Promise<AccessApp[]> => {
   const apps: AccessApp[] = []
   let page = 1
 
@@ -73,6 +73,10 @@ const findStagingApp = async (accountId: string): Promise<AccessApp> => {
     page += 1
   }
 
+  return apps
+}
+
+const pickStagingApp = (apps: AccessApp[]): AccessApp => {
   const matches = apps.filter(app => app.name === STAGING_APP_NAME)
   const [app] = matches
 
@@ -129,7 +133,8 @@ const ensureStagingAccess = async ({
     throw new Error(`"${hostname}" is not a hostname for the staging site.`)
 
   const accountId = requireEnv("CLOUDFLARE_ACCOUNT_ID")
-  const app = await findStagingApp(accountId)
+  const apps = await listApps(accountId)
+  const app = pickStagingApp(apps)
   const destinations = app.destinations ?? []
   const required: Destination[] = [
     {
@@ -138,9 +143,24 @@ const ensureStagingAccess = async ({
     },
     ...(hostname ? [{ type: "public", uri: hostname }] : []),
   ]
-  const added = required.filter(
-    destination => !hasDestination(destinations, destination)
-  )
+  // Cloudflare allows a destination in one application only, so one already
+  // held by another application counts as protected.
+  const added = required.filter(destination => {
+    if (hasDestination(destinations, destination)) return false
+    const holder = apps.find(
+      other =>
+        other.id !== app.id &&
+        hasDestination(other.destinations ?? [], destination)
+    )
+
+    if (holder) {
+      console.info(
+        `[info] ${destination.type} destination ${destination.uri ?? destination.worker_id} is already protected by Access app "${holder.name}"`
+      )
+    }
+
+    return !holder
+  })
 
   if (added.length === 0) return { added }
 

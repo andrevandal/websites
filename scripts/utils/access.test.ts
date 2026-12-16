@@ -49,6 +49,7 @@ const app = {
 const withApi = async (
   options: {
     apps?: unknown[]
+    pages?: unknown[][]
     denyAccess?: boolean
   },
   run: (
@@ -86,8 +87,18 @@ const withApi = async (
     }
     const ok = (result: unknown, result_info?: unknown) =>
       Response.json({ success: true, errors: [], result, result_info })
-    if (path === "/accounts/acct/access/apps" && method === "GET")
+    if (path === "/accounts/acct/access/apps" && method === "GET") {
+      if (options.pages) {
+        const page = Number(url.searchParams.get("page"))
+
+        return ok(options.pages[page - 1], {
+          page,
+          total_pages: options.pages.length,
+        })
+      }
+
       return ok(options.apps ?? [app], { page: 1, total_pages: 1 })
+    }
 
     if (path === "/accounts/acct/workers/scripts") {
       return ok([
@@ -116,6 +127,43 @@ describe("ensureStagingAccess", () => {
       ],
     }
     await withApi({ apps: [complete] }, async calls => {
+      expect(await ensureStagingAccess({ stagingWorker, hostname })).toEqual({
+        added: [],
+      })
+      expect(calls.some(call => call.method === "PUT")).toBe(false)
+    })
+  })
+
+  const other = {
+    id: "app-2",
+    name: "brunabraz-staging - Cloudflare Workers",
+    destinations: [
+      { type: "preview_worker", worker_id: "tag-vandal" },
+      { type: "public", uri: hostname },
+    ],
+  }
+
+  test("accepts destinations held by another Access app without a PUT", async () => {
+    await withApi({ apps: [app, other] }, async calls => {
+      expect(await ensureStagingAccess({ stagingWorker, hostname })).toEqual({
+        added: [],
+      })
+      expect(calls.some(call => call.method === "PUT")).toBe(false)
+    })
+  })
+
+  test("adds only destinations no app holds", async () => {
+    const partial = { ...other, destinations: [other.destinations[0]] }
+    await withApi({ apps: [app, partial] }, async calls => {
+      expect(await ensureStagingAccess({ stagingWorker, hostname })).toEqual({
+        added: [{ type: "public", uri: hostname }],
+      })
+      expect(calls.filter(call => call.method === "PUT")).toHaveLength(1)
+    })
+  })
+
+  test("finds a holder on a later page", async () => {
+    await withApi({ pages: [[app], [other]] }, async calls => {
       expect(await ensureStagingAccess({ stagingWorker, hostname })).toEqual({
         added: [],
       })
