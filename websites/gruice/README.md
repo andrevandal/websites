@@ -24,9 +24,9 @@ websites/gruice/
 │   ├── styles/global.css
 │   └── utils/        image URLs and calculator maths
 ├── astro.config.js
+├── cloudflare.config.ts
 ├── moon.yml
-├── tsconfig.json
-└── wrangler.json
+└── tsconfig.json
 ```
 
 ## Page
@@ -96,7 +96,7 @@ S3_PUBLIC_URL=http://localhost:8788 moon run gruice:dev
 
 ## Deployment
 
-Every Stage is the one Cloudflare Worker `gruice` (`wrangler.json`):
+Every Stage is the one Cloudflare Worker `gruice` (`cloudflare.config.ts`):
 
 | Stage        | Deployed as                                                        | KV namespace     |
 | ------------ | ------------------------------------------------------------------ | ---------------- |

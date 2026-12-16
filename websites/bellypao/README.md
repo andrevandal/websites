@@ -22,9 +22,9 @@ websites/bellypao/
 │   ├── pages/index.astro
 │   └── styles/global.css
 ├── astro.config.js
+├── cloudflare.config.ts
 ├── moon.yml
-├── tsconfig.json
-└── wrangler.json
+└── tsconfig.json
 ```
 
 ## Local development
@@ -85,7 +85,7 @@ matching glyphs for `bread`, `clock`, `map-pin`, `facebook`, `whatsapp`, `phone`
 
 ## Deployment
 
-Every Stage is the one Cloudflare Worker `bellypao` (`wrangler.json`):
+Every Stage is the one Cloudflare Worker `bellypao` (`cloudflare.config.ts`):
 
 | Stage        | Deployed as                                                        | KV namespace       |
 | ------------ | ------------------------------------------------------------------ | ------------------ |
