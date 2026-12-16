@@ -186,37 +186,33 @@ jobs:
         if: github.event_name == 'pull_request' && steps.deploy.outputs.url != ''
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
-          # Selected EmDash previews sit behind Cloudflare Access. Lighthouse
-          # audits a local proxy that adds the Service Auth token, so the token
-          # never reaches the browser, other origins or the report.
-          ACCESS_PROTECTED: ${{ matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz' }}
+          # Every preview sits behind Cloudflare Access. Lighthouse audits a
+          # local proxy that adds the Service Auth token, so the token never
+          # reaches the browser, other origins or the report.
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
-          audit_url="$PREVIEW_URL"
-          secret=""
-          if [ "$ACCESS_PROTECTED" = "true" ]; then
-            if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
-              echo "::warning::Skipping Lighthouse: ${{ matrix.app }} previews are behind Cloudflare Access and CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET are not set"
-              exit 0
-            fi
-            secret="$CF_ACCESS_CLIENT_SECRET"
-            ACCESS_PROXY_TARGET="$PREVIEW_URL" ACCESS_PROXY_PORT=8788 \
-              bun scripts/ci/access-proxy.ts &
-            proxy_pid=$!
-            trap 'kill "$proxy_pid"' EXIT
-            # only the proxy gets the token; Lighthouse and Chrome never see it
-            unset CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET
-            for _ in $(seq 1 30); do
-              curl -s -o /dev/null http://127.0.0.1:8788/ && break
-              sleep 1
-            done
-            audit_url="http://127.0.0.1:8788/"
+          # fail closed: without the token Lighthouse would audit and upload
+          # the Access login page as if it were the site
+          if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
+            echo "::warning::Skipping Lighthouse: ${{ matrix.app }} previews are behind Cloudflare Access and CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET are not set"
+            exit 0
           fi
-          bunx @lhci/cli@0.17.x collect --url="$audit_url"
+          secret="$CF_ACCESS_CLIENT_SECRET"
+          ACCESS_PROXY_TARGET="$PREVIEW_URL" ACCESS_PROXY_PORT=8788 \
+            bun scripts/ci/access-proxy.ts &
+          proxy_pid=$!
+          trap 'kill "$proxy_pid"' EXIT
+          # only the proxy gets the token; Lighthouse and Chrome never see it
+          unset CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET
+          for _ in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:8788/ && break
+            sleep 1
+          done
+          bunx @lhci/cli@0.17.x collect --url="http://127.0.0.1:8788/"
           # the report below goes to public storage: fail closed if the token
           # is anywhere in the results
-          if [ -n "$secret" ] && grep -rqF -- "$secret" .lighthouseci; then
+          if grep -rqF -- "$secret" .lighthouseci; then
             echo "::error::The Access service token is in the Lighthouse results; not uploading"
             exit 1
           fi
