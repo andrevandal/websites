@@ -60,45 +60,43 @@ const isGif = src.toLowerCase().endsWith(".gif")
 const alt = node.alt ?? asset.alt ?? ""
 ---
 
-{
-  src && (
-    <SunFigure
-      caption={node.caption}
-      align={node.alignment}
-      maxWidth={layout.maxWidth}
-      class:list={["sun-pt-image", className]}
-      captionClass={captionClass}
-    >
-      {(() => {
-        const picture = (
-          <SunPicture
-            src={src}
-            alt={alt}
-            title={node.title}
-            width={layout.baseWidth}
-            height={layout.baseHeight}
-            breakpoints={layout.breakpoints}
-            sizes={layout.sizes}
-            format={isGif ? "gif" : "auto"}
-            quality={90}
-            loading="lazy"
-          />
-        )
-        return linkHref ? (
-          <a
-            href={linkHref}
-            target={newTab ? "_blank" : undefined}
-            rel={newTab ? "noopener noreferrer" : undefined}
-          >
-            {picture}
-          </a>
-        ) : (
-          picture
-        )
-      })()}
-    </SunFigure>
-  )
-}
+{src && (
+  <SunFigure
+    caption={node.caption}
+    align={node.alignment}
+    maxWidth={layout.maxWidth}
+    class:list={["sun-pt-image", className]}
+    captionClass={captionClass}
+  >
+    {(() => {
+      const picture = (
+        <SunPicture
+          src={src}
+          alt={alt}
+          title={node.title}
+          width={layout.baseWidth}
+          height={layout.baseHeight}
+          breakpoints={layout.breakpoints}
+          sizes={layout.sizes}
+          format={isGif ? "gif" : "auto"}
+          quality={90}
+          loading="lazy"
+        />
+      )
+      return linkHref ? (
+        <a
+          href={linkHref}
+          target={newTab ? "_blank" : undefined}
+          rel={newTab ? "noopener noreferrer" : undefined}
+        >
+          {picture}
+        </a>
+      ) : (
+        picture
+      )
+    })()}
+  </SunFigure>
+)}
 
 <style>
   .sun-pt-image :global(img) {

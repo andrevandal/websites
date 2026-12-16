@@ -23,13 +23,10 @@ const defaultCtaHref = buildWhatsAppLink(
 )
 ---
 
-<div
-  class="border-cambridge/25 relative z-10 flex w-full max-w-[472px] flex-col gap-8 border bg-white p-4 pt-8 sm:p-8 sm:pb-[2.3125rem]"
->
+<div class="border-cambridge/25 relative z-10 flex w-full max-w-[472px] flex-col gap-8 border bg-white p-4 pt-8 sm:p-8 sm:pb-[2.3125rem]">
   <Heading as="h2" class="text-tobago text-section-heading text-center">
-    Escolha o ritmo que <em class="text-giraffe-brown italic"
-      >funciona pra você</em
-    >
+    Escolha o ritmo que{" "}
+    <em class="text-giraffe-brown italic">funciona pra você</em>
   </Heading>
   <div class="flex flex-col gap-6" data-pricing-tabs>
     <div
@@ -39,24 +36,23 @@ const defaultCtaHref = buildWhatsAppLink(
     >
       <span
         class="bg-giraffe-brown pointer-events-none absolute inset-y-0.5 z-0 rounded-full transition-[transform,width] duration-300 ease-out"
-        data-pricing-indicator></span>
-      {
-        [
-          ["Individuais", "individual"],
-          ["Em dupla", "dupla"],
-          ["Conversação", "conversacao"],
-        ].map(([label, value], i) => (
-          <button
-            type="button"
-            data-group="modalidade"
-            data-value={value}
-            aria-pressed={i === 0}
-            class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300"
-          >
-            {label}
-          </button>
-        ))
-      }
+        data-pricing-indicator
+      ></span>
+      {[
+        ["Individuais", "individual"],
+        ["Em dupla", "dupla"],
+        ["Conversação", "conversacao"],
+      ].map(([label, value], i) => (
+        <button
+          type="button"
+          data-group="modalidade"
+          data-value={value}
+          aria-pressed={i === 0}
+          class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300"
+        >
+          {label}
+        </button>
+      ))}
     </div>
     <div
       class="border-giraffe-brown relative flex h-10 overflow-hidden rounded-full border p-0.5 text-sm"
@@ -65,20 +61,19 @@ const defaultCtaHref = buildWhatsAppLink(
     >
       <span
         class="bg-giraffe-brown pointer-events-none absolute inset-y-0.5 z-0 rounded-full transition-[transform,width] duration-300 ease-out"
-        data-pricing-indicator></span>
-      {
-        ["1x por semana", "2x por semana"].map((label, i) => (
-          <button
-            type="button"
-            data-group="frequencia"
-            data-value={i === 0 ? "1" : "2"}
-            aria-pressed={i === 0}
-            class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300"
-          >
-            {label}
-          </button>
-        ))
-      }
+        data-pricing-indicator
+      ></span>
+      {["1x por semana", "2x por semana"].map((label, i) => (
+        <button
+          type="button"
+          data-group="frequencia"
+          data-value={i === 0 ? "1" : "2"}
+          aria-pressed={i === 0}
+          class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300"
+        >
+          {label}
+        </button>
+      ))}
     </div>
     <div
       class="border-giraffe-brown relative flex h-10 overflow-hidden rounded-full border p-0.5 text-sm"
@@ -87,20 +82,19 @@ const defaultCtaHref = buildWhatsAppLink(
     >
       <span
         class="bg-giraffe-brown pointer-events-none absolute inset-y-0.5 z-0 rounded-full transition-[transform,width] duration-300 ease-out"
-        data-pricing-indicator></span>
-      {
-        ["3", "6", "9", "12"].map((months, i) => (
-          <button
-            type="button"
-            data-group="duracao"
-            data-value={months}
-            aria-pressed={i === 0}
-            class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {months} meses
-          </button>
-        ))
-      }
+        data-pricing-indicator
+      ></span>
+      {["3", "6", "9", "12"].map((months, i) => (
+        <button
+          type="button"
+          data-group="duracao"
+          data-value={months}
+          aria-pressed={i === 0}
+          class="aria-pressed:text-white-chocolate relative z-10 flex flex-1 cursor-pointer items-center justify-center rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {months} meses
+        </button>
+      ))}
     </div>
   </div>
   <div class="text-tobago text-body-small">
@@ -126,26 +120,25 @@ const defaultCtaHref = buildWhatsAppLink(
       class="bg-dark-green text-white-chocolate flex items-center justify-between px-4 py-2 font-medium"
       data-pricing-cta
     >
-      <span
-        >Contrate por <strong data-cta-text
-          >{defaultLessonPackage.quantidadeParcelas}x de R$ {
-            defaultLessonPackage.valorParcela
-          }</strong
-        ></span
-      >
-      <span
-        class="bg-cambridge/25 border-cambridge/50 flex size-10 items-center justify-center border"
-        ><SunIcon
+      <span>
+        Contrate por{" "}
+        <strong data-cta-text>
+          {defaultLessonPackage.quantidadeParcelas}x de R${" "}
+          {defaultLessonPackage.valorParcela}
+        </strong>
+      </span>
+      <span class="bg-cambridge/25 border-cambridge/50 flex size-10 items-center justify-center border">
+        <SunIcon
           name="whatsapp"
           width={24}
           height={24}
           class="text-white-chocolate"
-        /></span
-      >
+        />
+      </span>
     </a>
-    <span class="underline-dotted text-center text-xs font-medium"
-      >valor por pessoa</span
-    >
+    <span class="underline-dotted text-center text-xs font-medium">
+      valor por pessoa
+    </span>
   </div>
 </div>
 

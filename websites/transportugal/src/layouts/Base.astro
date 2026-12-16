@@ -36,9 +36,9 @@ const {
 <Layout
   title={title}
   description={description}
-  image={/^https?:/.test(image)
-    ? image
-    : assetUrl(getSecret, image, S3_PUBLIC_URL)}
+  image={
+    /^https?:/.test(image) ? image : assetUrl(getSecret, image, S3_PUBLIC_URL)
+  }
   url={url}
   schema={schema}
   links={links}

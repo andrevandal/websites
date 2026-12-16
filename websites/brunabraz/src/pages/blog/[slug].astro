@@ -42,19 +42,15 @@ const seo = getSeoMeta(post, {
     publishedAt={post.data.publishedAt}
     readingMinutes={minutes}
   />
-  <div
-    class="container grid grid-cols-[minmax(0,1fr)] gap-8 py-14 lg:grid-cols-[699px_389px] lg:items-start lg:gap-x-[128px] lg:py-20"
-  >
+  <div class="container grid grid-cols-[minmax(0,1fr)] gap-8 py-14 lg:grid-cols-[699px_389px] lg:items-start lg:gap-x-[128px] lg:py-20">
     <PostBody value={annotatedBody} />
     <TableOfContents entries={toc} />
   </div>
-  {
-    post.data.byline && (
-      <div class="container pb-14 lg:pb-20">
-        <div class="mt-10">
-          <AuthorCard byline={post.data.byline} />
-        </div>
+  {post.data.byline && (
+    <div class="container pb-14 lg:pb-20">
+      <div class="mt-10">
+        <AuthorCard byline={post.data.byline} />
       </div>
-    )
-  }
+    </div>
+  )}
 </BlogLayout>

@@ -57,9 +57,7 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
 ---
 
 <BaseLayout {...meta}>
-  <section
-    class="relative flex min-h-dvh w-full flex-col items-center bg-gray-900 pb-12 sm:h-full sm:max-h-168 sm:pb-0"
-  >
+  <section class="relative flex min-h-dvh w-full flex-col items-center bg-gray-900 pb-12 sm:h-full sm:max-h-168 sm:pb-0">
     <div class="sm:absolute sm:inset-0 sm:z-0" aria-hidden="true">
       <SunPicture
         src={heroMobileUrl}
@@ -88,13 +86,9 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
         class="aspect-[375/382] h-auto w-full sm:aspect-[1440/675] sm:size-full sm:object-cover"
       />
     </div>
-    <div
-      class="container flex h-full flex-1 items-center justify-center gap-4 text-center text-balance sm:relative sm:z-10 sm:mt-18 sm:items-start sm:text-left xl:gap-8"
-    >
+    <div class="container flex h-full flex-1 items-center justify-center gap-4 text-center text-balance sm:relative sm:z-10 sm:mt-18 sm:items-start sm:text-left xl:gap-8">
       <div class="flex flex-col gap-4">
-        <h1
-          class="text-2xl leading-[120%] font-medium tracking-[-0.72px] text-white sm:max-w-120 sm:text-[2.5rem] sm:tracking-[-1.2px]"
-        >
+        <h1 class="text-2xl leading-[120%] font-medium tracking-[-0.72px] text-white sm:max-w-120 sm:text-[2.5rem] sm:tracking-[-1.2px]">
           Transportando cargas entre São Paulo e Espírito Santo, com segurança
         </h1>
         <p class="text-base leading-[150%] text-gray-200 sm:max-w-[40ch]">
@@ -114,9 +108,7 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
   </section>
 
   <section id="sobre" class="flex w-full flex-col bg-gray-50">
-    <div
-      class="container flex flex-col items-center gap-8 py-14 xl:flex-row xl:justify-between xl:gap-6 xl:py-20"
-    >
+    <div class="container flex flex-col items-center gap-8 py-14 xl:flex-row xl:justify-between xl:gap-6 xl:py-20">
       <SunPicture
         src={aboutUrl}
         alt="Frota Transportugal"
@@ -133,9 +125,7 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
         wrapperClass="rounded-lg xl:flex-1"
         class="w-full"
       />
-      <div
-        class="flex w-full flex-col items-center gap-6 text-center text-balance xl:flex-1 xl:items-start xl:text-left"
-      >
+      <div class="flex w-full flex-col items-center gap-6 text-center text-balance xl:flex-1 xl:items-start xl:text-left">
         <div class="flex flex-col gap-2">
           <Eyebrown>A Transportugal</Eyebrown>
           <Heading>
@@ -167,43 +157,33 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
 
   <section id="servicos" class="flex w-full flex-col">
     <div class="container flex flex-col items-center gap-10 py-16">
-      <div
-        class="flex max-w-149 flex-col items-center justify-center gap-2 text-center text-balance"
-      >
+      <div class="flex max-w-149 flex-col items-center justify-center gap-2 text-center text-balance">
         <Eyebrown>SERVIÇOS</Eyebrown>
         <Heading>Uma operação completa para mover seu negócio</Heading>
       </div>
-      <div
-        class="flex w-full flex-col items-center gap-4 rounded-lg bg-gray-50 p-4 lg:gap-6 lg:p-6"
-      >
-        <div
-          class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 xl:grid-cols-3"
-        >
-          {
-            services.map(service => (
-              <div
-                class:list={[
-                  "flex flex-col items-start gap-3 rounded-lg border border-[#e6e3e3] bg-white p-4 sm:order-none lg:p-6",
-                  service.mobileOrder,
-                ]}
-              >
-                <div class="flex items-center justify-center rounded bg-[#af3741]/10 p-3">
-                  <SunIcon
-                    name={service.icon}
-                    width={32}
-                    height={32}
-                    class="text-[#af3741]"
-                  />
-                </div>
-                <p class="text-2xl font-medium text-[#1f1e1e]">
-                  {service.title}
-                </p>
-                <p class="text-base leading-relaxed text-[#6f6a6a]">
-                  {service.description}
-                </p>
+      <div class="flex w-full flex-col items-center gap-4 rounded-lg bg-gray-50 p-4 lg:gap-6 lg:p-6">
+        <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+          {services.map(service => (
+            <div
+              class:list={[
+                "flex flex-col items-start gap-3 rounded-lg border border-[#e6e3e3] bg-white p-4 sm:order-none lg:p-6",
+                service.mobileOrder,
+              ]}
+            >
+              <div class="flex items-center justify-center rounded bg-[#af3741]/10 p-3">
+                <SunIcon
+                  name={service.icon}
+                  width={32}
+                  height={32}
+                  class="text-[#af3741]"
+                />
               </div>
-            ))
-          }
+              <p class="text-2xl font-medium text-[#1f1e1e]">{service.title}</p>
+              <p class="text-base leading-relaxed text-[#6f6a6a]">
+                {service.description}
+              </p>
+            </div>
+          ))}
         </div>
         <Button
           as="a"
@@ -281,11 +261,11 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
 
   <section id="seguro-de-carga" class="flex w-full flex-col bg-gray-900">
     <div class="container flex flex-col items-center gap-8 px-4 py-14 xl:py-20">
-      <div
-        class="flex max-w-149 flex-col items-center gap-4 text-center text-balance"
-      >
+      <div class="flex max-w-149 flex-col items-center gap-4 text-center text-balance">
         <div class="flex flex-col gap-2">
-          <Eyebrown> SEGURO DE CARGA </Eyebrown>
+          <Eyebrown>
+            SEGURO DE CARGA
+          </Eyebrown>
           <Heading variant="dark">
             Sua carga sai segurada.<br />E a apólice está aqui.
           </Heading>
@@ -296,25 +276,19 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
         </p>
       </div>
 
-      <div
-        class="grid w-full max-w-[1009px] grid-cols-1 items-start gap-6 xl:grid-cols-2"
-      >
-        {
-          insurances.map(insurance => (
-            <div class="flex flex-col gap-2 rounded-lg bg-[#2c2a2a] p-6 xl:h-full">
-              <p class="text-base tracking-[1.6px] text-[#e0636e]">
-                {insurance.label}
-              </p>
-              <p class="text-2xl font-medium text-white">{insurance.title}</p>
-              <p class="text-base leading-relaxed text-[#b6b1b1]">
-                {insurance.description}
-              </p>
-            </div>
-          ))
-        }
-        <div
-          class="flex flex-col items-start gap-6 rounded-lg bg-white p-6 xl:col-span-2 xl:flex-row xl:items-center"
-        >
+      <div class="grid w-full max-w-[1009px] grid-cols-1 items-start gap-6 xl:grid-cols-2">
+        {insurances.map(insurance => (
+          <div class="flex flex-col gap-2 rounded-lg bg-[#2c2a2a] p-6 xl:h-full">
+            <p class="text-base tracking-[1.6px] text-[#e0636e]">
+              {insurance.label}
+            </p>
+            <p class="text-2xl font-medium text-white">{insurance.title}</p>
+            <p class="text-base leading-relaxed text-[#b6b1b1]">
+              {insurance.description}
+            </p>
+          </div>
+        ))}
+        <div class="flex flex-col items-start gap-6 rounded-lg bg-white p-6 xl:col-span-2 xl:flex-row xl:items-center">
           <div class="flex flex-1 flex-col gap-2 text-base">
             <p class="tracking-[1.6px] text-[#af3741]">NA PRÁTICA</p>
             <p class="leading-relaxed text-[#1f1e1e]">
@@ -323,9 +297,7 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
               da boa vontade da transportadora, está contratada.
             </p>
           </div>
-          <div
-            class="flex w-full flex-col border-t border-[#d9d5d5] pt-6 text-base text-[#6f6a6a] xl:w-fit xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8"
-          >
+          <div class="flex w-full flex-col border-t border-[#d9d5d5] pt-6 text-base text-[#6f6a6a] xl:w-fit xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
             <p>Apólice nº 5400043065</p>
             <p>Sura Seguros</p>
             <p>Vigente até 30 de abril de 2027</p>
@@ -336,12 +308,8 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
   </section>
 
   <section id="diferencial">
-    <div
-      class="container flex flex-col items-start gap-6 py-14 xl:grid xl:grid-cols-2 xl:grid-rows-2 xl:flex-row xl:gap-10 xl:gap-y-6 xl:py-20"
-    >
-      <div
-        class="flex flex-1 flex-col gap-6 text-center text-balance xl:col-start-1 xl:text-left"
-      >
+    <div class="container flex flex-col items-start gap-6 py-14 xl:grid xl:grid-cols-2 xl:grid-rows-2 xl:flex-row xl:gap-10 xl:gap-y-6 xl:py-20">
+      <div class="flex flex-1 flex-col gap-6 text-center text-balance xl:col-start-1 xl:text-left">
         <div class="flex flex-col gap-2">
           <Eyebrown>Nosso diferencial</Eyebrown>
           <Heading>Confiança não se promete.<br />Se entrega.</Heading>
@@ -352,26 +320,24 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
         </p>
       </div>
       <div class="flex flex-1 flex-col gap-2 xl:col-start-2 xl:row-span-2">
-        {
-          differentiators.map(item => (
-            <div class="flex flex-col gap-y-1.5 rounded-lg bg-[#f7f6f5] p-6 xl:flex-row xl:gap-x-6 xl:gap-y-0">
-              <div class="flex size-14 items-center justify-center rounded bg-[#af3741]/10 p-3">
-                <SunIcon
-                  name={item.icon}
-                  width={32}
-                  height={32}
-                  class="text-[#af3741]"
-                />
-              </div>
-              <div class="flex flex-1 flex-col gap-2">
-                <p class="text-2xl font-medium text-[#1f1e1e]">{item.title}</p>
-                <p class="text-base leading-relaxed text-[#6f6a6a]">
-                  {item.description}
-                </p>
-              </div>
+        {differentiators.map(item => (
+          <div class="flex flex-col gap-y-1.5 rounded-lg bg-[#f7f6f5] p-6 xl:flex-row xl:gap-x-6 xl:gap-y-0">
+            <div class="flex size-14 items-center justify-center rounded bg-[#af3741]/10 p-3">
+              <SunIcon
+                name={item.icon}
+                width={32}
+                height={32}
+                class="text-[#af3741]"
+              />
             </div>
-          ))
-        }
+            <div class="flex flex-1 flex-col gap-2">
+              <p class="text-2xl font-medium text-[#1f1e1e]">{item.title}</p>
+              <p class="text-base leading-relaxed text-[#6f6a6a]">
+                {item.description}
+              </p>
+            </div>
+          </div>
+        ))}
       </div>
       <Button
         as="a"
@@ -385,51 +351,41 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
   </section>
 
   <section class="bg-gray-50" id="qualidade">
-    <div
-      class="container flex flex-col items-start gap-6 py-16 xl:flex-row xl:justify-between"
-    >
+    <div class="container flex flex-col items-start gap-6 py-16 xl:flex-row xl:justify-between">
       <div class="flex w-full max-w-[389px] flex-col gap-6 self-center">
         <div class="flex flex-col gap-2 text-center text-balance xl:text-left">
           <Eyebrown>GESTÃO DA QUALIDADE</Eyebrown>
           <Heading>O que analisamos mensalmente</Heading>
         </div>
-        <p
-          class="text-center text-base leading-relaxed text-balance text-[#6f6a6a] xl:text-left"
-        >
+        <p class="text-center text-base leading-relaxed text-balance text-[#6f6a6a] xl:text-left">
           Medir é o primeiro passo para melhorar. O segundo é contar o resultado
           para quem pagou pelo serviço.
         </p>
       </div>
-      <div
-        class="flex w-full max-w-fit flex-wrap items-start justify-between xl:grid xl:grid-cols-2 xl:gap-x-6"
-      >
-        {
-          qualityIndicators.map(item => (
-            <div class="flex w-full items-center gap-3 border-t border-[#d9d5d5] py-4 last:border-b xl:nth-[5]:border-b">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="32"
-                height="32"
-                viewBox="0 0 32 32"
-                fill="none"
-              >
-                <path
-                  opacity="0.99"
-                  d="M13.7507 21.4585C13.5754 21.4586 13.4018 21.4242 13.2398 21.3572C13.0778 21.2901 12.9307 21.1918 12.8067 21.0678L9.05739 17.3172C8.81451 17.0657 8.68012 16.7289 8.68316 16.3793C8.68619 16.0297 8.82642 15.6953 9.07363 15.4481C9.32084 15.2009 9.65526 15.0606 10.0049 15.0576C10.3544 15.0546 10.6913 15.1889 10.9427 15.4318L13.7494 18.2398L21.0574 10.9332C21.3098 10.6961 21.6446 10.5666 21.9908 10.5719C22.3371 10.5773 22.6676 10.7172 22.9126 10.962C23.1575 11.2067 23.2977 11.5372 23.3033 11.8835C23.3089 12.2297 23.1796 12.5646 22.9427 12.8172L14.6921 21.0678C14.4421 21.3179 14.1043 21.4584 13.7507 21.4585Z"
-                  fill="#1F1E1E"
-                />
-                <path
-                  opacity="0.25"
-                  d="M16 2.6665C13.3629 2.6665 10.785 3.44849 8.59236 4.91358C6.39971 6.37866 4.69074 8.46104 3.68157 10.8974C2.6724 13.3337 2.40836 16.0146 2.92283 18.601C3.4373 21.1875 4.70717 23.5632 6.57188 25.4279C8.43658 27.2926 10.8123 28.5625 13.3988 29.077C15.9852 29.5914 18.6661 29.3274 21.1024 28.3182C23.5388 27.3091 25.6211 25.6001 27.0862 23.4074C28.5513 21.2148 29.3333 18.6369 29.3333 15.9998C29.3298 12.4647 27.9239 9.07537 25.4242 6.57565C22.9244 4.07593 19.5351 2.67003 16 2.6665ZM22.9426 12.8172L14.692 21.0678C14.4419 21.3178 14.1029 21.4582 13.7493 21.4582C13.3957 21.4582 13.0567 21.3178 12.8066 21.0678L9.0573 17.3172C8.81442 17.0657 8.68003 16.7289 8.68307 16.3793C8.6861 16.0297 8.82633 15.6953 9.07354 15.4481C9.32075 15.2009 9.65517 15.0606 10.0048 15.0576C10.3544 15.0546 10.6912 15.189 10.9426 15.4318L13.7493 18.2398L21.0573 10.9332C21.3097 10.6961 21.6445 10.5666 21.9907 10.572C22.337 10.5773 22.6676 10.7172 22.9125 10.962C23.1575 11.2068 23.2976 11.5372 23.3032 11.8835C23.3088 12.2297 23.1795 12.5646 22.9426 12.8172Z"
-                  fill="#34C759"
-                />
-              </svg>
-              <p class="flex-1 text-base leading-relaxed text-gray-900">
-                {item}
-              </p>
-            </div>
-          ))
-        }
+      <div class="flex w-full max-w-fit flex-wrap items-start justify-between xl:grid xl:grid-cols-2 xl:gap-x-6">
+        {qualityIndicators.map(item => (
+          <div class="flex w-full items-center gap-3 border-t border-[#d9d5d5] py-4 last:border-b xl:nth-[5]:border-b">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="32"
+              height="32"
+              viewBox="0 0 32 32"
+              fill="none"
+            >
+              <path
+                opacity="0.99"
+                d="M13.7507 21.4585C13.5754 21.4586 13.4018 21.4242 13.2398 21.3572C13.0778 21.2901 12.9307 21.1918 12.8067 21.0678L9.05739 17.3172C8.81451 17.0657 8.68012 16.7289 8.68316 16.3793C8.68619 16.0297 8.82642 15.6953 9.07363 15.4481C9.32084 15.2009 9.65526 15.0606 10.0049 15.0576C10.3544 15.0546 10.6913 15.1889 10.9427 15.4318L13.7494 18.2398L21.0574 10.9332C21.3098 10.6961 21.6446 10.5666 21.9908 10.5719C22.3371 10.5773 22.6676 10.7172 22.9126 10.962C23.1575 11.2067 23.2977 11.5372 23.3033 11.8835C23.3089 12.2297 23.1796 12.5646 22.9427 12.8172L14.6921 21.0678C14.4421 21.3179 14.1043 21.4584 13.7507 21.4585Z"
+                fill="#1F1E1E"
+              />
+              <path
+                opacity="0.25"
+                d="M16 2.6665C13.3629 2.6665 10.785 3.44849 8.59236 4.91358C6.39971 6.37866 4.69074 8.46104 3.68157 10.8974C2.6724 13.3337 2.40836 16.0146 2.92283 18.601C3.4373 21.1875 4.70717 23.5632 6.57188 25.4279C8.43658 27.2926 10.8123 28.5625 13.3988 29.077C15.9852 29.5914 18.6661 29.3274 21.1024 28.3182C23.5388 27.3091 25.6211 25.6001 27.0862 23.4074C28.5513 21.2148 29.3333 18.6369 29.3333 15.9998C29.3298 12.4647 27.9239 9.07537 25.4242 6.57565C22.9244 4.07593 19.5351 2.67003 16 2.6665ZM22.9426 12.8172L14.692 21.0678C14.4419 21.3178 14.1029 21.4582 13.7493 21.4582C13.3957 21.4582 13.0567 21.3178 12.8066 21.0678L9.0573 17.3172C8.81442 17.0657 8.68003 16.7289 8.68307 16.3793C8.6861 16.0297 8.82633 15.6953 9.07354 15.4481C9.32075 15.2009 9.65517 15.0606 10.0048 15.0576C10.3544 15.0546 10.6912 15.189 10.9426 15.4318L13.7493 18.2398L21.0573 10.9332C21.3097 10.6961 21.6445 10.5666 21.9907 10.572C22.337 10.5773 22.6676 10.7172 22.9125 10.962C23.1575 11.2068 23.2976 11.5372 23.3032 11.8835C23.3088 12.2297 23.1795 12.5646 22.9426 12.8172Z"
+                fill="#34C759"
+              />
+            </svg>
+            <p class="flex-1 text-base leading-relaxed text-gray-900">{item}</p>
+          </div>
+        ))}
       </div>
     </div>
   </section>
@@ -446,15 +402,13 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
           ariaLabel="Segmentos atendidos"
           className="gap-4"
         >
-          {
-            segments.map(segment => (
-              <div class="max-w-fit rounded-full border border-[#d9d5d5] px-[18px] py-[11px]">
-                <p class="text-base whitespace-nowrap text-[#1f1e1e]">
-                  {segment}
-                </p>
-              </div>
-            ))
-          }
+          {segments.map(segment => (
+            <div class="max-w-fit rounded-full border border-[#d9d5d5] px-[18px] py-[11px]">
+              <p class="text-base whitespace-nowrap text-[#1f1e1e]">
+                {segment}
+              </p>
+            </div>
+          ))}
         </SunCarousel>
         <SunCarousel
           client:visible
@@ -462,48 +416,40 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
           className="gap-8"
           direction="left-to-right"
         >
-          {
-            suppliers.map(({ name, logo }) => {
-              const renderSize = fitWithinBox(
-                logo.width,
-                logo.height,
-                SUPPLIER_LOGO_MAX_WIDTH,
-                SUPPLIER_LOGO_MAX_HEIGHT
-              )
-              return (
-                <SunPicture
-                  src={assetUrl(getSecret, logo.url, S3_PUBLIC_URL)}
-                  alt={`Logo de ${name}`}
-                  width={renderSize.width}
-                  height={renderSize.height}
-                  quality={90}
-                  densities={[1, 1.5, 2]}
-                  loading="lazy"
-                  wrapperClass="flex h-14 w-fit shrink-0 items-center justify-center"
-                  class="h-auto max-h-full w-auto max-w-full object-contain"
-                />
-              )
-            })
-          }
+          {suppliers.map(({ name, logo }) => {
+            const renderSize = fitWithinBox(
+              logo.width,
+              logo.height,
+              SUPPLIER_LOGO_MAX_WIDTH,
+              SUPPLIER_LOGO_MAX_HEIGHT
+            )
+            return (
+              <SunPicture
+                src={assetUrl(getSecret, logo.url, S3_PUBLIC_URL)}
+                alt={`Logo de ${name}`}
+                width={renderSize.width}
+                height={renderSize.height}
+                quality={90}
+                densities={[1, 1.5, 2]}
+                loading="lazy"
+                wrapperClass="flex h-14 w-fit shrink-0 items-center justify-center"
+                class="h-auto max-h-full w-auto max-w-full object-contain"
+              />
+            )
+          })}
         </SunCarousel>
       </div>
     </div>
   </section>
 
   <section class="flex w-full flex-col bg-[#1f1e1e]">
-    <div
-      class="container flex flex-col items-start gap-6 py-14 xl:flex-row xl:py-20"
-    >
-      <div
-        class="flex flex-1 flex-col justify-center gap-6 text-center text-balance xl:text-left"
-      >
+    <div class="container flex flex-col items-start gap-6 py-14 xl:flex-row xl:py-20">
+      <div class="flex flex-1 flex-col justify-center gap-6 text-center text-balance xl:text-left">
         <div class="flex flex-col gap-2">
           <p class="text-base tracking-[3.2px] text-[#af3741]">
             PARA TRANSPORTADORAS PARCEIRAS
           </p>
-          <h2
-            class="text-2xl leading-tight font-medium tracking-[-0.72px] text-white lg:text-[40px] lg:tracking-[-1.2px]"
-          >
+          <h2 class="text-2xl leading-tight font-medium tracking-[-0.72px] text-white lg:text-[40px] lg:tracking-[-1.2px]">
             Sua transportadora não tem filial em São Paulo ou no Espírito Santo?
           </h2>
         </div>
@@ -530,9 +476,7 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
         </Button>
       </div>
       <div class="flex flex-1 items-center justify-center self-stretch">
-        <div
-          class="relative h-[300px] w-auto overflow-hidden rounded-lg xl:h-[477px] xl:w-[596px]"
-        >
+        <div class="relative h-[300px] w-auto overflow-hidden rounded-lg xl:h-[477px] xl:w-[596px]">
           <div class="absolute inset-0 bg-[#2c2a2a]"></div>
           <SunPicture
             src={partnersUrl}
@@ -550,18 +494,12 @@ const partnersUrl = assetUrl(getSecret, PARTNERS_SRC, S3_PUBLIC_URL)
   </section>
 
   <section id="contato" class="flex w-full flex-col bg-gray-50">
-    <div
-      class="container flex flex-col items-center gap-6 px-4 py-14 xl:px-8 xl:py-20"
-    >
-      <div
-        class="flex flex-col text-center text-2xl leading-tight font-medium tracking-[-0.72px] text-gray-900 lg:text-[40px] lg:tracking-[-1.2px]"
-      >
+    <div class="container flex flex-col items-center gap-6 px-4 py-14 xl:px-8 xl:py-20">
+      <div class="flex flex-col text-center text-2xl leading-tight font-medium tracking-[-0.72px] text-gray-900 lg:text-[40px] lg:tracking-[-1.2px]">
         <p>Sua carga em boas mãos,</p>
         <p class="text-red">da coleta à entrega.</p>
       </div>
-      <p
-        class="max-w-[390px] text-center text-base leading-relaxed text-pretty text-gray-500"
-      >
+      <p class="max-w-[390px] text-center text-base leading-relaxed text-pretty text-gray-500">
         Fale com nosso time comercial e receba uma cotação sob medida para a sua
         rota.
       </p>

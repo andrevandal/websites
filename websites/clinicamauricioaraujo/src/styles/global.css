@@ -94,7 +94,7 @@ html {
 }
 
 body {
-  @apply text-neutral-600 bg-white font-sans antialiased;
+  @apply bg-white font-sans text-neutral-600 antialiased;
 }
 
 ::selection {
@@ -107,7 +107,7 @@ a {
 }
 
 .surface {
-  @apply border-neutral-200 rounded-4xl border bg-white/92 backdrop-blur;
+  @apply rounded-4xl border border-neutral-200 bg-white/92 backdrop-blur;
   box-shadow: 0 26px 70px -56px
     color-mix(in oklab, var(--color-neutral-950) 18%, transparent);
 }

@@ -12,40 +12,36 @@ const gtagDataLayerInit = `window.dataLayer=window.dataLayer||[],window.gtag=win
 const gtagSrc = `${baseUrl}/gtag/js?id=${encodeURIComponent(gtagId ?? "")}`
 ---
 
-{
-  placement === "head" && gtagId && (
-    <Fragment>
-      <script is:inline async src={gtagSrc} {...attrs} />
-      <script is:inline {...attrs} set:html={gtagDataLayerInit} />
-      {ENABLE_PARTYTOWN && <script is:inline set:html={gtagDataLayerInit} />}
-      {Astro.props.placement === "head" &&
-        Astro.props.conversionId &&
-        Astro.props.conversionLabel && (
-          <script
-            is:inline
-            set:html={`window.gtag_report_conversion=function(){window.gtag("event","conversion",{send_to:${JSON.stringify(Astro.props.conversionId + "/" + Astro.props.conversionLabel).replaceAll("<", "\\u003c")},value:1,currency:"BRL"})};`}
-          />
-        )}
-      <script
-        is:inline
-        set:html={`window.gtagInit=function(){gtag("js",new Date),gtag("config",${JSON.stringify(gtagId ?? "").replaceAll("<", "\\u003c")}),gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied"})},window.gtagInit(),window.__ga_after_swap_added||(window.__ga_after_swap_added=!0,document.addEventListener("astro:after-swap",function(){window.gtagInit()}));`}
-      />
-      <script
-        is:inline
-        set:html='document.addEventListener("click",function(e){if(!(e.target instanceof HTMLElement))return;const t=e.target?.closest(".track-conversion");t&&t instanceof HTMLAnchorElement&&(window.gtag?.("event","generate_lead",{lead_type:t.dataset.leadType||"whatsapp",link_url:t.href||t.querySelector("a")?.href||"",link_text:t.innerText||"",button_location:t.dataset.buttonLocation||"unknown"}),window.gtag_report_conversion?.())});'
-      />
-    </Fragment>
-  )
-}
-{
-  placement === "body" && gtagId && (
-    <noscript>
-      <iframe
-        src={gtagSrc}
-        height="0"
-        width="0"
-        style="display:none;visibility:hidden"
-      />
-    </noscript>
-  )
-}
+{placement === "head" && gtagId && (
+  <Fragment>
+    <script is:inline async src={gtagSrc} {...attrs} />
+    <script is:inline {...attrs} set:html={gtagDataLayerInit} />
+    {ENABLE_PARTYTOWN && <script is:inline set:html={gtagDataLayerInit} />}
+    {Astro.props.placement === "head" &&
+      Astro.props.conversionId &&
+      Astro.props.conversionLabel && (
+        <script
+          is:inline
+          set:html={`window.gtag_report_conversion=function(){window.gtag("event","conversion",{send_to:${JSON.stringify(Astro.props.conversionId + "/" + Astro.props.conversionLabel).replaceAll("<", "\\u003c")},value:1,currency:"BRL"})};`}
+        />
+      )}
+    <script
+      is:inline
+      set:html={`window.gtagInit=function(){gtag("js",new Date),gtag("config",${JSON.stringify(gtagId ?? "").replaceAll("<", "\\u003c")}),gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied"})},window.gtagInit(),window.__ga_after_swap_added||(window.__ga_after_swap_added=!0,document.addEventListener("astro:after-swap",function(){window.gtagInit()}));`}
+    />
+    <script
+      is:inline
+      set:html='document.addEventListener("click",function(e){if(!(e.target instanceof HTMLElement))return;const t=e.target?.closest(".track-conversion");t&&t instanceof HTMLAnchorElement&&(window.gtag?.("event","generate_lead",{lead_type:t.dataset.leadType||"whatsapp",link_url:t.href||t.querySelector("a")?.href||"",link_text:t.innerText||"",button_location:t.dataset.buttonLocation||"unknown"}),window.gtag_report_conversion?.())});'
+    />
+  </Fragment>
+)}
+{placement === "body" && gtagId && (
+  <noscript>
+    <iframe
+      src={gtagSrc}
+      height="0"
+      width="0"
+      style="display: none; visibility: hidden"
+    />
+  </noscript>
+)}

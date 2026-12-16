@@ -19,26 +19,24 @@ const {
 const { style } = node
 ---
 
-{
-  style === "h4" ? (
-    <h4 {...attrs}>
-      <slot />
-    </h4>
-  ) : style === "h5" ? (
-    <h5 {...attrs}>
-      <slot />
-    </h5>
-  ) : style === "h6" ? (
-    <h6 {...attrs}>
-      <slot />
-    </h6>
-  ) : style === "blockquote" ? (
-    <blockquote {...attrs}>
-      <slot />
-    </blockquote>
-  ) : (
-    <p {...attrs}>
-      <slot />
-    </p>
-  )
-}
+{style === "h4" ? (
+  <h4 {...attrs}>
+    <slot />
+  </h4>
+) : style === "h5" ? (
+  <h5 {...attrs}>
+    <slot />
+  </h5>
+) : style === "h6" ? (
+  <h6 {...attrs}>
+    <slot />
+  </h6>
+) : style === "blockquote" ? (
+  <blockquote {...attrs}>
+    <slot />
+  </blockquote>
+) : (
+  <p {...attrs}>
+    <slot />
+  </p>
+)}

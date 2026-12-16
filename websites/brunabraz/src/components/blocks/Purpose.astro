@@ -23,29 +23,27 @@ const { value } = Astro.props
     >
       <Emphasis text={value.heading} class="text-giraffe-brown italic" />
     </Heading>
-    <p class="text-brown-leather text-body" data-animate>{value.body}</p>
-    {
-      value.eyebrow && (
-        <p class="text-brown-leather text-eyebrow" data-animate>
-          {value.eyebrow}
-        </p>
-      )
-    }
+    <p class="text-brown-leather text-body" data-animate>
+      {value.body}
+    </p>
+    {value.eyebrow && (
+      <p class="text-brown-leather text-eyebrow" data-animate>
+        {value.eyebrow}
+      </p>
+    )}
     <ol class="flex flex-col gap-y-6">
-      {
-        value.items?.map(({ text }, index) => (
-          <li
-            class="flex flex-row items-center-safe gap-x-4"
-            data-animate
-            data-delay={(index % 3) + 1}
-          >
-            <span class="border-light-mushroom text-brown-leather text-body flex aspect-square size-10 items-center-safe justify-center-safe rounded-full border leading-[110%] font-semibold">
-              {index + 1}
-            </span>
-            <span class="text-tobago text-quote">{text}</span>
-          </li>
-        ))
-      }
+      {value.items?.map(({ text }, index) => (
+        <li
+          class="flex flex-row items-center-safe gap-x-4"
+          data-animate
+          data-delay={(index % 3) + 1}
+        >
+          <span class="border-light-mushroom text-brown-leather text-body flex aspect-square size-10 items-center-safe justify-center-safe rounded-full border leading-[110%] font-semibold">
+            {index + 1}
+          </span>
+          <span class="text-tobago text-quote">{text}</span>
+        </li>
+      ))}
     </ol>
     <Button
       as="a"
@@ -54,8 +52,10 @@ const { value } = Astro.props
       class="text-button relative z-10 mt-4"
       iconName="whatsapp"
       data-animate
-      data-delay="4">{value.cta_label}</Button
+      data-delay="4"
     >
+      {value.cta_label}
+    </Button>
     <SunIcon
       name="compass"
       width="11.125rem"

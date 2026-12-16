@@ -10,18 +10,14 @@ const hasCover = Astro.slots.has("cover")
 ---
 
 <div class:list={cn("bg-brand-950 grid overflow-hidden", className)} {...rest}>
-  {
-    hasCover && (
-      <div class="relative z-2 col-start-1 row-start-1 h-full max-h-min w-full before:absolute before:inset-0 before:z-2 before:bg-black/70">
-        <slot name="cover" />
-      </div>
-    )
-  }
+  {hasCover && (
+    <div class="relative z-2 col-start-1 row-start-1 h-full max-h-min w-full before:absolute before:inset-0 before:z-2 before:bg-black/70">
+      <slot name="cover" />
+    </div>
+  )}
   <div class="relative z-10 col-start-1 row-start-1 flex w-full items-stretch">
     <div class="container h-full">
-      <div
-        class="flex h-full max-w-2xl flex-col items-start justify-center gap-6 py-32 text-white"
-      >
+      <div class="flex h-full max-w-2xl flex-col items-start justify-center gap-6 py-32 text-white">
         <slot name="eyebrow" />
         <slot name="title" />
         <slot name="description" />

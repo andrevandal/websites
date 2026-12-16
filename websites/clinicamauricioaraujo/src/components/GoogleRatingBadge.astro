@@ -24,11 +24,9 @@ const score = siteConfig.googleRating.toFixed(1).replace(".", ",")
 >
   <span class="font-semibold text-white">{score}</span>
   <span class="flex text-amber-400" aria-hidden="true">
-    {
-      Array.from({ length: 5 }).map(() => (
-        <Icon name="heroicons:star-solid" width={16} />
-      ))
-    }
+    {Array.from({ length: 5 }).map(() => (
+      <Icon name="heroicons:star-solid" width={16} />
+    ))}
   </span>
   <Icon name="logos:google-icon" width={18} />
 </a>

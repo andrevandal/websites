@@ -8,39 +8,37 @@ const { entries } = Astro.props
 const indent = { 0: "", 1: "ml-4", 2: "ml-8" }
 ---
 
-{
-  entries.length > 0 && (
-    <nav class="sticky top-28 hidden lg:block" aria-label="Índice do artigo">
-      <h2 class="text-giraffe-brown font-serif text-2xl leading-[1.29] font-bold">
-        Índice
-      </h2>
-      <ul class="border-light-mushroom mt-4 flex flex-col border-l pl-4">
-        {entries.map(entry => (
-          <li class={indent[entry.depth]}>
-            <a
-              href={`#${entry.id}`}
-              data-toc-link
-              data-target={entry.id}
-              class:list={[
-                "text-tobago/60 block py-2 font-sans text-base leading-normal",
-                entry.depth === 0 ? "font-semibold" : "font-normal",
-              ]}
-            >
-              {entry.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-      <img
-        src="/images/illustrations/sansa-light-mushroom.svg"
-        width="373"
-        height="201"
-        alt=""
-        class="mt-8"
-      />
-    </nav>
-  )
-}
+{entries.length > 0 && (
+  <nav class="sticky top-28 hidden lg:block" aria-label="Índice do artigo">
+    <h2 class="text-giraffe-brown font-serif text-2xl leading-[1.29] font-bold">
+      Índice
+    </h2>
+    <ul class="border-light-mushroom mt-4 flex flex-col border-l pl-4">
+      {entries.map(entry => (
+        <li class={indent[entry.depth]}>
+          <a
+            href={`#${entry.id}`}
+            data-toc-link
+            data-target={entry.id}
+            class:list={[
+              "text-tobago/60 block py-2 font-sans text-base leading-normal",
+              entry.depth === 0 ? "font-semibold" : "font-normal",
+            ]}
+          >
+            {entry.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <img
+      src="/images/illustrations/sansa-light-mushroom.svg"
+      width="373"
+      height="201"
+      alt=""
+      class="mt-8"
+    />
+  </nav>
+)}
 
 <script>
   const links = document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")

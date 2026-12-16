@@ -28,9 +28,8 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
 
 <BaseLayout {...meta}>
   <TheHero slot="header">
-    <Eyebrow class="text-brand-500" slot="eyebrow" pill
-      >REFERÊNCIA MUNDIAL NO BRASIL</Eyebrow
-    >
+    <Eyebrow class="text-brand-500" slot="eyebrow" pill>REFERÊNCIA MUNDIAL NO
+      BRASIL</Eyebrow>
     <Title
       slot="title"
       size="large"
@@ -61,7 +60,6 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
         data-button-location="body"
       >
         Agendar consulta
-
         <Icon
           name="streamline-logos:whatsapp-logo-solid"
           width={20}
@@ -84,9 +82,7 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
   </TheHero>
   <BaseSection id="sobre" as="section" contentClass="gap-4">
     <header class="flex flex-col gap-2" data-animate>
-      <Eyebrow class="text-brand-500 mx-auto text-center text-balance"
-        >Sobre</Eyebrow
-      >
+      <Eyebrow class="text-brand-500 mx-auto text-center text-balance">Sobre</Eyebrow>
       <Title
         size="medium"
         class="text-brand-800 mx-auto text-center text-balance"
@@ -94,9 +90,7 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
       >
         Conheça a clínica, o Dr. Maurício Araújo e a equipe
       </Title>
-      <Description
-        class="mx-auto mt-2 text-center text-balance text-neutral-700"
-      >
+      <Description class="mx-auto mt-2 text-center text-balance text-neutral-700">
         Referência em odontologia de alto padrão na Barra da Tijuca, Recreio e
         Jacarepaguá. Conheça a estrutura da clínica, a trajetória do Dr.
         Maurício e o trabalho integrado da equipe.
@@ -148,9 +142,7 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
 
   <BaseSection id="tratamentos" as="section" background="dark">
     <header class="flex flex-col gap-2" data-animate>
-      <Eyebrow class="text-brand-200 mx-auto text-center text-balance"
-        >Tratamentos</Eyebrow
-      >
+      <Eyebrow class="text-brand-200 mx-auto text-center text-balance">Tratamentos</Eyebrow>
       <Title
         size="medium"
         class="mx-auto text-center text-balance text-white"
@@ -159,22 +151,18 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
         Conheça os principais tratamentos da clínica
       </Title>
     </header>
-    <div
-      class="mt-14 grid gap-x-6 gap-y-6 lg:mx-auto lg:max-w-fit lg:grid-cols-2 lg:justify-items-center"
-    >
-      {
-        specialties.map((specialty, index) => (
-          <TextCard
-            title={specialty.shortTitle}
-            description={specialty.description}
-            href={`/tratamentos/#${specialty.slug}`}
-            dark={true}
-            class="h-full lg:max-w-109"
-            data-animate=""
-            data-delay={String((index % 4) + 1)}
-          />
-        ))
-      }
+    <div class="mt-14 grid gap-x-6 gap-y-6 lg:mx-auto lg:max-w-fit lg:grid-cols-2 lg:justify-items-center">
+      {specialties.map((specialty, index) => (
+        <TextCard
+          title={specialty.shortTitle}
+          description={specialty.description}
+          href={`/tratamentos/#${specialty.slug}`}
+          dark={true}
+          class="h-full lg:max-w-109"
+          data-animate=""
+          data-delay={String((index % 4) + 1)}
+        />
+      ))}
 
       <div
         class:list={cn(
@@ -218,9 +206,7 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
 
   <BaseSection id="depoimentos" as="section">
     <header class="flex flex-col gap-2" data-animate>
-      <Eyebrow class="text-brand-500 mx-auto text-center text-balance"
-        >Depoimentos</Eyebrow
-      >
+      <Eyebrow class="text-brand-500 mx-auto text-center text-balance">Depoimentos</Eyebrow>
       <Title
         size="medium"
         class="text-brand-800 mx-auto text-center text-balance"
@@ -233,24 +219,22 @@ const isSpecialitiesOdd = specialties.length % 2 === 1
       class="mt-12 flex flex-col gap-6 lg:grid lg:grid-cols-2"
       data-testimonial-grid
     >
-      {
-        videoTestimonials
-          .map(item => ({
-            ...item,
-            thumbnail: `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg`,
-            embedUrl: `https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&rel=0&modestbranding=1`,
-          }))
-          .map((item, index) => (
-            <VideoCard
-              author={item.author}
-              context={item.context}
-              videoId={item.videoId}
-              embedUrl={item.embedUrl}
-              data-animate=""
-              data-delay={String((index % 2) + 1)}
-            />
-          ))
-      }
+      {videoTestimonials
+        .map(item => ({
+          ...item,
+          thumbnail: `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg`,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&rel=0&modestbranding=1`,
+        }))
+        .map((item, index) => (
+          <VideoCard
+            author={item.author}
+            context={item.context}
+            videoId={item.videoId}
+            embedUrl={item.embedUrl}
+            data-animate=""
+            data-delay={String((index % 2) + 1)}
+          />
+        ))}
     </div>
   </BaseSection>
 </BaseLayout>

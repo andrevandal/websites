@@ -8,33 +8,29 @@ type Props = { term: TaxonomyTerm; parent?: TaxonomyTerm }
 const { term, parent } = Astro.props
 ---
 
-<header
-  class="border-light-mushroom/50 border-b bg-white pt-8 pb-6 xl:pt-12 xl:pb-10"
->
+<header class="border-light-mushroom/50 border-b bg-white pt-8 pb-6 xl:pt-12 xl:pb-10">
   <div class="container flex flex-col gap-2">
     <nav aria-label="Trilha" class="font-sans text-sm font-medium xl:text-base">
-      {
-        parent ? (
-          <ol class="flex items-center gap-2">
-            <li>
-              <a
-                href={`/blog/categoria/${parent.slug}`}
-                class="text-giraffe-brown/70 hover:text-giraffe-brown transition-colors"
-              >
-                {parent.label}
-              </a>
-            </li>
-            <li aria-hidden="true" class="text-giraffe-brown/70">
-              &gt;
-            </li>
-            <li class="text-brown-leather" aria-current="page">
-              {term.label}
-            </li>
-          </ol>
-        ) : (
-          <span class="text-brown-leather">{term.label}</span>
-        )
-      }
+      {parent ? (
+        <ol class="flex items-center gap-2">
+          <li>
+            <a
+              href={`/blog/categoria/${parent.slug}`}
+              class="text-giraffe-brown/70 hover:text-giraffe-brown transition-colors"
+            >
+              {parent.label}
+            </a>
+          </li>
+          <li aria-hidden="true" class="text-giraffe-brown/70">
+            &gt;
+          </li>
+          <li class="text-brown-leather" aria-current="page">
+            {term.label}
+          </li>
+        </ol>
+      ) : (
+        <span class="text-brown-leather">{term.label}</span>
+      )}
     </nav>
     <div class="relative flex items-center justify-between gap-4">
       <Heading
