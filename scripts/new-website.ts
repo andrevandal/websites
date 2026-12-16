@@ -414,6 +414,12 @@ Every Stage is the one Cloudflare Worker \`${workerNameForSlug(options.slug)}\` 
 CI runs \`scripts/deploy.ts\`: pull requests create and delete the Preview, a push
 to \`main\` builds once and uploads the staging Version, and a release promotes
 that build to production without rebuilding.
+
+Staging and Preview URLs sit behind Cloudflare Access. The first staging deploy
+adds \`${workerNameForSlug(options.slug)}-staging\` and \`beta.<canonical host>\` to the
+\`Protect staging websites\` application, which needs the
+\`Access: Apps and Policies Edit\` permission on \`CLOUDFLARE_API_TOKEN\`
+(docs/guides/provision-new-site-and-rotate-secrets.md).
 `
 
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#18181b"/><path fill="#fff" d="M32 14 48 48H16z"/></svg>\n`

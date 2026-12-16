@@ -13,6 +13,7 @@ import { execa } from "execa"
 import { repoRoot, resolveTargetEnvVars } from "./env"
 import { s3PublicUrl } from "../packages/sun-ui/src/astro/runtime-env"
 import { queryTargets } from "./utils"
+import { ensureStagingAccess, stagingHostname } from "./utils/access"
 import {
   deleteD1DatabaseByName,
   deleteKvNamespaceByTitle,
@@ -1251,6 +1252,23 @@ if (import.meta.main) {
         "GITHUB_STEP_SUMMARY",
         `### ${stage} Version: \`${stageWorker}\`\n- Version ID: ${versionId}\n\n`
       )
+
+      // The Worker exists now. Staging (and its Previews) stay behind Access;
+      // a failure here fails the deploy rather than leaving it public.
+      if (stage === "staging") {
+        const { added } = await ensureStagingAccess({
+          stagingWorker: stageWorker,
+          hostname: stagingHostname(
+            await readFile(resolve(siteDir, "astro.config.js"), "utf-8")
+          ),
+        })
+
+        consola.success(
+          added.length > 0
+            ? `Added ${added.map(({ uri, type }) => uri ?? type).join(", ")} to the staging Access application`
+            : `"${stageWorker}" is already behind Access`
+        )
+      }
     }
 
     if (command === "version-deploy") {
