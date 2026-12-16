@@ -37,6 +37,7 @@
 
     // Build outputs
     "dist/",
+    ".cloudflare/",
     "build/",
     ".output/",
     ".nuxt/",

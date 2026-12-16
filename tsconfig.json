@@ -3,6 +3,7 @@
   "include": [
     "scripts/**/*.ts",
     "./*.config.ts",
+    "websites/*/cloudflare.config.ts",
     "websites/*/seed/migrations/*.ts",
     "websites/*/seed/migrations/*.json"
   ],

@@ -27,7 +27,6 @@ tasks:
     command: astro dev
     preset: server
     dependsOn:
-      - typegen
       - ^:build
 
   check:
@@ -38,7 +37,8 @@ tasks:
       - "@globs(typescript)"
       - "./astro.config.js"
       - "./emdash-env.d.ts"
-      - "./wrangler.json"
+      - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
       - "$EMDASH_BUILD_FLAVOR"
       - "$CF_ACCESS_TEAM_DOMAIN"
       - "$S3_PUBLIC_URL"
@@ -64,27 +64,20 @@ tasks:
       - "/scripts/utils/schemas.ts"
       - "./astro.config.js"
       - "./emdash-env.d.ts"
-      - "./wrangler.json"
+      - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
+      - "$CLOUDFLARE_PREVIEW_BUILD"
       - "$EMDASH_BUILD_FLAVOR"
       - "$CF_ACCESS_TEAM_DOMAIN"
       - "$S3_PUBLIC_URL"
     outputs:
-      - dist
+      - .cloudflare/output
     dependsOn:
       - check
 
   preview:
     command: astro preview
     preset: server
-
-  preview-wrangler:
-    command: wrangler pages dev ./dist
-    preset: server
-    dependsOn:
-      - build
-
-  deploy:
-    command: bunx wrangler deploy
     dependsOn:
       - build
 

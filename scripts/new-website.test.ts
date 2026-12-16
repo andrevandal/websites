@@ -54,8 +54,8 @@ const repoCopy = async () => {
     ),
     ...sites.map(site =>
       cp(
-        join(REPO_ROOT, "websites", site, "wrangler.json"),
-        join(root, "websites", site, "wrangler.json")
+        join(REPO_ROOT, "websites", site, "cloudflare.config.ts"),
+        join(root, "websites", site, "cloudflare.config.ts")
       )
     ),
   ])
@@ -141,11 +141,12 @@ describe("createWebsite", () => {
     await createWebsite(root, { slug: SLUG })
 
     await expect(read(root, `${SITE}/config.json`)).rejects.toThrow()
-    expect(
-      await readJson<Record<string, unknown>>(root, `${SITE}/wrangler.json`)
-    ).toMatchObject({
-      name: WORKER,
-    })
+    await expect(read(root, `${SITE}/wrangler.json`)).rejects.toThrow()
+
+    const cloudflareConfig = await read(root, `${SITE}/cloudflare.config.ts`)
+
+    expect(cloudflareConfig).toContain("defineSiteConfig")
+    expect(cloudflareConfig).toContain(`name: "${WORKER}"`)
 
     const { name, license, dependencies } = await readJson<{
       name: string
@@ -163,13 +164,20 @@ describe("createWebsite", () => {
     expect(dependencies).not.toHaveProperty("valibot")
 
     const moon = await readYaml<{
-      tasks: Record<string, { inputs?: string[] }>
+      tasks: Record<string, { inputs?: string[]; outputs?: string[] }>
     }>(root, `${SITE}/moon.yml`)
 
     expect(moon.tasks).not.toHaveProperty("deploy")
 
-    for (const task of ["build", "check"])
-      expect(moon.tasks[task]?.inputs).toContain("$S3_PUBLIC_URL")
+    for (const task of ["build", "check"]) {
+      expect(moon.tasks[task]?.inputs).toEqual(
+        expect.arrayContaining(["$S3_PUBLIC_URL", "./cloudflare.config.ts"])
+      )
+    }
+
+    // A Preview build must never reuse a cached standard build, nor the reverse.
+    expect(moon.tasks["build"]?.inputs).toContain("$CLOUDFLARE_PREVIEW_BUILD")
+    expect(moon.tasks["build"]?.outputs).toEqual([".cloudflare/output"])
 
     const astroConfig = await read(root, `${SITE}/astro.config.js`)
 
@@ -192,7 +200,7 @@ describe("createWebsite", () => {
         "loadEnv",
         "imageServiceBaseUrl",
         "@astrojs/sitemap",
-        "wrangler deploy",
+        "wrangler",
         "Astro.locals.runtime",
       ])
         expect(content).not.toContain(forbidden)

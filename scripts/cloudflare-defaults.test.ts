@@ -1,0 +1,105 @@
+import { access, readdir } from "node:fs/promises"
+import { basename, join } from "node:path"
+import { describe, expect, test } from "bun:test"
+import { defineSiteConfig } from "./cloudflare-defaults.ts"
+
+type Resolved = {
+  worker: {
+    name: string
+    compatibilityDate: string
+    observability: { enabled: boolean; traces: { enabled: boolean } }
+    workersDev: boolean
+  }
+}
+type Config = (ctx: { isPreview: boolean; mode: string }) => Resolved
+
+const WEBSITES = join(import.meta.dir, "../websites")
+
+const resolveConfig = (config: unknown, isPreview = false) =>
+  (config as Config)({ isPreview, mode: "production" }).worker
+
+const exists = async (path: string) => {
+  try {
+    await access(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const loadSites = async () =>
+  Promise.all(
+    (await readdir(WEBSITES)).map(async name => {
+      const dir = join(WEBSITES, name)
+      // The websites are discovered at run time, so the import cannot be static.
+      const { default: config } = await import(
+        join(dir, "cloudflare.config.ts")
+      )
+
+      return {
+        dir,
+        worker: resolveConfig(config),
+        cms: await exists(join(dir, "emdash-env.d.ts")),
+      }
+    })
+  )
+
+describe("defineSiteConfig", () => {
+  test("observes production requests only when a site opts in", () => {
+    for (const [observability, enabled] of [
+      [undefined, false],
+      [false, false],
+      [true, true],
+    ] as const) {
+      const { observability: result } = resolveConfig(
+        defineSiteConfig({ name: "site", observability })
+      )
+
+      expect(result.enabled).toBe(enabled)
+      expect(result.traces.enabled).toBe(enabled)
+    }
+  })
+
+  test("never observes a preview, even for a site that opts in", () => {
+    const { observability } = resolveConfig(
+      defineSiteConfig({ name: "site", observability: true }),
+      true
+    )
+
+    expect(observability).toMatchObject({
+      enabled: false,
+      traces: { enabled: false },
+    })
+  })
+
+  test("serves production on workers.dev only when a site opts in", () => {
+    expect(resolveConfig(defineSiteConfig({ name: "site" })).workersDev).toBe(
+      false
+    )
+    expect(
+      resolveConfig(defineSiteConfig({ name: "site", workersDev: true }))
+        .workersDev
+    ).toBe(true)
+  })
+
+  test("uses a compatibility date that has already begun", () => {
+    const { compatibilityDate } = resolveConfig(
+      defineSiteConfig({ name: "site" })
+    )
+
+    expect(compatibilityDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(Date.parse(compatibilityDate)).toBeLessThanOrEqual(Date.now())
+  })
+})
+
+describe("website configs", () => {
+  test("every Worker is named after its website", async () => {
+    for (const { dir, worker } of await loadSites())
+      expect(worker.name).toBe(basename(dir))
+  })
+
+  test("production observability is on for the EmDash sites and no others", async () => {
+    for (const { worker, cms } of await loadSites())
+      expect(worker.observability.enabled).toBe(cms)
+  })
+})

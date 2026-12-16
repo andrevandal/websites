@@ -70,6 +70,7 @@
   ],
   "ignorePatterns": [
     "dist/",
+    ".cloudflare/",
     "test/snapshots/**",
     "coverage/",
     "emdash-env.d.ts"

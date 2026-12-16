@@ -19,7 +19,7 @@
     ]
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "astro.config.js"],
+  "exclude": ["dist", "astro.config.js", "cloudflare.config.ts"],
   "references": [
     {
       "path": "../../packages/robots-sitemap"

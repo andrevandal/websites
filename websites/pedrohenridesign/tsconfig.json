@@ -21,7 +21,12 @@
   },
   "include": [".astro/types.d.ts", "**/*"],
   // Rollouts import root scripts; the root tsconfig checks them outside this composite project.
-  "exclude": ["dist", "astro.config.js", "seed/migrations"],
+  "exclude": [
+    "dist",
+    "astro.config.js",
+    "cloudflare.config.ts",
+    "seed/migrations"
+  ],
   "references": [
     {
       "path": "../../packages/emdash-plugin-analytics"
