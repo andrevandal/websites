@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.7.0](https://github.com/andrevandal/websites/compare/vandallabs-v1.6.0...vandallabs-v1.7.0) (2026-12-16)
+
+
+### Features
+
+* **deploy:** adopt @astrojs/cloudflare 15 ([092b67d](https://github.com/andrevandal/websites/commit/092b67d2d91e68c7b53e511bdd6caa67137a0e43))
+* **deploy:** declare each site's staging hostname in its cloudflare.config.ts ([f3540fa](https://github.com/andrevandal/websites/commit/f3540fa0252d5e0733041148a8565177c2c97f0d))
+* **deploy:** keep staging sites behind Cloudflare Access ([8112c14](https://github.com/andrevandal/websites/commit/8112c148073c5549c23215e7bbfeeb508a0c0775))
+* **websites:** move Worker config to cloudflare.config.ts ([214a491](https://github.com/andrevandal/websites/commit/214a491bc0bdb29be9b1e1c5603d510b68388be9))
+* **websites:** turn workers.dev and preview URLs off for every Worker ([99c94b5](https://github.com/andrevandal/websites/commit/99c94b54455073f483d07f7f27cd81a295473a3e))
+
 ## [1.6.0](https://github.com/andrevandal/websites/compare/vandallabs-v1.5.0...vandallabs-v1.6.0) (2026-12-12)
 
 
