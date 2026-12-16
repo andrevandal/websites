@@ -76,3 +76,5 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
 })
+
+// ci probe: static-site Lighthouse through the Access proxy (throwaway)
