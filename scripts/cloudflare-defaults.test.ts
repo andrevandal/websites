@@ -3,15 +3,14 @@ import { basename, join } from "node:path"
 import { describe, expect, test } from "bun:test"
 import { defineSiteConfig } from "./cloudflare-defaults.ts"
 
-type Resolved = {
-  worker: {
-    name: string
-    compatibilityDate: string
-    observability: { enabled: boolean; traces: { enabled: boolean } }
-    workersDev: boolean
-  }
+type Worker = {
+  name: string
+  compatibilityDate: string
+  observability: { enabled: boolean; traces: { enabled: boolean } }
+  previewUrls?: boolean
+  workersDev: boolean
 }
-type Config = (ctx: { isPreview: boolean; mode: string }) => Resolved
+type Config = (ctx: { isPreview: boolean; mode: string }) => { worker: Worker }
 
 const WEBSITES = join(import.meta.dir, "../websites")
 
@@ -72,14 +71,18 @@ describe("defineSiteConfig", () => {
     })
   })
 
-  test("serves production on workers.dev only when a site opts in", () => {
-    expect(resolveConfig(defineSiteConfig({ name: "site" })).workersDev).toBe(
-      false
-    )
-    expect(
-      resolveConfig(defineSiteConfig({ name: "site", workersDev: true }))
-        .workersDev
-    ).toBe(true)
+  test("serves nothing on workers.dev and exposes no preview URLs in production or staging", () => {
+    expect(resolveConfig(defineSiteConfig({ name: "site" }))).toMatchObject({
+      workersDev: false,
+      previewUrls: false,
+    })
+  })
+
+  test("leaves the address of a PR preview to cf", () => {
+    const preview = resolveConfig(defineSiteConfig({ name: "site" }), true)
+
+    expect(preview.workersDev).toBe(false)
+    expect(preview).not.toHaveProperty("previewUrls")
   })
 
   test("uses a compatibility date that has already begun", () => {
@@ -101,5 +104,10 @@ describe("website configs", () => {
   test("production observability is on for the EmDash sites and no others", async () => {
     for (const { worker, cms } of await loadSites())
       expect(worker.observability.enabled).toBe(cms)
+  })
+
+  test("no website is served on workers.dev or exposes preview URLs", async () => {
+    for (const { worker } of await loadSites())
+      expect(worker).toMatchObject({ workersDev: false, previewUrls: false })
   })
 })

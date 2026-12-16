@@ -247,11 +247,8 @@ const renderCloudflareConfig = (
   options: ResolvedOptions
 ) => `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
 
-// A new site has no custom domain yet: keep the workers.dev address until one
-// is bound, then drop the override.
 export default defineSiteConfig({
   name: ${JSON.stringify(workerNameForSlug(options.slug))},
-  workersDev: true,
 })
 `
 

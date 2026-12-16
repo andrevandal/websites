@@ -88,7 +88,7 @@ type PreviewTarget = {
 type VersionTarget = {
   siteDir: string
   // Production is the base Worker; staging is its own `<worker>-staging`
-  // Worker, so its workers.dev host is `<site>-staging`.
+  // Worker.
   worker: string
 }
 
@@ -243,8 +243,7 @@ const WORKER_CONFIG_FILE = "workers/default/worker.config.json"
 
 // Copies the Build Output under `artifactDir` into a disposable project root,
 // names its Worker and adds the Stage's or Preview's vars and resource bindings
-// there; `workersDev`, when given, replaces the build's workers.dev setting.
-// The original, and so its digest, never carries Stage config;
+// there. The original, and so its digest, never carries Stage config;
 // `cf --prebuilt` reads the copy from its working directory. Returns that root.
 const stageBuildOutput = async (
   {
@@ -252,13 +251,11 @@ const stageBuildOutput = async (
     worker,
     vars,
     bindings,
-    workersDev,
   }: {
     artifactDir: string
     worker: string
     vars: Record<string, string>
     bindings: Record<string, Binding>
-    workersDev?: boolean | undefined
   },
   deps: DeployDeps
 ): Promise<string> => {
@@ -289,7 +286,6 @@ const stageBuildOutput = async (
       {
         ...config,
         name: worker,
-        ...(workersDev === undefined ? {} : { workersDev }),
         env: { ...config.env, ...text, ...bindings },
       },
       null,
@@ -648,21 +644,17 @@ const STRICT_ABORT = "Aborting the upload operation because of conflicts"
 // `artifactDir`. The Build Output is copied first so its bytes, and therefore
 // its digest, never carry Stage config or secrets; only the disposable copy is
 // named for the Stage and gets its vars and SESSION binding, and `secrets` go
-// to cf through a separate --secrets-file. Staging passes `workersDev: true`:
-// its Worker has no domain, so the production setting a Build Output carries
-// would leave a Worker that cf creates unreachable.
+// to cf through a separate --secrets-file.
 const versionUpload = async (
   {
     worker,
     artifactDir,
     vars,
     secrets = {},
-    workersDev,
   }: VersionTarget & {
     artifactDir: string
     vars: Record<string, string>
     secrets?: Record<string, string>
-    workersDev?: boolean | undefined
   },
   deps: DeployDeps
 ): Promise<{ versionId: string }> => {
@@ -673,7 +665,6 @@ const versionUpload = async (
       worker,
       vars,
       bindings: { SESSION: { type: "kv", id: namespace.id } },
-      workersDev,
     },
     deps
   )
@@ -1346,7 +1337,6 @@ if (import.meta.main) {
             artifactDir: resolve(`${args["artifactDir"]}`),
             vars: resolveTargetEnvVars(project.location, stage),
             secrets: await readStageSecrets(worker, stage),
-            ...(stage === "staging" ? { workersDev: true } : {}),
           },
           realDeps
         )

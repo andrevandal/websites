@@ -106,7 +106,7 @@ social media copies use these public bucket URLs:
 
 Cloudflare custom domains are managed in the Cloudflare dashboard, not in `cloudflare.config.ts`.
 
-`cloudflare.config.ts` names the Worker (`vandallabs`) and overrides only what differs from the shared defaults in `scripts/cloudflare-defaults.ts` (compatibility date and flags, observability, workers.dev). See [the Worker settings guide](../../docs/guides/cloudflare-worker-settings.md).
+`cloudflare.config.ts` names the Worker (`vandallabs`) and overrides only what differs from the shared defaults in `scripts/cloudflare-defaults.ts` (compatibility date and flags, observability). See [the Worker settings guide](../../docs/guides/cloudflare-worker-settings.md).
 
 CI runs the root deploy script; production is the `vandallabs` Worker, staging `vandallabs-staging`:
 
@@ -122,9 +122,9 @@ bun scripts/deploy.ts version-upload vandallabs --stage production --artifact-di
 bun scripts/deploy.ts version-deploy vandallabs --stage production --version-id <uuid>
 ```
 
-Staging is its own Worker, `vandallabs-staging`
-(`vandallabs-staging.<subdomain>.workers.dev`); main CI uploads the build there
-and deploys it at 100%. A release re-uploads the identical staging build with
+Staging is its own Worker, `vandallabs-staging`, with no address of its own
+(workers.dev is off; look at a change through its PR Preview); main CI uploads
+the build there and deploys it at 100%. A release re-uploads the identical staging build with
 production config to the `vandallabs` Worker and deploys that new Version. It
 never deploys the staging Version itself and never rebuilds.
 A Preview gets its own `SESSION` namespace because Workers Previews do not

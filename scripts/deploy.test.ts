@@ -49,6 +49,7 @@ const buildOutputConfig = {
   compatibilityDate: "2025-01-01",
   compatibilityFlags: ["nodejs_compat"],
   workersDev: false,
+  previewUrls: false,
   env: { SESSION: { type: "kv" }, ASSETS: { type: "assets" } },
   manifest: {
     type: "complete",
@@ -1163,30 +1164,27 @@ describe("versionUpload", () => {
     expect(production.calls[0]?.slice(0, 2)).not.toEqual(["cf", "deploy"])
   })
 
-  test("turns workers.dev on in the upload copy only when asked, leaving the artifact alone", async () => {
+  test("keeps the build's workers.dev and preview URL settings for every Stage", async () => {
     const artifactDir = await createArtifact()
-    const before = await digestDirectory(artifactDir)
-    const staging = createVersionDeps()
-    const production = createVersionDeps()
-    const common = {
-      siteDir: "/repo/websites/transportugal",
-      artifactDir,
-      vars: {},
+
+    for (const worker of ["transportugal-staging", "transportugal"]) {
+      const { deps, execOptions } = createVersionDeps()
+
+      await versionUpload(
+        {
+          siteDir: "/repo/websites/transportugal",
+          worker,
+          artifactDir,
+          vars: {},
+        },
+        deps
+      )
+
+      expect(await stagedConfig(execOptions[0]!)).toMatchObject({
+        workersDev: false,
+        previewUrls: false,
+      })
     }
-
-    await versionUpload(
-      { ...common, worker: "transportugal-staging", workersDev: true },
-      staging.deps
-    )
-    await versionUpload({ ...common, worker: "transportugal" }, production.deps)
-
-    expect(await stagedConfig(staging.execOptions[0]!)).toMatchObject({
-      workersDev: true,
-    })
-    expect(await stagedConfig(production.execOptions[0]!)).toMatchObject({
-      workersDev: false,
-    })
-    expect(await digestDirectory(artifactDir)).toBe(before)
   })
 
   test("staging uploads to <worker>-staging, production to <worker>", () => {

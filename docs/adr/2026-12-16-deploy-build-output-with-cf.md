@@ -6,9 +6,9 @@ Version 15 of Astro's Cloudflare adapter stops writing a Wrangler config and a d
 
 ## Decision
 
-Each site declares its Worker in a TypeScript Cloudflare config. The settings all sites share live in one module; a site overrides only what differs: its Worker name, whether production logs and traces are on (the dynamic CMS sites only) and whether production is also served on workers.dev (off by default, since sites have their own domains). Previews never observe.
+Each site declares its Worker in a TypeScript Cloudflare config. The settings all sites share live in one module; a site overrides only what differs: its Worker name and whether production logs and traces are on (the dynamic CMS sites only). Previews never observe. No Worker is served on workers.dev and production and staging expose no preview URLs; only PR previews have addresses.
 
-The build artifact is the Build Output, digested as before. At upload the deploy script copies it, names the Worker for the Stage, adds the Stage's variables and session KV namespace, turns workers.dev on for staging and passes secrets in a separate file, so the artifact never changes between Stages. One `cf` command uploads a Version and another routes all traffic to it; a Worker that does not exist yet is created by a first `cf deploy`.
+The build artifact is the Build Output, digested as before. At upload the deploy script copies it, names the Worker for the Stage, adds the Stage's variables and session KV namespace and passes secrets in a separate file, so the artifact never changes between Stages. One `cf` command uploads a Version and another routes all traffic to it; a Worker that does not exist yet is created by a first `cf deploy`.
 
 Previews are built with a dedicated flag, because `cf` rejects a standard Build Output for a Preview and the reverse. Their copy adds PR-owned KV, D1 and R2 bindings.
 
@@ -19,7 +19,7 @@ The compatibility date is the newest one the installed workerd supports. Wrangle
 ## Alternatives rejected
 
 - **Stay on adapter 14 and Wrangler.** It works, but defers the same migration.
-- **`cf deploy` for every release.** Each run re-applies triggers and settings, which could re-enable a workers.dev address an owner turned off, and it does not separate uploading from routing traffic.
+- **`cf deploy` for every release.** Each run re-applies triggers and settings, and it does not separate uploading from routing traffic.
 - **Generate each Stage's config at build time.** Staging and production would be built separately, losing the guarantee that production runs the staging bytes.
 - **Pin `cf` exactly and bump it by hand.** A deploy tool would drift until an incident; a Dependabot pull request with a staging rehearsal gives the same control.
 
