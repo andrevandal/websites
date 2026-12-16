@@ -8,7 +8,7 @@ Worker names are the website key: production `<site>`, staging `<site>-staging`,
 | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- |
 | Compatibility date  | The newest date the installed workerd supports: 2026-12-08, the oldest of the installed copies. Raise it with the toolchain; never set a date the runtime does not know. | none                                                  |
 | Compatibility flags | `nodejs_compat` and `nodejs_compat_populate_process_env`, so secrets and text bindings are readable on `process.env`.                                                    | none                                                  |
-| workers.dev         | Off for every Worker, production and staging, with no exceptions. Only a PR Preview has a workers.dev address, issued by `cf previews`.                                  | none                                                  |
+| workers.dev         | Off by default. A PR Preview has a workers.dev address, issued by `cf previews`.                                                                                         | a new site, until it has a domain (see below)         |
 | Preview URLs        | Off in production and staging. A Preview build leaves the setting alone, so `cf previews` keeps issuing its URLs.                                                        | none                                                  |
 | PR previews         | Built with `CLOUDFLARE_PREVIEW_BUILD=true` and created on the staging Worker, with a KV namespace per PR (`<site>-pr-<N>`). Observability off.                           | The CMS sites also get a D1 database and an R2 bucket |
 | Observability       | Production off. Logs, traces and issues on at sampling rate 1 for the dynamic EmDash sites. Previews always off.                                                         | `brunabraz` and `pedrohenridesign` are on             |
@@ -17,7 +17,9 @@ Worker names are the website key: production `<site>`, staging `<site>-staging`,
 
 ## Reaching a Worker
 
-Production is reached through its custom domain, which is bound in the dashboard, not in the config. Staging has no address: look at a staging build through the PR Preview of the change that produced it. A new site has no address at all until its custom domain is bound, and its PR previews work from the first PR.
+Production is reached through its custom domain, which is bound in the dashboard, not in the config. Staging is reached through `beta.<site>.com.br`, protected by Cloudflare Access (application `Protect staging websites`); production is public. A PR Preview is the other way to see a change.
+
+`scripts/new-website.ts` generates `workersDev: true` for a new site, so it has a workers.dev address until its domains are bound. Remove the option when the domain is bound. The Build Output is shared by staging and production and an upload copies its settings, so the staging Worker of a new site is also on workers.dev, outside Access, until the option is removed.
 
 ## Changing a setting
 

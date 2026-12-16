@@ -6,7 +6,7 @@ Version 15 of Astro's Cloudflare adapter stops writing a Wrangler config and a d
 
 ## Decision
 
-Each site declares its Worker in a TypeScript Cloudflare config. The settings all sites share live in one module; a site overrides only what differs: its Worker name and whether production logs and traces are on (the dynamic CMS sites only). Previews never observe. No Worker is served on workers.dev and production and staging expose no preview URLs; only PR previews have addresses.
+Each site declares its Worker in a TypeScript Cloudflare config. The settings all sites share live in one module; a site overrides only what differs: its Worker name and whether production logs and traces are on (the dynamic CMS sites only). Previews never observe. No Worker is served on workers.dev, except a new site until it has a domain (`workersDev: true`), and production and staging expose no preview URLs. Staging is reached on `beta.<site>.com.br` behind Cloudflare Access; PR previews have their own addresses.
 
 The build artifact is the Build Output, digested as before. At upload the deploy script copies it, names the Worker for the Stage, adds the Stage's variables and session KV namespace and passes secrets in a separate file, so the artifact never changes between Stages. One `cf` command uploads a Version and another routes all traffic to it; a Worker that does not exist yet is created by a first `cf deploy`.
 
