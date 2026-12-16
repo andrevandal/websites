@@ -30,7 +30,7 @@ bun install
 
 Stop if the directory or registration already exists; delete nothing. Inspect
 what the generator wrote before adding missing registrations. It creates the
-site, package manifest, Moon application, Astro/TypeScript/Wrangler config,
+site, package manifest, Moon application, Astro/TypeScript/Cloudflare config,
 layout, homepage, styles, favicon and README. Its dependencies use Bun catalogs
 or `workspace:*`, including `@vandal-websites/sun-ui` and
 `@vandal-websites/robots-sitemap`.
@@ -44,7 +44,7 @@ Moon discovers the directory; add its root TypeScript project reference if the
 generator has not done so. Do not bump existing site versions.
 
 Keep server output, the Cloudflare adapter, `nodejs_compat`, the `SESSION` KV
-binding, `wrangler.json` and `@tailwindcss/vite`. Keep canonical-host-aware
+binding, `cloudflare.config.ts` and `@tailwindcss/vite`. Keep canonical-host-aware
 `robotsSitemap()` rather than copying `robots.txt`. Do not add a root workspace
 entry, per-site workflow, Pages deployment or alternative Tailwind integration.
 

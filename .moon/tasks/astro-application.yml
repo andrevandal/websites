@@ -6,15 +6,6 @@ inheritedBy:
   tag: cloudflare
 
 tasks:
-  typegen:
-    command: wrangler types
-    options:
-      runInCI: false
-    inputs:
-      - "wrangler.json"
-    outputs:
-      - "worker-configuration.d.ts"
-
   # Generates .astro/types.d.ts (e.g. the `astro:content` module). A clean
   # checkout has no .astro/, so tsc needs it first. It loads astro.config.js,
   # which imports built workspace packages such as sun-ui.

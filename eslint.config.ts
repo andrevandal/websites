@@ -19,6 +19,7 @@ export default defineConfig([
     "!**/*.svelte",
     "!**/*.svelte.ts",
     "**/dist/**",
+    "**/.cloudflare/**",
     "**/node_modules/**",
     "**/.moon/cache/**",
   ]),

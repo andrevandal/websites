@@ -47,9 +47,9 @@ playwright-report/
 e2e/.data/
 **/e2e/.auth/
 
-# Wrangler / Cloudflare
+# Wrangler / Cloudflare (.cloudflare/ holds Build Output and generated types)
 .wrangler/
-worker-configuration.d.ts
+.cloudflare/
 
 # Turso / SQLite
 *.db

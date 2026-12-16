@@ -38,7 +38,6 @@
     "svelte": "catalog:svelte",
     "tailwindcss": "catalog:tailwind",
     "typescript": "catalog:typescript",
-    "vite": "catalog:vite",
-    "wrangler": "catalog:tools"
+    "vite": "catalog:vite"
   }
 }

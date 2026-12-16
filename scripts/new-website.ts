@@ -69,7 +69,6 @@ const renderPackageJson = (options: ResolvedOptions) => {
     "@astrojs/svelte": "catalog:svelte",
     svelte: "catalog:svelte",
     vite: "catalog:vite",
-    wrangler: "catalog:tools",
   })
 
   return `${JSON.stringify(
@@ -103,7 +102,6 @@ tasks:
     command: astro dev
     preset: server
     dependsOn:
-      - typegen
       - ^:build
 
   check:
@@ -112,6 +110,7 @@ tasks:
       - "@globs(typescript)"
       - "@globs(sources)"
       - "./astro.config.js"
+      - "./cloudflare.config.ts"
       - "$S3_PUBLIC_URL"
       - "/packages/sun-ui/src/**/*"
     dependsOn:
@@ -125,18 +124,16 @@ tasks:
       - "@globs(typescript)"
       - "/packages/sun-ui/src/**/*"
       - "./astro.config.js"
+      - "./cloudflare.config.ts"
+      - "$CLOUDFLARE_PREVIEW_BUILD"
       - "$S3_PUBLIC_URL"
     outputs:
-      - dist
+      - .cloudflare/output
     dependsOn:
       - check
 
   preview:
     command: astro preview
-    preset: server
-
-  preview-wrangler:
-    command: wrangler pages dev ./dist
     preset: server
     dependsOn:
       - build
@@ -236,7 +233,7 @@ const renderTsConfig = (options: ResolvedOptions) =>
         plugins: [{ name: "@astrojs/ts-plugin" }],
       },
       include: [".astro/types.d.ts", "**/*"],
-      exclude: ["dist", "astro.config.js"],
+      exclude: ["dist", "astro.config.js", "cloudflare.config.ts"],
       references: [
         { path: "../../packages/robots-sitemap" },
         { path: "../../packages/sun-ui" },
@@ -246,18 +243,16 @@ const renderTsConfig = (options: ResolvedOptions) =>
     2
   )}\n`
 
-const renderWrangler = (options: ResolvedOptions) =>
-  `${JSON.stringify(
-    {
-      $schema: "./node_modules/wrangler/config-schema.json",
-      name: workerNameForSlug(options.slug),
-      compatibility_flags: ["nodejs_compat"],
-      compatibility_date: "2025-01-01",
-      assets: { directory: "./dist" },
-    },
-    null,
-    2
-  )}\n`
+const renderCloudflareConfig = (
+  options: ResolvedOptions
+) => `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
+
+// A new site has no domain yet: remove workersDev when one is bound.
+export default defineSiteConfig({
+  name: ${JSON.stringify(workerNameForSlug(options.slug))},
+  workersDev: true,
+})
+`
 
 const renderGlobalCss = (options: ResolvedOptions) => `@import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -351,9 +346,9 @@ websites/${options.slug}/
 │   ├── pages/index.astro
 │   └── styles/global.css
 ├── astro.config.js
+├── cloudflare.config.ts
 ├── moon.yml
-├── tsconfig.json
-└── wrangler.json
+└── tsconfig.json
 \`\`\`
 
 ## Local development
@@ -403,7 +398,7 @@ const url = assetUrl(getSecret, path, S3_PUBLIC_URL)
 
 ## Deployment
 
-Every Stage is the one Cloudflare Worker \`${workerNameForSlug(options.slug)}\` (\`wrangler.json\`):
+Every Stage is the one Cloudflare Worker \`${workerNameForSlug(options.slug)}\` (\`cloudflare.config.ts\`):
 
 | Stage | Deployed as | KV namespace |
 | --- | --- | --- |
@@ -486,11 +481,14 @@ const ensureUniqueWorkerName = async (root: string, slug: string) => {
   const sites = await readdir(join(root, "websites"))
   const workers = await Promise.all(
     sites.map(async site => {
-      const path = join(root, "websites", site, "wrangler.json")
+      const path = join(root, "websites", site, "cloudflare.config.ts")
       if (!(await exists(path))) return { site, name: undefined }
-      const { name } = JSON.parse(await readFile(path, "utf8")) as {
-        name: string
-      }
+      // Every site config names its Worker with a string literal; reading the
+      // text keeps this check from executing the config.
+      const name = (await readFile(path, "utf8")).match(
+        /\bname:\s*"(?<name>[^"]+)"/
+      )?.groups?.["name"]
+      if (!name) throw new Error(`${path} has no literal Worker name.`)
       return { site, name }
     })
   )
@@ -631,7 +629,7 @@ const createWebsite = async (root: string, rawOptions: WebsiteOptions) => {
     [join(siteRoot, "moon.yml"), renderMoon(options)],
     [join(siteRoot, "astro.config.js"), renderAstroConfig(options)],
     [join(siteRoot, "tsconfig.json"), renderTsConfig(options)],
-    [join(siteRoot, "wrangler.json"), renderWrangler(options)],
+    [join(siteRoot, "cloudflare.config.ts"), renderCloudflareConfig(options)],
     [join(siteRoot, "src/styles/global.css"), renderGlobalCss(options)],
     [join(siteRoot, "src/layouts/Layout.astro"), renderLayout(options)],
     [join(siteRoot, "src/pages/index.astro"), renderIndex(options)],

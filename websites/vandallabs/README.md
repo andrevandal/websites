@@ -39,9 +39,9 @@ websites/vandallabs/
 │   │   └── pt/index.astro
 │   └── styles/global.css
 ├── astro.config.js
+├── cloudflare.config.ts
 ├── moon.yml
-├── tsconfig.json
-└── wrangler.json
+└── tsconfig.json
 ```
 
 `src/lib/whatsapp.ts` holds only the site's WhatsApp number (`WA_NUMBER`).
@@ -104,13 +104,9 @@ social media copies use these public bucket URLs:
 
 ## Deployment
 
-Cloudflare custom domains are managed in the Cloudflare dashboard, not in `wrangler.json`.
+Cloudflare custom domains are managed in the Cloudflare dashboard, not in `cloudflare.config.ts`.
 
-`wrangler.json` only carries stable Worker build settings:
-
-- worker base name: `vandallabs`
-- compatibility flags/date
-- static assets directory
+`cloudflare.config.ts` names the Worker (`vandallabs`) and overrides only what differs from the shared defaults in `scripts/cloudflare-defaults.ts` (compatibility date and flags, observability). See [the Worker settings guide](../../docs/guides/cloudflare-worker-settings.md).
 
 CI runs the root deploy script; production is the `vandallabs` Worker, staging `vandallabs-staging`:
 
@@ -119,16 +115,16 @@ CI runs the root deploy script; production is the `vandallabs` Worker, staging `
 bun scripts/deploy.ts preview vandallabs --pr 123
 bun scripts/deploy.ts cleanup vandallabs --pr 123
 # push to main: staging Version of vandallabs-staging, then all traffic
-bun scripts/deploy.ts version-upload vandallabs --stage staging --artifact-dir websites/vandallabs/dist
+bun scripts/deploy.ts version-upload vandallabs --stage staging --artifact-dir websites/vandallabs
 bun scripts/deploy.ts version-deploy vandallabs --stage staging --version-id <uuid>
 # release: same build, production config, then all traffic
-bun scripts/deploy.ts version-upload vandallabs --stage production --artifact-dir <restored dist>
+bun scripts/deploy.ts version-upload vandallabs --stage production --artifact-dir <restored Build Output root>
 bun scripts/deploy.ts version-deploy vandallabs --stage production --version-id <uuid>
 ```
 
-Staging is its own Worker, `vandallabs-staging`
-(`vandallabs-staging.<subdomain>.workers.dev`); main CI uploads the build there
-and deploys it at 100%. A release re-uploads the identical staging build with
+Staging is its own Worker, `vandallabs-staging`, with no address of its own
+(workers.dev is off; look at a change through its PR Preview); main CI uploads
+the build there and deploys it at 100%. A release re-uploads the identical staging build with
 production config to the `vandallabs` Worker and deploys that new Version. It
 never deploys the staging Version itself and never rebuilds.
 A Preview gets its own `SESSION` namespace because Workers Previews do not

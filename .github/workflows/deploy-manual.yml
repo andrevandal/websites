@@ -25,7 +25,7 @@ on:
         default: staging
         required: true
       artifact-sha:
-        description: Websites to production only - commit SHA whose Main CI build (artifact website-dist-<target>-<sha>) to promote
+        description: Websites to production only - commit SHA whose Main CI build (artifact website-output-<target>-<sha>) to promote
         type: string
         required: false
 

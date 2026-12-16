@@ -45,6 +45,11 @@ updates:
       # version leaves plugin admin controls unstyled. Bump by hand in the
       # EmDash update PR.
       - dependency-name: "@cloudflare/kumo"
+      # The deploy CLI is 1.x: minor and patch releases arrive in their own
+      # group. A major release can change commands, flags and the Build Output
+      # contract, so it needs a manual analysis and a staging rehearsal first.
+      - dependency-name: "cf"
+        update-types: ["version-update:semver-major"]
       # Same client EmDash resolves via @libsql/kysely-libsql (0.4.1:
       # `^0.8.0`); a second copy adds another native libsql. Bump when that
       # range widens.
@@ -57,9 +62,8 @@ updates:
       # and typescript-eslint; see #33.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # Other held majors need no ignore (cloudflare 15, mdx 8): a major
-      # matches no group, so it opens its own PR to review or close. Tracked
-      # in #33.
+      # Other held majors need no ignore (mdx 8): a major matches no group, so
+      # it opens its own PR to review or close. Tracked in #33.
     # A dependency joins the first group it matches, so specific groups come
     # before the catch-all. Every group takes minor and patch only: a major
     # matches no group and arrives as its own PR for a separate review.
@@ -106,6 +110,11 @@ updates:
           - "@typescript-eslint/*"
           - "@commitlint/*"
           - "lefthook"
+        update-types: ["minor", "patch"]
+      # Before `other`: the deploy CLI gets its own PR, to be rehearsed on
+      # staging before it merges.
+      cloudflare-cli:
+        patterns: ["cf"]
         update-types: ["minor", "patch"]
       other:
         patterns: ["*"]

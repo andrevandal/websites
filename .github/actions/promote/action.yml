@@ -6,7 +6,7 @@ inputs:
     description: "The website to promote (ex: vandallabs)"
     required: true
   sha:
-    description: "Commit whose Main CI build artifact (website-dist-<target>-<sha>) is promoted"
+    description: "Commit whose Main CI build artifact (website-output-<target>-<sha>) is promoted"
     required: true
   github-token:
     description: "Token with actions: read, used to find the Main CI run and download its artifact"
@@ -100,16 +100,16 @@ runs:
     - name: Download staging build
       uses: actions/download-artifact@v8
       with:
-        name: website-dist-${{ inputs.target }}-${{ inputs.sha }}
+        name: website-output-${{ inputs.target }}-${{ inputs.sha }}
         run-id: ${{ steps.main-ci.outputs.run-id }}
         github-token: ${{ inputs.github-token }}
-        path: ${{ runner.temp }}/website-dist
+        path: ${{ runner.temp }}/website-output
 
     - name: Verify build digest
       shell: bash
       run: |
-        expected=$(cat "$RUNNER_TEMP/website-dist/dist.sha256")
-        actual=$(bun scripts/deploy.ts digest "$RUNNER_TEMP/website-dist/dist")
+        expected=$(cat "$RUNNER_TEMP/website-output/output.sha256")
+        actual=$(bun scripts/deploy.ts digest "$RUNNER_TEMP/website-output/.cloudflare/output/v1")
         if [ "$expected" != "$actual" ]; then
           echo "::error::Restored build digest $actual does not match the Main CI digest $expected."
           exit 1
@@ -132,7 +132,7 @@ runs:
       run: >-
         bun scripts/deploy.ts migrate ${{ inputs.target }}
         --stage production
-        --manifest "$RUNNER_TEMP/website-dist/.emdash/migrations.json"
+        --manifest "$RUNNER_TEMP/website-output/.emdash/migrations.json"
 
     # Rollouts follow the core migrations they build on and, like them, finish
     # before the new Version exists. No rebuild: the artifact is untouched.
@@ -149,7 +149,7 @@ runs:
       run: >-
         bun scripts/deploy.ts version-upload ${{ inputs.target }}
         --stage production
-        --artifact-dir "$RUNNER_TEMP/website-dist/dist"
+        --artifact-dir "$RUNNER_TEMP/website-output"
 
     - name: Deploy production Version
       id: deploy
