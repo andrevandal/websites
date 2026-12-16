@@ -40,28 +40,40 @@ type SiteSettings = {
   // Serve the Worker on workers.dev. Only a new site without a domain sets it;
   // remove it when the domain is bound.
   workersDev?: boolean
+  // The host that serves this site's staging Worker, `beta.<production host>`.
+  // Staging deploys put it behind Cloudflare Access. Omit it only while the
+  // site has no domain (together with `workersDev`).
+  stagingHostname?: string
 }
 
 const defineSiteConfig = ({
   name,
   observability = false,
   workersDev = false,
+  stagingHostname,
 }: SiteSettings) =>
-  defineConfig(ctx => ({
-    worker: {
-      name,
-      compatibilityDate: COMPATIBILITY_DATE,
-      compatibilityFlags: [
-        "nodejs_compat",
-        "nodejs_compat_populate_process_env",
-      ],
-      observability:
-        observability && !ctx.isPreview ? OBSERVABILITY_ON : OBSERVABILITY_OFF,
-      // Production and staging expose no preview URLs. A PR Preview gets its
-      // address from cf, so its build leaves the preview URL setting alone.
-      workersDev,
-      ...(ctx.isPreview ? {} : { previewUrls: false }),
-    },
-  }))
+  // `stagingHostname` rides on the function, not in the returned config, so
+  // the config cf reads keeps only settings cf knows.
+  Object.assign(
+    defineConfig(ctx => ({
+      worker: {
+        name,
+        compatibilityDate: COMPATIBILITY_DATE,
+        compatibilityFlags: [
+          "nodejs_compat",
+          "nodejs_compat_populate_process_env",
+        ],
+        observability:
+          observability && !ctx.isPreview
+            ? OBSERVABILITY_ON
+            : OBSERVABILITY_OFF,
+        // Production and staging expose no preview URLs. A PR Preview gets its
+        // address from cf, so its build leaves the preview URL setting alone.
+        workersDev,
+        ...(ctx.isPreview ? {} : { previewUrls: false }),
+      },
+    })),
+    { stagingHostname }
+  )
 
 export { defineSiteConfig }

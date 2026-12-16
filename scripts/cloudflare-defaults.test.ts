@@ -91,6 +91,16 @@ describe("defineSiteConfig", () => {
     expect(preview).not.toHaveProperty("previewUrls")
   })
 
+  test("carries the staging hostname beside the config cf reads", () => {
+    const config = defineSiteConfig({
+      name: "site",
+      stagingHostname: "beta.site.com.br",
+    })
+
+    expect(config.stagingHostname).toBe("beta.site.com.br")
+    expect(resolveConfig(config)).not.toHaveProperty("stagingHostname")
+  })
+
   test("uses a compatibility date that has already begun", () => {
     const { compatibilityDate } = resolveConfig(
       defineSiteConfig({ name: "site" })

@@ -243,16 +243,23 @@ const renderTsConfig = (options: ResolvedOptions) =>
     2
   )}\n`
 
-const renderCloudflareConfig = (
-  options: ResolvedOptions
-) => `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
+// A domain-style slug names the production host, so staging is `beta.<slug>`;
+// a slug without a dot has no domain yet and no staging host to protect.
+const stagingHostnameForSlug = (slug: string): string | undefined =>
+  slug.includes(".") ? `beta.${slug}` : undefined
+
+const renderCloudflareConfig = (options: ResolvedOptions) => {
+  const stagingHostname = stagingHostnameForSlug(options.slug)
+
+  return `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
 
 // A new site has no domain yet: remove workersDev when one is bound.
 export default defineSiteConfig({
   name: ${JSON.stringify(workerNameForSlug(options.slug))},
-  workersDev: true,
+  workersDev: true,${stagingHostname ? `\n  stagingHostname: ${JSON.stringify(stagingHostname)},` : ""}
 })
 `
+}
 
 const renderGlobalCss = (options: ResolvedOptions) => `@import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -411,8 +418,8 @@ to \`main\` builds once and uploads the staging Version, and a release promotes
 that build to production without rebuilding.
 
 Staging and Preview URLs sit behind Cloudflare Access. The first staging deploy
-adds \`${workerNameForSlug(options.slug)}-staging\` and \`beta.<canonical host>\` to the
-\`Protect staging websites\` application, which needs the
+adds \`${workerNameForSlug(options.slug)}-staging\`${stagingHostnameForSlug(options.slug) ? ` and the \`stagingHostname\` declared in \`cloudflare.config.ts\` (\`${stagingHostnameForSlug(options.slug)}\`)` : ""} to the
+\`Protect staging websites\` application${stagingHostnameForSlug(options.slug) ? "" : `. This site has no domain yet, so only the Worker is protected; when a domain is bound, add \`stagingHostname: "beta.<domain>"\` to \`cloudflare.config.ts\` and remove \`workersDev\``}. The step needs the
 \`Access: Apps and Policies Edit\` permission on \`CLOUDFLARE_API_TOKEN\`
 (docs/guides/provision-new-site-and-rotate-secrets.md).
 `

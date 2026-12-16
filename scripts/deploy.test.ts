@@ -12,6 +12,7 @@ import {
   nodeFiles,
   parseRolloutSecrets,
   parseStageSecrets,
+  readStagingHostname,
   readWorkerName,
   resolvePreviewUrl,
   rolloutSummary,
@@ -984,6 +985,55 @@ describe("readWorkerName", () => {
       ).toBe(site)
     }
   )
+})
+
+describe("readStagingHostname", () => {
+  const siteWith = async (config: string) => {
+    const siteDir = await mkdtemp(join(tmpdir(), "site-config-"))
+    await writeFile(join(siteDir, "cloudflare.config.ts"), config)
+    return siteDir
+  }
+
+  test("reads the hostname the site declares", async () => {
+    const siteDir = await siteWith(`
+      const config = () => ({ worker: { name: "x" } })
+      export default Object.assign(config, { stagingHostname: "beta.x.com.br" })
+    `)
+
+    expect(await readStagingHostname(siteDir)).toBe("beta.x.com.br")
+  })
+
+  test("a site still on workers.dev has no staging host", async () => {
+    const siteDir = await siteWith(
+      'export default () => ({ worker: { name: "x", workersDev: true } })'
+    )
+
+    expect(await readStagingHostname(siteDir)).toBeUndefined()
+  })
+
+  test("fails for a site that declares none, so it is not left open", async () => {
+    const siteDir = await siteWith(
+      'export default () => ({ worker: { name: "x", workersDev: false } })'
+    )
+
+    await expect(readStagingHostname(siteDir)).rejects.toThrow(
+      "declares no stagingHostname"
+    )
+  })
+
+  test.each([
+    "bellypao",
+    "brunabraz",
+    "clinicamauricioaraujo",
+    "gruice",
+    "pedrohenridesign",
+    "transportugal",
+    "vandallabs",
+  ])("%s declares beta.%s.com.br", async site => {
+    expect(
+      await readStagingHostname(join(import.meta.dir, "../websites", site))
+    ).toBe(`beta.${site}.com.br`)
+  })
 })
 
 const VERSION_ID = "1f2e3d4c-5b6a-4789-8abc-def012345678"

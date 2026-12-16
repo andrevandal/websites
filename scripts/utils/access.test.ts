@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { ensureStagingAccess, stagingHostname } from "./access"
+import { ensureStagingAccess } from "./access"
 
 const TOKEN = "test-token-never-log"
 const originalFetch = globalThis.fetch
@@ -205,26 +205,17 @@ describe("ensureStagingAccess", () => {
       expect(failure.message).not.toContain(TOKEN)
     })
   })
-})
 
-describe("stagingHostname", () => {
-  test("prefixes beta to the canonical host", () => {
-    expect(
-      stagingHostname(
-        'const CANONICAL_SITE_URL = "https://vandallabs.com.br"\n'
-      )
-    ).toBe("beta.vandallabs.com.br")
-  })
+  test("rejects a malformed hostname before calling Cloudflare", async () => {
+    await withApi({}, async calls => {
+      await expect(
+        ensureStagingAccess({
+          stagingWorker,
+          hostname: "https://beta.x.com.br",
+        })
+      ).rejects.toThrow("is not a hostname")
 
-  test("has none for a host without a dot", () => {
-    expect(
-      stagingHostname('const CANONICAL_SITE_URL = "https://my-site"\n')
-    ).toBeUndefined()
-  })
-
-  test("rejects a config without the canonical URL", () => {
-    expect(() => stagingHostname("export default {}")).toThrow(
-      "CANONICAL_SITE_URL"
-    )
+      expect(calls).toEqual([])
+    })
   })
 })

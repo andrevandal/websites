@@ -112,22 +112,11 @@ const hasDestination = (destinations: Destination[], wanted: Destination) =>
       worker_id === wanted.worker_id
   )
 
-// `beta.<canonical host>` from the site's astro.config.js; a host without a
-// dot (a scaffolded site that has no domain yet) has no staging hostname.
-const stagingHostname = (astroConfig: string): string | undefined => {
-  const url = astroConfig.match(
-    /const CANONICAL_SITE_URL = "(?<url>https?:\/\/[^"]+)"/
-  )?.groups?.["url"]
-
-  if (!url) throw new Error("astro.config.js has no CANONICAL_SITE_URL.")
-
-  const { hostname } = new URL(url)
-
-  return hostname.includes(".") ? `beta.${hostname}` : undefined
-}
+const HOSTNAME = /^[a-z\d-]+(?:\.[a-z\d-]+)+$/
 
 // Idempotent: adds the staging Worker (which also covers its Workers Previews)
-// and the site's beta hostname to the staging Access application, and nothing
+// and the site's staging hostname (from its cloudflare.config.ts; absent only
+// for a site without a domain) to the staging Access application, and nothing
 // else. Destinations it does not own are kept.
 const ensureStagingAccess = async ({
   stagingWorker,
@@ -136,6 +125,9 @@ const ensureStagingAccess = async ({
   stagingWorker: string
   hostname?: string | undefined
 }): Promise<{ added: Destination[] }> => {
+  if (hostname !== undefined && !HOSTNAME.test(hostname))
+    throw new Error(`"${hostname}" is not a hostname for the staging site.`)
+
   const accountId = requireEnv("CLOUDFLARE_ACCOUNT_ID")
   const app = await findStagingApp(accountId)
   const destinations = app.destinations ?? []
@@ -152,6 +144,7 @@ const ensureStagingAccess = async ({
 
   if (added.length === 0) return { added }
 
+  // shortcut: PUT sends a fixed field list taken from a verified call; a writable field outside it would be dropped on write, switch to read-merge-write of the full app if that happens
   await accessFetch(`/accounts/${accountId}/access/apps/${app.id}`, {
     method: "PUT",
     body: JSON.stringify({
@@ -169,5 +162,5 @@ const ensureStagingAccess = async ({
   return { added }
 }
 
-export { ensureStagingAccess, STAGING_APP_NAME, stagingHostname }
+export { ensureStagingAccess, STAGING_APP_NAME }
 export type { Destination }
