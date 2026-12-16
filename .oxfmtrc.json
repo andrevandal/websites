@@ -29,6 +29,9 @@
 
   "svelte": true,
 
+  // Sort Tailwind classes (replaces prettier-plugin-tailwindcss)
+  "sortTailwindcss": true,
+
   "ignorePatterns": [
     // Dependencies
     "node_modules/",

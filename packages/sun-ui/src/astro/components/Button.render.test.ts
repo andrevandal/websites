@@ -46,7 +46,7 @@ describe("SunButton", () => {
     })
 
     expect(html).toContain("btn btn-block btn-center site-button")
-    expect(html).toMatch(/Before\s*<span[^>]*>Label<\/span>\s*After/)
+    expect(html).toMatch(/Before\s*<span[^>]*>\s*Label\s*<\/span>\s*After/)
   })
 
   it("keeps a button without link attributes", async () => {

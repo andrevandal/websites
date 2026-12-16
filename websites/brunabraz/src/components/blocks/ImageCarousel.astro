@@ -36,30 +36,28 @@ const { value } = Astro.props
       ariaLabel="Fotos de alunos"
       className="mt-10 items-stretch"
     >
-      {
-        value.images?.map(({ image }) => (
-          <div class="flex w-[290px] min-w-[290px] shrink-0 snap-center items-start justify-center overflow-visible first:ml-4 last:mr-4 lg:first:ml-8 lg:last:mr-8">
-            <div class="relative h-[362px] w-[290px]">
-              <SunIcon
-                name="image-frame"
-                width={290}
-                height={362}
-                class="text-giraffe-brown pointer-events-none absolute inset-0 z-3 h-[362px] w-[290px] object-fill select-none"
-              />
-              <SunPicture
-                src={mediaSource(image, Astro)}
-                alt={image.alt ?? ""}
-                width={290}
-                height={362}
-                quality={90}
-                densities={[1, 1.5, 1.75, 2, 3]}
-                wrapperClass="relative z-2 h-[362px] w-[290px]"
-                class="image-mask block size-full object-cover"
-              />
-            </div>
+      {value.images?.map(({ image }) => (
+        <div class="flex w-[290px] min-w-[290px] shrink-0 snap-center items-start justify-center overflow-visible first:ml-4 last:mr-4 lg:first:ml-8 lg:last:mr-8">
+          <div class="relative h-[362px] w-[290px]">
+            <SunIcon
+              name="image-frame"
+              width={290}
+              height={362}
+              class="text-giraffe-brown pointer-events-none absolute inset-0 z-3 h-[362px] w-[290px] object-fill select-none"
+            />
+            <SunPicture
+              src={mediaSource(image, Astro)}
+              alt={image.alt ?? ""}
+              width={290}
+              height={362}
+              quality={90}
+              densities={[1, 1.5, 1.75, 2, 3]}
+              wrapperClass="relative z-2 h-[362px] w-[290px]"
+              class="image-mask block size-full object-cover"
+            />
           </div>
-        ))
-      }
+        </div>
+      ))}
     </SunCarousel>
   </div>
 </section>

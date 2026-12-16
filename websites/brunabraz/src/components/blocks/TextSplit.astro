@@ -14,9 +14,7 @@ const { value } = Astro.props
   id={value.anchor || undefined}
   class="relative overflow-clip overflow-y-visible bg-white"
 >
-  <div
-    class="relative container flex flex-col items-center gap-6 py-14 sm:grid sm:grid-cols-2 sm:items-center sm:gap-4 sm:py-14 sm:text-left lg:py-16 xl:py-20"
-  >
+  <div class="relative container flex flex-col items-center gap-6 py-14 sm:grid sm:grid-cols-2 sm:items-center sm:gap-4 sm:py-14 sm:text-left lg:py-16 xl:py-20">
     <SunIcon
       name="book-tilted"
       width={154}
@@ -36,11 +34,9 @@ const { value } = Astro.props
       data-animate
       data-delay="1"
     >
-      {
-        paragraphs(value.body ?? "").map((text, index) => (
-          <p class:list={[index > 0 && "mt-4"]}>{text}</p>
-        ))
-      }
+      {paragraphs(value.body ?? "").map((text, index) => (
+        <p class:list={[index > 0 && "mt-4"]}>{text}</p>
+      ))}
     </div>
   </div>
 </section>

@@ -62,9 +62,8 @@ updates:
       # and typescript-eslint; see #33.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # Other held majors need no ignore (mdx 8, prettier-plugin-astro 1.x): a
-      # major matches no group, so it opens its own PR to review or close.
-      # Tracked in #33.
+      # Other held majors need no ignore (mdx 8): a major matches no group, so
+      # it opens its own PR to review or close. Tracked in #33.
     # A dependency joins the first group it matches, so specific groups come
     # before the catch-all. Every group takes minor and patch only: a major
     # matches no group and arrives as its own PR for a separate review.
@@ -109,9 +108,6 @@ updates:
           - "eslint-*"
           - "typescript-eslint"
           - "@typescript-eslint/*"
-          - "prettier"
-          - "prettier-plugin-*"
-          - "@prettier/*"
           - "@commitlint/*"
           - "lefthook"
         update-types: ["minor", "patch"]

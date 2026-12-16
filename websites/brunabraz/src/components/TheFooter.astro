@@ -25,81 +25,81 @@ const socialLinks = (socialMenu?.items ?? []).flatMap(item => {
 
 <footer class="bg-tobago py-10 sm:py-12">
   <div class="divide-ruddy-brown container flex flex-col divide-y sm:px-8">
-    <div
-      class="flex flex-col items-start gap-6 pb-6 sm:flex-row sm:items-end-safe sm:justify-between"
-    >
+    <div class="flex flex-col items-start gap-6 pb-6 sm:flex-row sm:items-end-safe sm:justify-between">
       <a href="/" class="text-white-chocolate block" aria-label="Bruna Braz">
         <LogoHorizontal width={250} height={81} />
       </a>
       <div class="flex flex-col gap-y-2">
-        <p
-          class="text-light-mushroom font-serif leading-[140%] font-bold italic"
-        >
+        <p class="text-light-mushroom font-serif leading-[140%] font-bold italic">
           Minhas Redes
         </p>
         <ul class="text-white-chocolate flex gap-x-4">
-          {
-            socialLinks.map(({ icon, label, href }) => (
-              <li>
-                <a
-                  href={href}
-                  aria-label={label}
-                  class="transition-opacity duration-200 hover:opacity-80"
-                >
-                  <SunIcon name={icon} width={24} />
-                </a>
-              </li>
-            ))
-          }
+          {socialLinks.map(({ icon, label, href }) => (
+            <li>
+              <a
+                href={href}
+                aria-label={label}
+                class="transition-opacity duration-200 hover:opacity-80"
+              >
+                <SunIcon name={icon} width={24} />
+              </a>
+            </li>
+          ))}
         </ul>
       </div>
     </div>
 
-    <div
-      class="text-white-chocolate flex flex-col gap-6 pt-6 font-sans text-sm leading-none sm:flex-row sm:items-center sm:justify-between sm:text-xs sm:leading-4"
-    >
-      <p
-        class="flex flex-col [flex-wrap:balance] gap-x-2 gap-y-1 sm:flex-row sm:justify-start"
-      >
-        <span>Bruna Braz @ {year}.</span><span>29.610.752/0001-56</span><span
-          >Todos os direitos reservados.</span
-        >
+    <div class="text-white-chocolate flex flex-col gap-6 pt-6 font-sans text-sm leading-none sm:flex-row sm:items-center sm:justify-between sm:text-xs sm:leading-4">
+      <p class="flex flex-col [flex-wrap:balance] gap-x-2 gap-y-1 sm:flex-row sm:justify-start">
+        <span>Bruna Braz @ {year}.</span>
+        <span>29.610.752/0001-56</span>
+        <span>Todos os direitos reservados.</span>
       </p>
-      <p
-        class="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-1"
-      >
+      <p class="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-1">
         <span>Feito por</span>
         <span>
           <a
             href="https://pedrohenridesign.com.br"
             target="_blank"
             rel="noopener"
-            class="text-light-mushroom font-serif font-bold">Pedro Henri</a
-          > (UI/UX),
+            class="text-light-mushroom font-serif font-bold"
+          >
+            Pedro Henri
+          </a>{" "}
+          (UI/UX),
         </span>
         <span>
           <a
             href="https://andrevandal.dev"
             target="_blank"
             rel="noopener"
-            class="text-light-mushroom font-serif font-bold">André Vandal</a
-          > (Engenharia),
+            class="text-light-mushroom font-serif font-bold"
+          >
+            André Vandal
+          </a>{" "}
+          (Engenharia),
         </span>
         <span>
           <a
             href="#"
             target="_blank"
             rel="noopener"
-            class="text-light-mushroom font-serif font-bold">Thaís Kikuti</a
-          > (Identidade) e
+            class="text-light-mushroom font-serif font-bold"
+          >
+            Thaís Kikuti
+          </a>{" "}
+          (Identidade) e
         </span>
         <span>
           <a
             href="#"
             target="_blank"
             rel="noopener"
-            class="text-light-mushroom font-serif font-bold">Mari Teshima</a
-          > (Arte)
+            class="text-light-mushroom font-serif font-bold"
+          >
+            Mari Teshima
+          </a>{" "}
+          (Arte)
         </span>
       </p>
     </div>

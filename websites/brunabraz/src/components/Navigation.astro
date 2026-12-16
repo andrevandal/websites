@@ -43,9 +43,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   data-align={align}
   data-opaque={opaque ? "" : undefined}
 >
-  <div
-    class="container grid grid-cols-[1fr_40px] gap-x-2 px-4 py-4 xl:flex xl:flex-row xl:items-center xl:justify-between"
-  >
+  <div class="container grid grid-cols-[1fr_40px] gap-x-2 px-4 py-4 xl:flex xl:flex-row xl:items-center xl:justify-between">
     <a href={home.href} class="block flex-shrink-0">
       <span class="sr-only">{home.label}</span>
       <SunPicture
@@ -62,100 +60,47 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       <span class="icon"></span>
     </label>
     <ul id="menu">
-      {
-        links.map(link =>
-          link.children.length === 0 ? (
-            <li>
-              <Button
-                as="a"
-                variant="secondary-inverted"
-                block
-                href={link.href}
-                target={link.target}
-                class="nav-link text-left xl:h-10"
-              >
-                {link.label}
-              </Button>
-            </li>
-          ) : (
-            <>
-              <li class="hidden xl:block">
-                <Button
-                  as="button"
-                  type="button"
-                  variant="secondary-inverted"
-                  block
-                  iconName="chevron-right"
-                  class="nav-link text-left xl:h-10"
-                  data-toggle-row={link.id}
-                  aria-expanded="false"
-                  aria-controls={`row-${link.id}`}
-                >
-                  {link.label}
-                </Button>
-              </li>
-              <li class="xl:hidden">
-                <Button
-                  as="a"
-                  variant="secondary-inverted"
-                  block
-                  href={link.href}
-                  class="nav-link text-left"
-                >
-                  {link.label}
-                </Button>
-                <ul class="mt-2 flex flex-col gap-2 pl-6">
-                  {link.children.map(child => (
-                    <li>
-                      <Button
-                        as="a"
-                        variant="secondary-inverted"
-                        block
-                        href={child.href}
-                        class="nav-link text-left"
-                      >
-                        {child.label}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            </>
-          )
-        )
-      }
-      {
-        more.length > 0 && (
-          <li class="hidden xl:block">
-            <Button
-              as="button"
-              type="button"
-              variant="secondary-inverted"
-              block
-              iconName="chevron-right"
-              class="nav-link text-left xl:h-10"
-              data-toggle-row="more"
-              aria-expanded="false"
-              aria-controls="row-more"
-            >
-              Mais Categorias
-            </Button>
-          </li>
-        )
-      }
-      {
-        more.map(link => (
-          <li class="xl:hidden">
+      {links.map(link =>
+        link.children.length === 0 ? (
+          <li>
             <Button
               as="a"
               variant="secondary-inverted"
               block
               href={link.href}
-              class="nav-link text-left"
+              target={link.target}
+              class="nav-link text-left xl:h-10"
             >
               {link.label}
             </Button>
-            {link.children.length > 0 && (
+          </li>
+        ) : (
+          <>
+            <li class="hidden xl:block">
+              <Button
+                as="button"
+                type="button"
+                variant="secondary-inverted"
+                block
+                iconName="chevron-right"
+                class="nav-link text-left xl:h-10"
+                data-toggle-row={link.id}
+                aria-expanded="false"
+                aria-controls={`row-${link.id}`}
+              >
+                {link.label}
+              </Button>
+            </li>
+            <li class="xl:hidden">
+              <Button
+                as="a"
+                variant="secondary-inverted"
+                block
+                href={link.href}
+                class="nav-link text-left"
+              >
+                {link.label}
+              </Button>
               <ul class="mt-2 flex flex-col gap-2 pl-6">
                 {link.children.map(child => (
                   <li>
@@ -171,92 +116,133 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
                   </li>
                 ))}
               </ul>
-            )}
-          </li>
-        ))
-      }
-      <li class="nav-cta-item" data-cta-variant={ctaVariant}>
-        {
-          cta.kind === "whatsapp" ? (
-            <Button
-              as="a"
-              variant={variant === "green" ? "secondary" : "primary"}
-              block
-              centered
-              href={buildWhatsAppLink(
-                "Olá, Bruna! Quero ser sua aluna(o) de inglês."
-              )}
-              class="nav-cta track-conversion xl:h-10"
-              data-lead-type="whatsapp"
-              data-button-location="header"
-              iconName="whatsapp"
-            >
-              Seja Aluno!
-            </Button>
-          ) : (
-            <Button
-              as="a"
-              variant={ctaVariant === "green" ? "secondary" : "primary"}
-              block
-              centered
-              href={cta.href}
-              class="nav-cta xl:h-10"
-            >
-              {cta.label}
-            </Button>
-          )
-        }
-      </li>
-    </ul>
-  </div>
-  {
-    rowLinks.map(link => (
-      <div id={`row-${link.id}`} data-category-row class="border-t px-8 py-6">
-        <div class="container">
+            </li>
+          </>
+        )
+      )}
+      {more.length > 0 && (
+        <li class="hidden xl:block">
+          <Button
+            as="button"
+            type="button"
+            variant="secondary-inverted"
+            block
+            iconName="chevron-right"
+            class="nav-link text-left xl:h-10"
+            data-toggle-row="more"
+            aria-expanded="false"
+            aria-controls="row-more"
+          >
+            Mais Categorias
+          </Button>
+        </li>
+      )}
+      {more.map(link => (
+        <li class="xl:hidden">
           <Button
             as="a"
             variant="secondary-inverted"
+            block
             href={link.href}
-            class="nav-link text-left xl:h-10"
+            class="nav-link text-left"
           >
             {link.label}
           </Button>
-          <div class="mt-4 flex flex-wrap gap-2">
-            {link.children.map(child => (
-              <Button
-                as="a"
-                variant="secondary-inverted"
-                href={child.href}
-                class="nav-link text-left xl:h-10"
-              >
-                {child.label}
-              </Button>
-            ))}
-          </div>
+          {link.children.length > 0 && (
+            <ul class="mt-2 flex flex-col gap-2 pl-6">
+              {link.children.map(child => (
+                <li>
+                  <Button
+                    as="a"
+                    variant="secondary-inverted"
+                    block
+                    href={child.href}
+                    class="nav-link text-left"
+                  >
+                    {child.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+      <li class="nav-cta-item" data-cta-variant={ctaVariant}>
+        {cta.kind === "whatsapp" ? (
+          <Button
+            as="a"
+            variant={variant === "green" ? "secondary" : "primary"}
+            block
+            centered
+            href={buildWhatsAppLink(
+              "Olá, Bruna! Quero ser sua aluna(o) de inglês."
+            )}
+            class="nav-cta track-conversion xl:h-10"
+            data-lead-type="whatsapp"
+            data-button-location="header"
+            iconName="whatsapp"
+          >
+            Seja Aluno!
+          </Button>
+        ) : (
+          <Button
+            as="a"
+            variant={ctaVariant === "green" ? "secondary" : "primary"}
+            block
+            centered
+            href={cta.href}
+            class="nav-cta xl:h-10"
+          >
+            {cta.label}
+          </Button>
+        )}
+      </li>
+    </ul>
+  </div>
+  {rowLinks.map(link => (
+    <div id={`row-${link.id}`} data-category-row class="border-t px-8 py-6">
+      <div class="container">
+        <Button
+          as="a"
+          variant="secondary-inverted"
+          href={link.href}
+          class="nav-link text-left xl:h-10"
+        >
+          {link.label}
+        </Button>
+        <div class="mt-4 flex flex-wrap gap-2">
+          {link.children.map(child => (
+            <Button
+              as="a"
+              variant="secondary-inverted"
+              href={child.href}
+              class="nav-link text-left xl:h-10"
+            >
+              {child.label}
+            </Button>
+          ))}
         </div>
       </div>
-    ))
-  }
-  {
-    more.length > 0 && (
-      <div id="row-more" data-category-row class="border-t px-8 py-6">
-        <div class="container">
-          <div class="flex flex-wrap gap-2">
-            {more.map(link => (
-              <Button
-                as="a"
-                variant="secondary-inverted"
-                href={link.href}
-                class="nav-link text-left xl:h-10"
-              >
-                {link.label}
-              </Button>
-            ))}
-          </div>
+    </div>
+  ))}
+  {more.length > 0 && (
+    <div id="row-more" data-category-row class="border-t px-8 py-6">
+      <div class="container">
+        <div class="flex flex-wrap gap-2">
+          {more.map(link => (
+            <Button
+              as="a"
+              variant="secondary-inverted"
+              href={link.href}
+              class="nav-link text-left xl:h-10"
+            >
+              {link.label}
+            </Button>
+          ))}
         </div>
       </div>
-    )
-  }
+    </div>
+  )}
   <div
     class:list="absolute"
     data-document-progress

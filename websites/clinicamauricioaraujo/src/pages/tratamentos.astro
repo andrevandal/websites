@@ -567,7 +567,7 @@ const meta = {
       slot="title"
       size="large"
       as="h1"
-      class={"text-balance animate-hero [animation-delay:100ms]"}
+      class={"animate-hero text-balance [animation-delay:100ms]"}
     >
       Conheça os principais tratamentos da clínica
     </Title>
@@ -597,9 +597,8 @@ const meta = {
           slot="icon"
         />
       </BaseButton>
-      <BaseButton as="a" href="#tratamentos" variant="white-outline"
-        >Ver tratamentos</BaseButton
-      >
+      <BaseButton as="a" href="#tratamentos" variant="white-outline">Ver
+        tratamentos</BaseButton>
     </div>
     <Cover
       slot="cover"
@@ -612,102 +611,98 @@ const meta = {
     class="bg-brand-950 py-2 lg:py-8"
     contentClass="flex gap-2 flex-row sm:gap-6 overflow-x-auto py-3 flex-wrap"
   >
-    {
-      treatments.toReversed().map(treatment => (
-        <BaseButton
-          as="a"
-          href={`#${treatment.id}`}
-          variant="white-outline"
-          size="small"
-          class="px-6"
-        >
-          {treatment.title}
-        </BaseButton>
-      ))
-    }
-  </BaseSection>
-  {
-    treatments.map((treatment, index) => (
-      <BaseSection
-        id={treatment.id}
-        class:list={[
-          "border-b border-neutral-200 py-14 sm:py-16 lg:py-20",
-          index % 2 === 0 ? "bg-white" : "bg-neutral-50/60",
-        ]}
+    {treatments.toReversed().map(treatment => (
+      <BaseButton
+        as="a"
+        href={`#${treatment.id}`}
+        variant="white-outline"
+        size="small"
+        class="px-6"
       >
-        <div class="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-14 lg:gap-y-0">
-          <div class="space-y-8" data-animate>
-            <Title as="h2" class="text-neutral-950" size="small">
-              {treatment.title}
-            </Title>
-            <div class="space-y-5 text-lg leading-8 text-neutral-600">
-              {treatment.lead.map((paragraph, index) => (
-                <p data-animate data-delay={`${index + 1}`}>
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-            <div class="mb-2 flex justify-center lg:mb-0 lg:justify-start">
-              <BaseButton
-                as="a"
-                href={siteConfig.whatsAppLink}
-                variant="brand"
-                class="track-conversion"
-                data-lead-type="whatsapp"
-                data-button-location="body"
-                data-animate
-                data-delay="1"
-              >
-                Agendar avaliação
-                <Icon
-                  name="streamline-logos:whatsapp-logo-solid"
-                  slot="icon"
-                  width={20}
-                />
-              </BaseButton>
-            </div>
-          </div>
-
-          <AccordionModule.Root class="space-y-3" data-animate>
-            {treatment.items.map(item => (
-              <AccordionModule.Item
-                data-animate
-                data-delay={`${(index + 1) / 10 + 1}`}
-                id={`${treatment.id}--${slugify(item.title)}`}
-                class="group overflow-hidden rounded-xl border border-neutral-200 bg-white"
-              >
-                <AccordionModule.Trigger>
-                  <h3 class="text-base leading-snug font-semibold text-neutral-950">
-                    {item.title}
-                  </h3>
-                  <Icon
-                    name="heroicons:chevron-down"
-                    class="h-5 w-5 shrink-0 transition-transform duration-300 group-data-[state=open]:rotate-180"
-                  />
-                </AccordionModule.Trigger>
-                <AccordionModule.Content>
-                  <div class="space-y-4 border-t border-neutral-200 pt-5">
-                    {item.paragraphs?.map(paragraph => (
-                      <p class="text-sm leading-7 text-neutral-600">
-                        {paragraph}
-                      </p>
-                    ))}
-                    {item.list && (
-                      <ul class="list-inside list-disc space-y-2 text-sm text-neutral-600">
-                        {item.list.map(listItem => (
-                          <li>{listItem}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </AccordionModule.Content>
-              </AccordionModule.Item>
+        {treatment.title}
+      </BaseButton>
+    ))}
+  </BaseSection>
+  {treatments.map((treatment, index) => (
+    <BaseSection
+      id={treatment.id}
+      class:list={[
+        "border-b border-neutral-200 py-14 sm:py-16 lg:py-20",
+        index % 2 === 0 ? "bg-white" : "bg-neutral-50/60",
+      ]}
+    >
+      <div class="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-x-14 lg:gap-y-0">
+        <div class="space-y-8" data-animate>
+          <Title as="h2" class="text-neutral-950" size="small">
+            {treatment.title}
+          </Title>
+          <div class="space-y-5 text-lg leading-8 text-neutral-600">
+            {treatment.lead.map((paragraph, index) => (
+              <p data-animate data-delay={`${index + 1}`}>
+                {paragraph}
+              </p>
             ))}
-          </AccordionModule.Root>
+          </div>
+          <div class="mb-2 flex justify-center lg:mb-0 lg:justify-start">
+            <BaseButton
+              as="a"
+              href={siteConfig.whatsAppLink}
+              variant="brand"
+              class="track-conversion"
+              data-lead-type="whatsapp"
+              data-button-location="body"
+              data-animate
+              data-delay="1"
+            >
+              Agendar avaliação
+              <Icon
+                name="streamline-logos:whatsapp-logo-solid"
+                slot="icon"
+                width={20}
+              />
+            </BaseButton>
+          </div>
         </div>
-      </BaseSection>
-    ))
-  }
+
+        <AccordionModule.Root class="space-y-3" data-animate>
+          {treatment.items.map(item => (
+            <AccordionModule.Item
+              data-animate
+              data-delay={`${(index + 1) / 10 + 1}`}
+              id={`${treatment.id}--${slugify(item.title)}`}
+              class="group overflow-hidden rounded-xl border border-neutral-200 bg-white"
+            >
+              <AccordionModule.Trigger>
+                <h3 class="text-base leading-snug font-semibold text-neutral-950">
+                  {item.title}
+                </h3>
+                <Icon
+                  name="heroicons:chevron-down"
+                  class="h-5 w-5 shrink-0 transition-transform duration-300 group-data-[state=open]:rotate-180"
+                />
+              </AccordionModule.Trigger>
+              <AccordionModule.Content>
+                <div class="space-y-4 border-t border-neutral-200 pt-5">
+                  {item.paragraphs?.map(paragraph => (
+                    <p class="text-sm leading-7 text-neutral-600">
+                      {paragraph}
+                    </p>
+                  ))}
+                  {item.list && (
+                    <ul class="list-inside list-disc space-y-2 text-sm text-neutral-600">
+                      {item.list.map(listItem => (
+                        <li>{listItem}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </AccordionModule.Content>
+            </AccordionModule.Item>
+          ))}
+        </AccordionModule.Root>
+      </div>
+    </BaseSection>
+  ))}
 
   <BaseSection
     slot="footer"

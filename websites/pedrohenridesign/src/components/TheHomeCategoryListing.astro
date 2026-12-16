@@ -82,61 +82,55 @@ const portfolioUrl = `/categorias/${id}/`
   <div class="container flex flex-col gap-12 sm:gap-14 xl:gap-16">
     <div class="flex items-end justify-between gap-6" data-animate>
       <CategoryHeading name={name} tagline={tagline} />
-      {
-        !!ctaText && (
-          <BaseButton
-            href={portfolioUrl}
-            variant="outline"
-            icon="arrow-right-up"
-            class="hidden shrink-0 sm:flex"
-          >
-            {ctaText}
-          </BaseButton>
-        )
-      }
-    </div>
-    <ProcessStages stages={process} />
-    {
-      cards.length > 0 && (
-        <ul
-          role="list"
-          class="grid gap-4 sm:grid-cols-12 lg:gap-x-4 lg:gap-y-3 xl:gap-x-6 xl:gap-y-4.5"
-        >
-          {cards.map(({ post, slot }, index) => (
-            // The cards of the mosaic rise in one after another from lg; in
-            // one or two columns each rises as it scrolls in, with no delay.
-            <li
-              data-animate
-              style={`--n:${index}`}
-              class={cn(
-                "[--i:var(--n)] max-lg:[--i:0] sm:col-span-6 sm:max-lg:last:odd:col-start-4",
-                slot.class
-              )}
-            >
-              <ProjectCard
-                href={`/posts/${post.id}/`}
-                title={post.title}
-                cover={post.cover}
-                width={400}
-                breakpoints={slot.breakpoints}
-                featured={slot.featured}
-              />
-            </li>
-          ))}
-        </ul>
-      )
-    }
-    {
-      !!ctaText && (
+      {!!ctaText && (
         <BaseButton
           href={portfolioUrl}
           variant="outline"
           icon="arrow-right-up"
-          class="w-full sm:hidden"
+          class="hidden shrink-0 sm:flex"
         >
           {ctaText}
         </BaseButton>
-      )
-    }
+      )}
+    </div>
+    <ProcessStages stages={process} />
+    {cards.length > 0 && (
+      <ul
+        role="list"
+        class="grid gap-4 sm:grid-cols-12 lg:gap-x-4 lg:gap-y-3 xl:gap-x-6 xl:gap-y-4.5"
+      >
+        {cards.map(({ post, slot }, index) => (
+          // The cards of the mosaic rise in one after another from lg; in
+          // one or two columns each rises as it scrolls in, with no delay.
+          <li
+            data-animate
+            style={`--n:${index}`}
+            class={cn(
+              "[--i:var(--n)] max-lg:[--i:0] sm:col-span-6 sm:max-lg:last:odd:col-start-4",
+              slot.class
+            )}
+          >
+            <ProjectCard
+              href={`/posts/${post.id}/`}
+              title={post.title}
+              cover={post.cover}
+              width={400}
+              breakpoints={slot.breakpoints}
+              featured={slot.featured}
+            />
+          </li>
+        ))}
+      </ul>
+    )}
+    {!!ctaText && (
+      <BaseButton
+        href={portfolioUrl}
+        variant="outline"
+        icon="arrow-right-up"
+        class="w-full sm:hidden"
+      >
+        {ctaText}
+      </BaseButton>
+    )}
   </div>
 </section>

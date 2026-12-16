@@ -36,4 +36,6 @@ Astro.response.headers.set("X-Has-More", String(hasMore))
 Astro.response.headers.set("X-Robots-Tag", "noindex")
 ---
 
-{batch.map(post => <PostCard post={post} term={terms.get(post.id)} />)}
+{batch.map(post => (
+  <PostCard post={post} term={terms.get(post.id)} />
+))}

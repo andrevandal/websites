@@ -22,17 +22,15 @@ const {
   }
 </style>
 
-{
-  videoId && (
-    <YouTube
-      id={videoId}
-      poster={poster}
-      posterQuality={posterQuality}
-      params={params}
-      playlabel={playlabel}
-      title={title}
-      class={cn("not-prose w-full max-w-[unset]", className)}
-      {...props}
-    />
-  )
-}
+{videoId && (
+  <YouTube
+    id={videoId}
+    poster={poster}
+    posterQuality={posterQuality}
+    params={params}
+    playlabel={playlabel}
+    title={title}
+    class={cn("not-prose w-full max-w-[unset]", className)}
+    {...props}
+  />
+)}

@@ -57,29 +57,23 @@ const seo = getSeoMeta(entry, {
 >
   <article class="container flex flex-col gap-4 pt-30 pb-16 sm:pb-20 lg:pt-34">
     <header class="intro flex flex-col gap-2">
-      {
-        category && (
-          <a
-            href={`/categorias/${categorySlug}/`}
-            class="text-green focus-visible:outline-green self-center text-sm leading-[1.3] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 sm:self-start"
-          >
-            {category.name}
-          </a>
-        )
-      }
-      <h1
-        class="text-6 sm:text-8 text-center leading-[1.3] font-semibold tracking-[-0.03em] text-balance sm:text-left"
-      >
+      {category && (
+        <a
+          href={`/categorias/${categorySlug}/`}
+          class="text-green focus-visible:outline-green self-center text-sm leading-[1.3] uppercase underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 sm:self-start"
+        >
+          {category.name}
+        </a>
+      )}
+      <h1 class="text-6 sm:text-8 text-center leading-[1.3] font-semibold tracking-[-0.03em] text-balance sm:text-left">
         {post.title}
       </h1>
     </header>
-    {
-      post.content?.length ? (
-        <div class="intro overflow-clip rounded-lg bg-white" style="--i:1">
-          <PostBlocks blocks={post.content} />
-        </div>
-      ) : null
-    }
+    {post.content?.length ? (
+      <div class="intro overflow-clip rounded-lg bg-white" style="--i: 1">
+        <PostBlocks blocks={post.content} />
+      </div>
+    ) : null}
     <PostCoauthors credits={post.bylines} />
   </article>
 </Layout>

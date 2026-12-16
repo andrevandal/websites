@@ -50,15 +50,13 @@ const backgroundClasses = {
   ])}
 >
   <div class:list={cn(["container", containerClass])}>
-    {
-      wrapContent ? (
-        <div class:list={cn([directionClasses[direction], contentClass])}>
-          <slot />
-        </div>
-      ) : (
+    {wrapContent ? (
+      <div class:list={cn([directionClasses[direction], contentClass])}>
         <slot />
-      )
-    }
+      </div>
+    ) : (
+      <slot />
+    )}
 
     <slot name="actions" />
   </div>

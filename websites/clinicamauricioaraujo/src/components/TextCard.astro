@@ -21,7 +21,7 @@ const Tag = href ? "a" : "div"
 
 <Tag
   {...rest}
-  {...href ? { href } : {}}
+  {...(href ? { href } : {})}
   class:list={[
     "focus-visible:ring-brand-300 block rounded-3xl border p-5 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
     dark

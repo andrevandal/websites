@@ -11,44 +11,38 @@ import { fileUrl } from "#/utils/images"
   id="revendedor"
   class="mx-auto mb-[160px] flex max-w-[1124px] flex-col items-center gap-4 lg:flex-row-reverse lg:items-start lg:justify-between lg:pt-24"
 >
-  <div
-    class="flex w-full flex-1 flex-col items-center gap-2 px-6 pt-24 lg:items-start lg:px-0 lg:pt-0"
-  >
+  <div class="flex w-full flex-1 flex-col items-center gap-2 px-6 pt-24 lg:items-start lg:px-0 lg:pt-0">
     <div class="w-full flex-1 pb-8">
-      <h2
-        class="text-true-gray-800 text-center text-[32px] leading-[40px] font-bold lg:text-left lg:text-[40px] lg:leading-[48px] xl:text-5xl xl:leading-[56px]"
-      >
+      <h2 class="text-true-gray-800 text-center text-[32px] leading-[40px] font-bold lg:text-left lg:text-[40px] lg:leading-[48px] xl:text-5xl xl:leading-[56px]">
         Seja um revendedor!
       </h2>
       <div class="mt-4 divide-y divide-gray-900/10">
-        {
-          faq.map((item, i) => (
-            <details name="faq" class="group py-5" open={i === 0}>
-              <summary class="text-true-gray-800 hover:text-true-blue-700 flex w-full cursor-pointer list-none items-start justify-between text-left duration-300 [&::-webkit-details-marker]:hidden">
-                <span class="text-base leading-7 font-semibold">
-                  {item.question}
-                </span>
-                <span class="ml-6 flex h-7 items-center duration-300 group-open:rotate-90">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="32"
-                    height="32"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="currentColor"
-                      d="M9.29 6.71a.996.996 0 0 0 0 1.41L13.17 12l-3.88 3.88a.996.996 0 1 0 1.41 1.41l4.59-4.59a.996.996 0 0 0 0-1.41L10.7 6.7c-.38-.38-1.02-.38-1.41.01z"
-                    />
-                  </svg>
-                </span>
-              </summary>
-              <div class="mt-2 pr-12">
-                <p class="text-base leading-7 text-gray-600">{item.answer}</p>
-              </div>
-            </details>
-          ))
-        }
+        {faq.map((item, i) => (
+          <details name="faq" class="group py-5" open={i === 0}>
+            <summary class="text-true-gray-800 hover:text-true-blue-700 flex w-full cursor-pointer list-none items-start justify-between text-left duration-300 [&::-webkit-details-marker]:hidden">
+              <span class="text-base leading-7 font-semibold">
+                {item.question}
+              </span>
+              <span class="ml-6 flex h-7 items-center duration-300 group-open:rotate-90">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M9.29 6.71a.996.996 0 0 0 0 1.41L13.17 12l-3.88 3.88a.996.996 0 1 0 1.41 1.41l4.59-4.59a.996.996 0 0 0 0-1.41L10.7 6.7c-.38-.38-1.02-.38-1.41.01z"
+                  />
+                </svg>
+              </span>
+            </summary>
+            <div class="mt-2 pr-12">
+              <p class="text-base leading-7 text-gray-600">{item.answer}</p>
+            </div>
+          </details>
+        ))}
       </div>
     </div>
     <a

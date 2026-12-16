@@ -110,7 +110,7 @@
   onValueChange={handleValueChange}
 >
   <div
-    class="relative flex h-14 items-center justify-between gap-4 rounded-lg border border-[#d9d5d5] px-4 py-2 ring-4 ring-transparent data-[open]:ring-[rgba(175,55,65,0.25)] has-[:focus-visible]:ring-[rgba(175,55,65,0.25)] duration-150 ease-in-out"
+    class="relative flex h-14 items-center justify-between gap-4 rounded-lg border border-[#d9d5d5] px-4 py-2 ring-4 ring-transparent duration-150 ease-in-out has-[:focus-visible]:ring-[rgba(175,55,65,0.25)] data-[open]:ring-[rgba(175,55,65,0.25)]"
     onclick={openList}
     onfocusin={openList}
     data-open={open || undefined}
@@ -120,7 +120,7 @@
         {@render leadingSnippet()}
       {/if}
       <div
-        class="flex h-full min-h-min gap-x-2 min-w-0 flex-col items-start justify-center py-1"
+        class="flex h-full min-h-min min-w-0 flex-col items-start justify-center gap-x-2 py-1"
       >
         {#if captionSnippet}
           {@render captionSnippet()}
@@ -169,7 +169,7 @@
           {#if loading}
             {#each { length: 3 } as _, i (i)}
               <div
-                class="h-9 rounded px-3 py-2 mb-1 bg-gray-200 animate-pulse"
+                class="mb-1 h-9 animate-pulse rounded bg-gray-200 px-3 py-2"
                 aria-hidden="true"
               ></div>
             {/each}

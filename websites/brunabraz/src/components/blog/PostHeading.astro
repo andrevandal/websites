@@ -13,4 +13,6 @@ const { node, class: className } = Astro.props
 const Tag = tags[node.style as keyof typeof tags]
 ---
 
-<Tag id={node.tocId} class={className} data-heading={node.style}><slot /></Tag>
+<Tag id={node.tocId} class={className} data-heading={node.style}>
+  <slot />
+</Tag>

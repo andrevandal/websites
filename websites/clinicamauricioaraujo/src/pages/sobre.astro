@@ -86,14 +86,10 @@ const meta = {
           data-animate
           data-delay="1"
         >
-          <p
-            class="text-brand-700 text-xs font-semibold tracking-widest uppercase"
-          >
+          <p class="text-brand-700 text-xs font-semibold tracking-widest uppercase">
             Base científica
           </p>
-          <h3
-            class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950"
-          >
+          <h3 class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950">
             Decisão clínica com critério
           </h3>
           <p class="mt-3 text-sm leading-7 text-neutral-600">
@@ -106,14 +102,10 @@ const meta = {
           data-animate
           data-delay="2"
         >
-          <p
-            class="text-brand-700 text-xs font-semibold tracking-widest uppercase"
-          >
+          <p class="text-brand-700 text-xs font-semibold tracking-widest uppercase">
             Experiência
           </p>
-          <h3
-            class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950"
-          >
+          <h3 class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950">
             Atendimento claro e humano
           </h3>
           <p class="mt-3 text-sm leading-7 text-neutral-600">
@@ -126,14 +118,10 @@ const meta = {
           data-animate
           data-delay="3"
         >
-          <p
-            class="text-brand-700 text-xs font-semibold tracking-widest uppercase"
-          >
+          <p class="text-brand-700 text-xs font-semibold tracking-widest uppercase">
             Integração
           </p>
-          <h3
-            class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950"
-          >
+          <h3 class="mt-4 text-3xl leading-tight font-semibold tracking-tight text-neutral-950">
             Especialidades que conversam
           </h3>
           <p class="mt-3 text-sm leading-7 text-neutral-600">
@@ -147,12 +135,9 @@ const meta = {
 
   <BaseSection id="dr-mauricio" background="dark">
     <div class="flex flex-col gap-4" data-animate>
-      <Eyebrow class="text-brand-200 mx-auto text-center text-balance"
-        >Dr. Maurício Araújo</Eyebrow
-      >
-      <p
-        class="mx-auto text-center text-xs tracking-widest text-white/50 uppercase"
-      >
+      <Eyebrow class="text-brand-200 mx-auto text-center text-balance">Dr.
+        Maurício Araújo</Eyebrow>
+      <p class="mx-auto text-center text-xs tracking-widest text-white/50 uppercase">
         {siteConfig.cro}
       </p>
       <Title
@@ -181,22 +166,24 @@ const meta = {
         data-animate
         data-delay="2"
       >
-        {doctorProfile.intro.map(paragraph => <p>{paragraph}</p>)}
-        <p
-          class="text-brand-200 text-xs font-semibold tracking-widest uppercase"
-        >
+        {doctorProfile.intro.map(paragraph => (
+          <p>{paragraph}</p>
+        ))}
+        <p class="text-brand-200 text-xs font-semibold tracking-widest uppercase">
           Destaques
         </p>
         <ul class="mt-4 space-y-3 text-sm leading-7 text-white/76">
-          {doctorProfile.highlights.map(item => <li>• {item}</li>)}
+          {doctorProfile.highlights.map(item => (
+            <li>• {item}</li>
+          ))}
         </ul>
-        <p
-          class="text-brand-200 text-xs font-semibold tracking-widest uppercase"
-        >
+        <p class="text-brand-200 text-xs font-semibold tracking-widest uppercase">
           Trajetória acadêmica e profissional
         </p>
         <ul class="mt-4 space-y-3 text-sm leading-7 text-white/76">
-          {doctorProfile.trajectory.map(item => <li>• {item}</li>)}
+          {doctorProfile.trajectory.map(item => (
+            <li>• {item}</li>
+          ))}
         </ul>
       </div>
     </div>
@@ -215,13 +202,11 @@ const meta = {
             maior previsibilidade clínica no dia a dia.
           </Description>
         </div>
-        {
-          doctorProfile.clinic.map(paragraph => (
-            <Description class="text-balance text-white/78">
-              {paragraph}
-            </Description>
-          ))
-        }
+        {doctorProfile.clinic.map(paragraph => (
+          <Description class="text-balance text-white/78">
+            {paragraph}
+          </Description>
+        ))}
       </div>
       <div
         class="overflow-hidden rounded-3xl bg-neutral-950 lg:sticky lg:top-20"
@@ -240,9 +225,7 @@ const meta = {
 
   <BaseSection id="equipe">
     <header class="flex flex-col gap-2" data-animate>
-      <Eyebrow class="text-brand-500 mx-auto text-center text-balance"
-        >Equipe</Eyebrow
-      >
+      <Eyebrow class="text-brand-500 mx-auto text-center text-balance">Equipe</Eyebrow>
       <Title
         size="medium"
         class="text-brand-800 mx-auto text-center text-balance"
@@ -250,23 +233,19 @@ const meta = {
       >
         Cinco profissionais com atuação complementar
       </Title>
-      <Description
-        class="mx-auto mt-2 text-center text-balance text-neutral-700"
-      >
+      <Description class="mx-auto mt-2 text-center text-balance text-neutral-700">
         A equipe reúne áreas estratégicas para diagnóstico, cirurgia,
         reabilitação e manutenção com visão integrada.
       </Description>
     </header>
     <div class="mt-12 grid gap-8 lg:grid-cols-2 xl:grid-cols-3">
-      {
-        teamMembers.map((member, index) => (
-          <TeamCard
-            member={member}
-            data-animate=""
-            data-delay={String((index % 3) + 1)}
-          />
-        ))
-      }
+      {teamMembers.map((member, index) => (
+        <TeamCard
+          member={member}
+          data-animate=""
+          data-delay={String((index % 3) + 1)}
+        />
+      ))}
     </div>
   </BaseSection>
 

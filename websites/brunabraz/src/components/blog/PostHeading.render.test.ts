@@ -24,7 +24,9 @@ describe("PostHeading", () => {
     async (style, tag) => {
       const html = await render(style, "titulo")
 
-      expect(html.trim()).toBe(
+      // The test container renders uncompressed, so drop the formatter's
+      // line breaks; production builds compress them away.
+      expect(html.replace(/\s*\n\s*/g, "").trim()).toBe(
         `<${tag} id="titulo" data-heading="${style}">Titulo</${tag}>`
       )
     }

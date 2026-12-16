@@ -30,63 +30,61 @@ const optimizedPosterUrl = optimizedPoster.src
   data-title={props.autoplay ? title : undefined}
   style={`aspect-ratio: ${width} / ${height}`}
 >
-  {
-    props.autoplay ? (
-      <>
-        <SunPicture
-          src={poster}
-          alt={props.posterAlt}
-          width={width}
-          height={height}
-          class={cn("sun-video__poster-img", className)}
-          wrapperClass="sun-video__poster"
-        />
-        <button
-          type="button"
-          class="sun-video__play"
-          hidden
-          aria-label={props.playlabel ?? "Play"}
-        >
-          <svg
-            class="sun-video__play-icon"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </button>
-        <noscript>
-          <video
-            controls
-            preload="none"
-            poster={optimizedPosterUrl}
-            width={width}
-            height={height}
-            aria-label={title}
-            class={cn("sun-video__video", className)}
-          >
-            {videoSources.map(source => (
-              <source src={source.src} type={source.type} />
-            ))}
-          </video>
-        </noscript>
-      </>
-    ) : (
-      <video
-        controls
-        preload="none"
-        poster={optimizedPosterUrl}
+  {props.autoplay ? (
+    <>
+      <SunPicture
+        src={poster}
+        alt={props.posterAlt}
         width={width}
         height={height}
-        aria-label={title}
-        class={cn("sun-video__video", className)}
+        class={cn("sun-video__poster-img", className)}
+        wrapperClass="sun-video__poster"
+      />
+      <button
+        type="button"
+        class="sun-video__play"
+        hidden
+        aria-label={props.playlabel ?? "Play"}
       >
-        {videoSources.map(source => (
-          <source src={source.src} type={source.type} />
-        ))}
-      </video>
-    )
-  }
+        <svg
+          class="sun-video__play-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </button>
+      <noscript>
+        <video
+          controls
+          preload="none"
+          poster={optimizedPosterUrl}
+          width={width}
+          height={height}
+          aria-label={title}
+          class={cn("sun-video__video", className)}
+        >
+          {videoSources.map(source => (
+            <source src={source.src} type={source.type} />
+          ))}
+        </video>
+      </noscript>
+    </>
+  ) : (
+    <video
+      controls
+      preload="none"
+      poster={optimizedPosterUrl}
+      width={width}
+      height={height}
+      aria-label={title}
+      class={cn("sun-video__video", className)}
+    >
+      {videoSources.map(source => (
+        <source src={source.src} type={source.type} />
+      ))}
+    </video>
+  )}
 </div>
 
 <style>

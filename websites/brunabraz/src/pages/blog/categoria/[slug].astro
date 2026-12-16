@@ -24,15 +24,13 @@ const seo = categorySeo(term, (await getSiteSettings()).title ?? "")
 
 <BlogLayout title={seo.title} description={seo.description} url={Astro.url}>
   <CategoryHeader term={term} parent={parent} />
-  {
-    posts.length === 0 && (
-      <EmptyState
-        message="Ainda não há publicações nesta categoria."
-        href="/blog"
-        label="Ver todas as publicações"
-      />
-    )
-  }
+  {posts.length === 0 && (
+    <EmptyState
+      message="Ainda não há publicações nesta categoria."
+      href="/blog"
+      label="Ver todas as publicações"
+    />
+  )}
   <PostGrid
     posts={posts}
     terms={terms}

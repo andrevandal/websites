@@ -18,37 +18,35 @@ type Props = {
 const { posts, terms, page, hasMore, basePath, category } = Astro.props
 ---
 
-{
-  posts.length > 0 && (
-    <section class="bg-white-chocolate/25">
-      <div class="container py-12 xl:py-20">
-        <div
-          id="post-grid"
-          class="flex flex-row flex-wrap justify-center-safe gap-12 xl:grid xl:grid-cols-3 xl:justify-start"
-        >
-          {posts.map(post => (
-            <PostCard post={post} term={terms.get(post.id)} />
-          ))}
-        </div>
-
-        {hasMore && (
-          <div class="mt-10 flex justify-center xl:mt-20">
-            <Button
-              as="a"
-              href={`${basePath}?pagina=${page + 1}`}
-              variant="secondary"
-              data-ver-mais
-              data-page={page + 1}
-              data-category={category}
-            >
-              Ver mais publicações
-            </Button>
-          </div>
-        )}
+{posts.length > 0 && (
+  <section class="bg-white-chocolate/25">
+    <div class="container py-12 xl:py-20">
+      <div
+        id="post-grid"
+        class="flex flex-row flex-wrap justify-center-safe gap-12 xl:grid xl:grid-cols-3 xl:justify-start"
+      >
+        {posts.map(post => (
+          <PostCard post={post} term={terms.get(post.id)} />
+        ))}
       </div>
-    </section>
-  )
-}
+
+      {hasMore && (
+        <div class="mt-10 flex justify-center xl:mt-20">
+          <Button
+            as="a"
+            href={`${basePath}?pagina=${page + 1}`}
+            variant="secondary"
+            data-ver-mais
+            data-page={page + 1}
+            data-category={category}
+          >
+            Ver mais publicações
+          </Button>
+        </div>
+      )}
+    </div>
+  </section>
+)}
 
 <script>
   import { ofetch } from "ofetch"
