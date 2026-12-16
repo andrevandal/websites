@@ -286,7 +286,7 @@ canonical host. Robots allows crawling only on that host.
 ## Production
 
 Standard staging/production builds read Turso and S3 settings from `process.env`
-(`nodejs_compat_populate_process_env` in `wrangler.json`), through
+(`nodejs_compat_populate_process_env` in `cloudflare.config.ts`), through
 the sun-ui-emdash libSQL and S3 adapters. The Worker runs
 `migrations.runtime: "check"`: it never migrates, so a stopped isolate cannot
 leave a migration lock behind, and it answers 503 while migrations are pending.
@@ -319,7 +319,7 @@ on `https://pedrohenridesign.com.br`. Until the wizard has run, anyone who reach
 empty site can finish it and become its admin: run it right after the first
 production deploy.
 
-Production uses the Cloudflare Worker `pedrohenridesign` (`wrangler.json`):
+Production uses the Cloudflare Worker `pedrohenridesign` (`cloudflare.config.ts`):
 
 | Stage        | Deployed as                                                        | KV namespace               |
 | ------------ | ------------------------------------------------------------------ | -------------------------- |
@@ -328,25 +328,28 @@ Production uses the Cloudflare Worker `pedrohenridesign` (`wrangler.json`):
 | Production   | The same build re-uploaded with production config, at 100% traffic | `pedrohenridesign`         |
 
 Staging and production enable persisted logs, invocation logs, traces, and
-real-time issues with 100% sampling. Query strings are not redacted. The
-Wrangler `previews.observability` override disables observability for PR previews.
+real-time issues with 100% sampling. Query strings are not redacted. This site
+opts in with `observability: true` in `cloudflare.config.ts`; the shared
+defaults in `scripts/cloudflare-defaults.ts` keep observability off for PR
+previews and for the sites that do not opt in.
 
-CI runs `scripts/deploy.ts`: selected PR previews build with
+CI runs `scripts/deploy.ts`: PR previews build with
+`CLOUDFLARE_PREVIEW_BUILD=true`, selected ones also with
 `EMDASH_BUILD_FLAVOR=preview`; `main` builds the standard artifact once for
 staging, and a release promotes that artifact to production without rebuilding.
-Secrets are set per Stage, not with `wrangler secret put`: add the seven required
+Secrets are set per Stage, not with `cf workers secrets update`: add the seven required
 database, storage and encryption secrets above under `/websites/pedrohenridesign`
 in the Infisical `staging` and `production` environments; see the
 [provisioning guide](../../docs/guides/provision-new-site-and-rotate-secrets.md).
 CI fetches the Stage's file over OIDC, without exposing it to the build, and runs
 `scripts/deploy.ts check-secrets`: all seven required keys and every supplied
 value must be non-empty. The upload derives `S3_PUBLIC_URL` when absent.
-The upload passes them to `wrangler versions upload --secrets-file`, so each
+The upload passes them to `cf workers versions create --secrets-file`, so each
 Version carries its own Stage values. A key left out would be inherited from
 the previous Version (production would get staging's database), which is why
-it is checked. A value set by hand with `wrangler secret put` is overwritten by
+it is checked. A value set by hand with `cf workers secrets update` is overwritten by
 the next upload, and a key removed from Infisical stays on the Worker until you
-delete it with `wrangler secret delete`. `CF_ACCESS_AUDIENCE` lives on the
+delete it with `cf workers secrets delete`. `CF_ACCESS_AUDIENCE` lives on the
 `pedrohenridesign-staging` Preview Base, not in Infisical. That Preview Base
 also needs staging `S3_ENDPOINT` and `S3_BUCKET` for public code-owned branding
 assets only.

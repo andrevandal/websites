@@ -66,14 +66,26 @@ runs:
         export-type: file
         file-output-path: /.site-secrets.env
 
-    # Pedro and Bruna previews use native providers and Access; their standard
-    # build remains the shared staging/production artifact with config at upload.
+    # A Preview is built as such for every site: cf previews deploy rejects a
+    # standard Build Output and cf workers versions create rejects a Preview
+    # one. Pedro and Bruna previews also use native providers and Access; their
+    # standard build remains the shared staging/production artifact with config
+    # at upload.
     - name: Build
       shell: bash
       env:
+        CLOUDFLARE_PREVIEW_BUILD: ${{ inputs.mode == 'preview' && 'true' || '' }}
         EMDASH_BUILD_FLAVOR: ${{ (inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz') && (inputs.mode == 'preview' && 'preview' || 'standard') || '' }}
         CF_ACCESS_TEAM_DOMAIN: ${{ inputs.mode == 'preview' && (inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz') && inputs.access-team-domain || '' }}
       run: moon run ${{ inputs.target }}:build
+
+    # Credential-free: a Build Output of the wrong flavor or past the Worker
+    # size limit fails here, before it is recorded or uploaded.
+    - name: Dry-run the staging upload
+      if: inputs.mode == 'staging'
+      shell: bash
+      working-directory: websites/${{ inputs.target }}
+      run: bunx --no-install cf workers versions create --prebuilt --dry-run
 
     - name: Validate staging secrets
       if: inputs.mode == 'staging'
@@ -93,16 +105,16 @@ runs:
     - name: Record build digest
       if: inputs.mode == 'staging'
       shell: bash
-      run: bun scripts/deploy.ts digest websites/${{ inputs.target }}/dist > websites/${{ inputs.target }}/dist.sha256
+      run: bun scripts/deploy.ts digest websites/${{ inputs.target }}/.cloudflare/output/v1 > websites/${{ inputs.target }}/output.sha256
 
     - name: Save build for production promotion
       if: inputs.mode == 'staging'
       uses: actions/upload-artifact@v7
       with:
-        name: website-dist-${{ inputs.target }}-${{ github.sha }}
+        name: website-output-${{ inputs.target }}-${{ github.sha }}
         path: |
-          websites/${{ inputs.target }}/dist
-          websites/${{ inputs.target }}/dist.sha256
+          websites/${{ inputs.target }}/.cloudflare/output/v1
+          websites/${{ inputs.target }}/output.sha256
           websites/${{ inputs.target }}/.emdash/migrations.json
         include-hidden-files: true
         if-no-files-found: error
@@ -134,7 +146,7 @@ runs:
       run: >-
         bun scripts/deploy.ts version-upload ${{ inputs.target }}
         --stage staging
-        --artifact-dir websites/${{ inputs.target }}/dist
+        --artifact-dir websites/${{ inputs.target }}
 
     - name: Deploy staging Version
       if: inputs.mode == 'staging'

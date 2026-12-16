@@ -33,9 +33,9 @@ websites/transportugal/
 │   ├── pages/index.astro
 │   └── styles/global.css
 ├── astro.config.js
+├── cloudflare.config.ts
 ├── moon.yml
-├── tsconfig.json
-└── wrangler.json
+└── tsconfig.json
 ```
 
 ## Local development

@@ -8,6 +8,7 @@
 - **PR preview**: an ephemeral same-repository pull-request deployment. Selected CMS previews have isolated D1/R2 data and preview-only Access protection.
 - **Preview Base**: a site's Cloudflare preview foundation that owns preview bindings and audience configuration. It is not a staging or production database.
 - **Build flavor**: standard or preview CMS build. Preview changes the integration and bindings, not the customer identity.
+- **Build Output**: what a site build writes for the `cf` CLI to upload as is: the Worker bundle and its static assets, with bindings declared but no resource ids. A Stage or PR preview adds its own to a copy at upload, so the artifact stays identical.
 - **Promotion**: deploying the digest-verified staging artifact with production configuration, without rebuilding it.
 - **Public asset base**: a URL prefix for original media, normally the site's bucket path under `https://files.vandal.services`. Public readability does not grant reuse rights.
 - **Runtime reader**: a function reading Worker/environment values for shared helpers. Empty values are treated as unset by runtime resolution.

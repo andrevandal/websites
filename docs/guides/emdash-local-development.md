@@ -53,7 +53,7 @@ Seed `$media` values download into local uploads. Pages request the stored key t
 
 Inspect Network requests in the browser. Local CMS media should use `/_emdash/api/media/file/`; unexpected Astro optimization requests may indicate the wrong renderer. Code-referenced bucket fonts and other assets are separate from seeded CMS media.
 
-`emdash-env.d.ts` is tracked and reflects the database schema when dev starts, not the seed file alone. Astro sync generates `.astro/types.d.ts`; Wrangler typegen generates `worker-configuration.d.ts`. Deploy-time stage variables and bindings need not appear in Wrangler's generated declaration.
+`emdash-env.d.ts` is tracked and reflects the database schema when dev starts, not the seed file alone. Astro sync generates `.astro/types.d.ts`. The Cloudflare adapter's build writes `.cloudflare/`, which holds the Build Output and the generated Worker types. Deploy-time stage variables and bindings need not appear in those types.
 
 ## Verify a change
 

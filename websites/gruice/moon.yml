@@ -14,7 +14,6 @@ tasks:
     command: astro dev
     preset: server
     dependsOn:
-      - typegen
       - ^:build
 
   check:
@@ -23,6 +22,8 @@ tasks:
       - "@globs(typescript)"
       - "@globs(sources)"
       - "./astro.config.js"
+      - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
       - "$S3_PUBLIC_URL"
       - "/packages/sun-ui/src/**/*"
     dependsOn:
@@ -36,18 +37,17 @@ tasks:
       - "@globs(typescript)"
       - "/packages/sun-ui/src/**/*"
       - "./astro.config.js"
+      - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
+      - "$CLOUDFLARE_PREVIEW_BUILD"
       - "$S3_PUBLIC_URL"
     outputs:
-      - dist
+      - .cloudflare/output
     dependsOn:
       - check
 
   preview:
     command: astro preview
-    preset: server
-
-  preview-wrangler:
-    command: wrangler pages dev ./dist
     preset: server
     dependsOn:
       - build

@@ -157,7 +157,7 @@ not copy any other Infisical secrets there. Provisioning locations, GitHub
 credentials and required scopes are in the
 [provisioning guide](../../docs/guides/provision-new-site-and-rotate-secrets.md).
 
-`nodejs_compat_populate_process_env` in `wrangler.json` exposes the secrets on
+`nodejs_compat_populate_process_env` in `cloudflare.config.ts` exposes the secrets on
 `process.env`, where the sun-ui-emdash libSQL and S3 adapters read
 them. The Worker runs `migrations.runtime: "check"`: it never migrates and
 answers 503 while migrations are pending. CI applies the core migrations first
@@ -186,8 +186,10 @@ style. `annotateHeadingIds` gives the table of contents its anchors and nests
 its entries under the shallowest heading in the post.
 
 Staging and production enable persisted logs, invocation logs, traces, and
-real-time issues with 100% sampling. Query strings are not redacted. The
-Wrangler `previews.observability` override disables observability for PR previews.
+real-time issues with 100% sampling. Query strings are not redacted. This site
+opts in with `observability: true` in `cloudflare.config.ts`; the shared
+defaults in `scripts/cloudflare-defaults.ts` keep observability off for PR
+previews and for the sites that do not opt in.
 
 `astro dev` uses `.data/` instead.
 

@@ -22,7 +22,6 @@
     "@astrojs/svelte": "catalog:svelte",
     "cnfast": "catalog:tailwind",
     "svelte": "catalog:svelte",
-    "vite": "catalog:vite",
-    "wrangler": "catalog:tools"
+    "vite": "catalog:vite"
   }
 }
