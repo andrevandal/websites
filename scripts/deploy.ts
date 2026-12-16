@@ -13,6 +13,7 @@ import { execa } from "execa"
 import { repoRoot, resolveTargetEnvVars } from "./env"
 import { s3PublicUrl } from "../packages/sun-ui/src/astro/runtime-env"
 import { queryTargets } from "./utils"
+import { ensureStagingAccess } from "./utils/access"
 import {
   deleteD1DatabaseByName,
   deleteKvNamespaceByTitle,
@@ -139,7 +140,7 @@ const resolvePreviewUrl = (stdout: string): string => {
   return parsed.output.preview_urls[0]!
 }
 
-type SiteConfig = { worker: { name: string } }
+type SiteConfig = { worker: { name: string; workersDev?: boolean } }
 
 // A Cloudflare config is an object, a promise, or a function of the context.
 type SiteConfigInput =
@@ -150,20 +151,41 @@ type SiteConfigInput =
       mode: string
     }) => SiteConfig | Promise<SiteConfig>)
 
-// The Worker name every command but `digest` needs, read from the site's
-// cloudflare.config.ts because no Build Output exists yet for cleanup,
-// check-secrets or a rollout. The function form is evaluated the way a
-// production build sees it.
-const readWorkerName = async (siteDir: string): Promise<string> => {
+// The function form is evaluated the way a production build sees it.
+const loadSiteConfig = async (siteDir: string) => {
   // A static import cannot work: the site is chosen by the command line.
   const { default: input } = (await import(
     resolve(siteDir, "cloudflare.config.ts")
-  )) as { default: SiteConfigInput }
-  const config = await (typeof input === "function"
-    ? input({ isPreview: false, mode: "production" })
-    : input)
+  )) as { default: SiteConfigInput & { stagingHostname?: string } }
 
-  return config.worker.name
+  return {
+    input,
+    config: await (typeof input === "function"
+      ? input({ isPreview: false, mode: "production" })
+      : input),
+  }
+}
+
+// The Worker name every command but `digest` needs, read from the site's
+// cloudflare.config.ts because no Build Output exists yet for cleanup,
+// check-secrets or a rollout.
+const readWorkerName = async (siteDir: string): Promise<string> =>
+  (await loadSiteConfig(siteDir)).config.worker.name
+
+// The host Access protects for staging, declared by the site's
+// cloudflare.config.ts (`stagingHostname`). Only a site still on workers.dev
+// has none; any other site without it is a mistake, not a site to leave open.
+const readStagingHostname = async (
+  siteDir: string
+): Promise<string | undefined> => {
+  const { input, config } = await loadSiteConfig(siteDir)
+
+  if (input.stagingHostname) return input.stagingHostname
+  if (config.worker.workersDev) return undefined
+
+  throw new Error(
+    `${resolve(siteDir, "cloudflare.config.ts")} declares no stagingHostname (e.g. defineSiteConfig({ name, stagingHostname: "beta.<domain>" })), so its staging host cannot be put behind Access.`
+  )
 }
 
 // Sites whose EmDash core migrations and versioned CMS rollouts CI applies;
@@ -1349,6 +1371,21 @@ if (import.meta.main) {
         "GITHUB_STEP_SUMMARY",
         `### ${stage} Version: \`${stageWorker}\`\n- Version ID: ${versionId}\n\n`
       )
+
+      // The Worker exists now. Staging (and its Previews) stay behind Access;
+      // a failure here fails the deploy rather than leaving it public.
+      if (stage === "staging") {
+        const { added } = await ensureStagingAccess({
+          stagingWorker: stageWorker,
+          hostname: await readStagingHostname(siteDir),
+        })
+
+        consola.success(
+          added.length > 0
+            ? `Added ${added.map(({ uri, type }) => uri ?? type).join(", ")} to the staging Access application`
+            : `"${stageWorker}" is already behind Access`
+        )
+      }
     }
 
     if (command === "version-deploy") {
@@ -1392,6 +1429,7 @@ export {
   nodeFiles,
   parseRolloutSecrets,
   parseStageSecrets,
+  readStagingHostname,
   readWorkerName,
   resolvePreviewUrl,
   rolloutSummary,

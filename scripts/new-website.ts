@@ -243,16 +243,23 @@ const renderTsConfig = (options: ResolvedOptions) =>
     2
   )}\n`
 
-const renderCloudflareConfig = (
-  options: ResolvedOptions
-) => `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
+// A domain-style slug names the production host, so staging is `beta.<slug>`;
+// a slug without a dot has no domain yet and no staging host to protect.
+const stagingHostnameForSlug = (slug: string): string | undefined =>
+  slug.includes(".") ? `beta.${slug}` : undefined
+
+const renderCloudflareConfig = (options: ResolvedOptions) => {
+  const stagingHostname = stagingHostnameForSlug(options.slug)
+
+  return `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
 
 // A new site has no domain yet: remove workersDev when one is bound.
 export default defineSiteConfig({
   name: ${JSON.stringify(workerNameForSlug(options.slug))},
-  workersDev: true,
+  workersDev: true,${stagingHostname ? `\n  stagingHostname: ${JSON.stringify(stagingHostname)},` : ""}
 })
 `
+}
 
 const renderGlobalCss = (options: ResolvedOptions) => `@import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -409,6 +416,12 @@ Every Stage is the one Cloudflare Worker \`${workerNameForSlug(options.slug)}\` 
 CI runs \`scripts/deploy.ts\`: pull requests create and delete the Preview, a push
 to \`main\` builds once and uploads the staging Version, and a release promotes
 that build to production without rebuilding.
+
+Staging and Preview URLs sit behind Cloudflare Access. The first staging deploy
+adds \`${workerNameForSlug(options.slug)}-staging\`${stagingHostnameForSlug(options.slug) ? ` and the \`stagingHostname\` declared in \`cloudflare.config.ts\` (\`${stagingHostnameForSlug(options.slug)}\`)` : ""} to the
+\`Protect staging websites\` application${stagingHostnameForSlug(options.slug) ? "" : `. This site has no domain yet, so only the Worker is protected; when a domain is bound, add \`stagingHostname: "beta.<domain>"\` to \`cloudflare.config.ts\` and remove \`workersDev\``}. The step needs the
+\`Access: Apps and Policies Edit\` permission on \`CLOUDFLARE_API_TOKEN\`
+(docs/guides/provision-new-site-and-rotate-secrets.md).
 `
 
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#18181b"/><path fill="#fff" d="M32 14 48 48H16z"/></svg>\n`

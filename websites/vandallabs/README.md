@@ -106,7 +106,7 @@ social media copies use these public bucket URLs:
 
 Cloudflare custom domains are managed in the Cloudflare dashboard, not in `cloudflare.config.ts`.
 
-`cloudflare.config.ts` names the Worker (`vandallabs`) and overrides only what differs from the shared defaults in `scripts/cloudflare-defaults.ts` (compatibility date and flags, observability). See [the Worker settings guide](../../docs/guides/cloudflare-worker-settings.md).
+`cloudflare.config.ts` names the Worker (`vandallabs`) and overrides only what differs from the shared defaults in `scripts/cloudflare-defaults.ts` (compatibility date and flags, observability) and declares its staging hostname (`stagingHostname`, behind Cloudflare Access). See [the Worker settings guide](../../docs/guides/cloudflare-worker-settings.md).
 
 CI runs the root deploy script; production is the `vandallabs` Worker, staging `vandallabs-staging`:
 

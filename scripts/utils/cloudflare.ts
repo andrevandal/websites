@@ -385,4 +385,5 @@ export {
   listKvNamespaces,
   putR2Object,
   queryD1,
+  requireEnv,
 }

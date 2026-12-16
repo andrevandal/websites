@@ -147,6 +147,7 @@ describe("createWebsite", () => {
 
     expect(cloudflareConfig).toContain("defineSiteConfig")
     expect(cloudflareConfig).toContain("workersDev: true")
+    expect(cloudflareConfig).toContain(`stagingHostname: "beta.${SLUG}"`)
     expect(cloudflareConfig).toContain(`name: "${WORKER}"`)
 
     const { name, license, dependencies } = await readJson<{
@@ -309,6 +310,21 @@ console.log(JSON.stringify({ base: process.env.S3_PUBLIC_URL, field: config.env?
     ).toHaveProperty([`websites/${SLUG}`], "0.1.0")
     expect(await read(root, "README.md")).toContain(
       `- **\`websites/${SLUG}\`**`
+    )
+  })
+
+  test("a site without a domain declares no staging hostname and says so in its README", async () => {
+    const root = await repoCopy()
+
+    await createWebsite(root, { slug: "acme-consulting" })
+
+    const site = join("websites", "acme-consulting")
+    const config = await read(root, `${site}/cloudflare.config.ts`)
+
+    expect(config).toContain("workersDev: true")
+    expect(config).not.toContain("stagingHostname")
+    expect(await read(root, `${site}/README.md`)).toContain(
+      "only the Worker is protected"
     )
   })
 

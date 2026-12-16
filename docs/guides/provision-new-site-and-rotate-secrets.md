@@ -8,6 +8,20 @@ The website key is its directory name under `websites`, not its canonical domain
 
 The four non-CMS sites remain Astro server applications. Their Astro config sets a nonempty `S3_PUBLIC_URL` default and declares the public server-env schema; asset readers pass that typed default to `assetUrl`. Do not inject this default from Moon, CI, a generator recipe or a replacement config file. Runtime public-base overrides still win.
 
+## Staging behind Access
+
+Non-production hosts are not public: a site's staging hostname and its `<site>-staging` Worker, whose Workers Previews carry the pull request deploys, sit behind the operator-created Cloudflare Access application `Protect staging websites`. Its `Service Auth` policy admits the CI service token and `Preview reviewers` admits people. Production hosts and Workers stay public.
+
+Each site declares its staging hostname in its own `cloudflare.config.ts`, for example `defineSiteConfig({ name: "vandallabs", stagingHostname: "beta.vandallabs.com.br" })`. `bun run website:new <domain-style-slug>` writes it as `beta.<slug>`. A site without a domain yet (`workersDev: true`) omits it, and only its Worker is protected; any other site without one fails the staging deploy.
+
+The staging deploy (`scripts/deploy.ts version-upload --stage staging`) runs `ensureStagingAccess` after the staging Worker exists. It finds the application by name, adds only the destinations the site is missing (a `preview_worker` destination for `<site>-staging` and a `public` one for the staging hostname), writes the application back with its other settings and policy ids, and does nothing when both are present. It never removes a destination.
+
+`CLOUDFLARE_API_TOKEN` needs the account permission **Access: Apps and Policies Edit** besides its deploy permissions. Without it the staging deploy fails with an error naming that permission. Fix it on the token; do not skip the step.
+
+Known limitation: the write sends a fixed list of application fields taken from a call that worked, not the full application read back. A writable field outside that list would be dropped on write. If that happens, switch `ensureStagingAccess` to read-merge-write of the full application.
+
+To revert one site, delete its two destinations (the staging hostname and the `<site>-staging` Worker) in Zero Trust, Access controls, Applications. The next staging deploy adds them back, so to make that lasting also remove the `ensureStagingAccess` call from `scripts/deploy.ts`. Deleting the whole application makes staging public again and makes the next staging deploy fail with "not found".
+
 ## Public assets
 
 Original assets use `https://files.vandal.services/<site-key>`. This is an allowed public service, not a private infrastructure endpoint. No asset upload or bucket migration is part of this guide. Public access does not grant reuse rights; see each site's `CONTENT-LICENSE.md`.

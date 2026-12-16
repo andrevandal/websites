@@ -50,7 +50,7 @@ Only same-repository PRs can create previews. `brunabraz` and `pedrohenridesign`
 
 Preview Access policies and applications are operator-owned. GitHub supplies the team-domain build input; Cloudflare Preview Base, on each `<site>-staging` Worker (previews are created with `--worker-name <site>-staging`), owns the per-site audience and the staging `S3_ENDPOINT` and `S3_BUCKET` that prefix code-owned assets. Never copy production Turso/S3 credentials into Preview Base. Preview CMS media stays on the Worker media route rather than the production public bucket. See [Access setup and verification](guides/cloudflare-access-for-previews.md).
 
-Lighthouse runs against the deployed preview. Protected CMS previews use a local service-token proxy so credentials are absent from browser settings, third-party requests and reports. Missing service-token secrets skip that audit with a warning, not a green audit result. The workflow checks audit results for leaked secrets before uploading. Release PRs link existing staging URLs rather than building redundant previews; the account subdomain comes from `CLOUDFLARE_WORKERS_SUBDOMAIN`.
+Lighthouse runs against the deployed preview. Every preview is behind Cloudflare Access, so every audit goes through a local service-token proxy and credentials are absent from browser settings, third-party requests and reports. Missing service-token secrets skip that audit with a warning, not a green audit result, because Lighthouse would otherwise report the Access login page. The workflow checks audit results for leaked secrets before uploading. Release PRs link existing staging URLs rather than building redundant previews; the account subdomain comes from `CLOUDFLARE_WORKERS_SUBDOMAIN`.
 
 ## Image publishing and releases
 
