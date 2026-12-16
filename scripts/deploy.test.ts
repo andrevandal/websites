@@ -12,6 +12,7 @@ import {
   nodeFiles,
   parseRolloutSecrets,
   parseStageSecrets,
+  readWorkerName,
   resolvePreviewUrl,
   rolloutSummary,
   runRollout,
@@ -39,20 +40,44 @@ afterEach(() => {
   else process.env["CLOUDFLARE_ACCOUNT_ID"] = previousAccountId
 })
 
-const GENERATED_CONFIG_PATH =
-  "/repo/websites/transportugal/dist/server/wrangler.json"
+// The default Worker's config inside a project's Build Output, where the
+// build declares bindings without resource ids.
+const WORKER_CONFIG = ".cloudflare/output/v1/workers/default/worker.config.json"
 
+const buildOutputConfig = {
+  name: "transportugal",
+  compatibilityDate: "2025-01-01",
+  compatibilityFlags: ["nodejs_compat"],
+  workersDev: false,
+  env: { SESSION: { type: "kv" }, ASSETS: { type: "assets" } },
+  manifest: {
+    type: "complete",
+    mainModule: "entry.mjs",
+    modules: { "entry.mjs": { type: "esm" } },
+  },
+}
+
+// What `cf previews deploy` prints on stdout.
 const previewJson = (url: string) =>
   JSON.stringify({
-    preview: { id: "p1", name: "pr-42", slug: "pr-42", urls: [url] },
-    deployment: { id: "d1", urls: [] },
+    type: "preview",
+    version: 1,
+    preview_id: "p1",
+    preview_name: "pr-42",
+    preview_slug: "pr-42",
+    preview_urls: [url],
+    deployment_id: "d1",
+    deployment_urls: [],
   })
 
 const createDeps = (
   stdout = previewJson("https://pr-42-transportugal.account.workers.dev")
 ) => {
   const calls: string[][] = []
-  const execOptions: { env?: Record<string, string> | undefined }[] = []
+  const execOptions: {
+    cwd: string
+    env?: Record<string, string> | undefined
+  }[] = []
   // What `emdash migrate --status --json` reports for the target database.
   const migrationReport = {
     target: { fingerprint: "fp-1", label: "acct/db" },
@@ -64,23 +89,11 @@ const createDeps = (
   const r2 = new Map<string, { name: string; objects: Map<string, string> }>()
   const previews = new Set<string>()
   let nextId = 1
-  const originalConfig = {
-    name: "transportugal",
-    main: "entry.mjs",
-    kv_namespaces: [{ binding: "SESSION", id: "production-session" }],
-    d1_databases: [
-      {
-        binding: "DB",
-        database_name: "production-cms",
-        database_id: "production-db",
-      },
-    ],
-    r2_buckets: [{ binding: "MEDIA", bucket_name: "production-media" }],
-    observability: { enabled: true },
-    vars: { STAGE: "production" },
-  }
+  let nextRoot = 1
+  const originalConfig = buildOutputConfig
+  // The site's Build Output, in memory; cf reads a copy of it from its cwd.
   const files: Record<string, string> = {
-    [GENERATED_CONFIG_PATH]: JSON.stringify(originalConfig),
+    [join(target.siteDir, WORKER_CONFIG)]: JSON.stringify(originalConfig),
   }
   const deps: DeployDeps = {
     exec: async (args, options) => {
@@ -94,11 +107,14 @@ const createDeps = (
           exitCode: 0,
         }
       }
-      const name = `${args[args.indexOf("--worker-name") + 1]}:${args[args.indexOf("--name") + 1]}`
-      if (args.includes("delete"))
-        return { stdout: "", exitCode: previews.delete(name) ? 0 : 1 }
+      if (args[2] === "delete") {
+        const key = `${args[args.indexOf("--worker") + 1]}:${args[3]}`
+        return { stdout: "", exitCode: previews.delete(key) ? 0 : 1 }
+      }
 
-      previews.add(name)
+      // `cf previews deploy` reads the Build Output from its working directory.
+      const { name } = JSON.parse(files[join(options.cwd, WORKER_CONFIG)]!)
+      previews.add(`${name}:${args[args.indexOf("--preview-name") + 1]}`)
       return { stdout, exitCode: 0 }
     },
     kv: {
@@ -139,9 +155,20 @@ const createDeps = (
       write: async (path, content) => {
         files[path] = content
       },
+      tempDir: async () => `/tmp/stage-root-${nextRoot++}`,
+      copyDir: async (from, to) => {
+        for (const [path, content] of Object.entries(files)) {
+          if (path.startsWith(`${from}/`))
+            files[join(to, path.slice(from.length))] = content
+        }
+      },
     },
   }
-  const writtenConfig = () => JSON.parse(files[GENERATED_CONFIG_PATH] ?? "{}")
+  // The config of the Build Output copy the last cf command ran in.
+  const writtenConfig = () =>
+    JSON.parse(files[join(execOptions.at(-1)!.cwd, WORKER_CONFIG)]!)
+  const siteConfig = () =>
+    JSON.parse(files[join(target.siteDir, WORKER_CONFIG)]!)
   return {
     deps,
     calls,
@@ -151,14 +178,15 @@ const createDeps = (
     d1,
     r2,
     previews,
+    files,
     writtenConfig,
+    siteConfig,
     originalConfig,
   }
 }
 
 const target = {
   siteDir: "/repo/websites/transportugal",
-  generatedConfigPath: GENERATED_CONFIG_PATH,
   worker: "transportugal",
 }
 
@@ -176,23 +204,22 @@ describe("preview resources", () => {
       await deployPreview(previewTarget, state.deps)
       const first = state.writtenConfig()
 
-      expect(first).toMatchObject(state.originalConfig)
-      expect(first.previews).toEqual({
-        vars: previewTarget.vars,
-        kv_namespaces: [
-          { binding: "SESSION", id: state.kv.get(`${worker}-pr-42`)!.id },
-        ],
-        d1_databases: [
-          {
-            binding: "DB",
-            database_name: `${worker}-pr-42-cms`,
-            database_id: state.d1.get(`${worker}-pr-42-cms`)!.id,
+      expect(first).toEqual({
+        ...state.originalConfig,
+        name: `${worker}-staging`,
+        env: {
+          ...state.originalConfig.env,
+          IMAGES_URL: { type: "text", value: "https://images.example" },
+          SESSION: { type: "kv", id: state.kv.get(`${worker}-pr-42`)!.id },
+          DB: {
+            type: "d1",
+            id: state.d1.get(`${worker}-pr-42-cms`)!.id,
+            name: `${worker}-pr-42-cms`,
           },
-        ],
-        r2_buckets: [
-          { binding: "MEDIA", bucket_name: `${worker}-pr-42-media` },
-        ],
+          MEDIA: { type: "r2", name: `${worker}-pr-42-media` },
+        },
       })
+      expect(state.siteConfig()).toEqual(state.originalConfig)
 
       state.kv.get(`${worker}-pr-42`)!.values.set("session", "signed-in")
       state.d1.get(`${worker}-pr-42-cms`)!.rows.push("CMS edit")
@@ -221,7 +248,7 @@ describe("preview resources", () => {
     for (const worker of ["pedrohenridesign", "brunabraz"]) {
       for (const pr of [1, 2]) {
         await deployPreview({ ...target, worker, pr, vars: {} }, state.deps)
-        ids.add(state.writtenConfig().previews.d1_databases[0].database_id)
+        ids.add(state.writtenConfig().env.DB.id)
       }
     }
 
@@ -235,23 +262,41 @@ describe("preview resources", () => {
     ])
   })
 
-  test("generic previews stay KV-only with unchanged top-level config", async () => {
+  test("generic previews stay KV-only with the build's own bindings kept", async () => {
     const state = createDeps()
     const vars = { IMAGES_BASE_URL: "https://images.example.invalid" }
 
     expect(
       (await deployPreview({ ...target, pr: 42, vars }, state.deps)).url
     ).toBe("https://pr-42-transportugal.account.workers.dev")
-    expect(state.writtenConfig()).toMatchObject(state.originalConfig)
-    expect(state.writtenConfig().previews).toEqual({
-      vars,
-      kv_namespaces: [
-        { binding: "SESSION", id: state.kv.get("transportugal-pr-42")!.id },
-      ],
+    expect(state.writtenConfig()).toEqual({
+      ...state.originalConfig,
+      name: "transportugal-staging",
+      env: {
+        ...state.originalConfig.env,
+        IMAGES_BASE_URL: { type: "text", value: vars.IMAGES_BASE_URL },
+        SESSION: { type: "kv", id: state.kv.get("transportugal-pr-42")!.id },
+      },
     })
+    expect(state.siteConfig()).toEqual(state.originalConfig)
     expect(state.d1.size).toBe(0)
     expect(state.r2.size).toBe(0)
     expect(state.previews.has("transportugal-staging:pr-42")).toBe(true)
+  })
+
+  test("refuses a Build Output without a SESSION KV binding before cf can provision one", async () => {
+    const state = createDeps()
+    const { SESSION: _session, ...env } = state.originalConfig.env
+    state.files[join(target.siteDir, WORKER_CONFIG)] = JSON.stringify({
+      ...state.originalConfig,
+      env,
+    })
+
+    await expect(
+      deployPreview({ ...target, pr: 42, vars: {} }, state.deps)
+    ).rejects.toThrow("no SESSION KV binding")
+    expect(state.calls).toEqual([])
+    expect(state.previews.size).toBe(0)
   })
 
   test.each(["pedrohenridesign", "brunabraz", "transportugal"])(
@@ -338,7 +383,7 @@ describe("preview resources", () => {
 describe("core migrations in previews", () => {
   const pedro = { ...target, worker: "pedrohenridesign", pr: 42, vars: {} }
 
-  test("pedrohenridesign applies pending migrations to the PR database, pinned to the reported fingerprint, before wrangler preview", async () => {
+  test("pedrohenridesign applies pending migrations to the PR database, pinned to the reported fingerprint, before cf previews deploy", async () => {
     const state = createDeps()
     state.migrationReport.pending = ["001_initial", "002_media_status"]
 
@@ -356,15 +401,7 @@ describe("core migrations in previews", () => {
         "fp-1",
         ...databaseArgs,
       ],
-      [
-        "wrangler",
-        "preview",
-        "--name",
-        "pr-42",
-        "--worker-name",
-        "pedrohenridesign-staging",
-        "--json",
-      ],
+      ["cf", "previews", "deploy", "--prebuilt", "--preview-name", "pr-42"],
     ])
     expect(databaseId).toBe(state.d1.get("pedrohenridesign-pr-42-cms")!.id)
     expect(bucketName).toBe("pedrohenridesign-pr-42-media")
@@ -379,7 +416,7 @@ describe("core migrations in previews", () => {
     expect(state.calls.map(args => args.slice(0, 3).join(" "))).toEqual([
       "emdash migrate --status",
       "emdash migrate --json",
-      "wrangler preview --name",
+      "cf previews deploy",
     ])
   })
 
@@ -390,7 +427,7 @@ describe("core migrations in previews", () => {
 
     expect(state.calls.map(args => args.slice(0, 3).join(" "))).toEqual([
       "emdash migrate --status",
-      "wrangler preview --name",
+      "cf previews deploy",
     ])
   })
 
@@ -890,68 +927,115 @@ describe("setupPreview", () => {
 })
 
 describe("resolvePreviewUrl", () => {
-  test("reads the first Preview URL from wrangler preview --json", () => {
+  test("reads the first Preview URL from cf previews deploy output", () => {
     expect(resolvePreviewUrl(previewJson("https://pr-7-x.workers.dev"))).toBe(
-      "https://pr-7-x.workers.dev"
-    )
-  })
-
-  test("skips wrangler banner lines printed before the JSON", () => {
-    const banner = [
-      "Using redirected Wrangler configuration.",
-      ' - Configuration being used: "dist/server/wrangler.json"',
-      "",
-    ].join("\n")
-    const json = JSON.stringify(
-      JSON.parse(previewJson("https://pr-7-x.workers.dev")),
-      null,
-      2
-    )
-
-    expect(resolvePreviewUrl(`${banner}\n${json}`)).toBe(
       "https://pr-7-x.workers.dev"
     )
   })
 
   test("rejects output that is not Preview JSON or has no URL", () => {
     expect(() => resolvePreviewUrl("Uploaded transportugal")).toThrow(
-      "wrangler preview --json"
+      "cf previews deploy output"
     )
     expect(() =>
-      resolvePreviewUrl(JSON.stringify({ preview: { urls: [] } }))
-    ).toThrow("wrangler preview --json")
+      resolvePreviewUrl(JSON.stringify({ preview_urls: [] }))
+    ).toThrow("cf previews deploy output")
   })
+})
+
+describe("readWorkerName", () => {
+  const siteWith = async (config: string) => {
+    const siteDir = await mkdtemp(join(tmpdir(), "site-config-"))
+    await writeFile(join(siteDir, "cloudflare.config.ts"), config)
+    return siteDir
+  }
+
+  test("reads the name of a plain config", async () => {
+    const siteDir = await siteWith(
+      'export default { worker: { name: "plain-site" } }'
+    )
+
+    expect(await readWorkerName(siteDir)).toBe("plain-site")
+  })
+
+  test("evaluates a function config the way a production build does", async () => {
+    const siteDir = await siteWith(
+      'export default (ctx) => ({ worker: { name: ctx.isPreview ? "preview" : ctx.mode } })'
+    )
+
+    expect(await readWorkerName(siteDir)).toBe("production")
+  })
+
+  test("awaits a config that is a promise", async () => {
+    const siteDir = await siteWith(
+      'export default async () => ({ worker: { name: "late-site" } })'
+    )
+
+    expect(await readWorkerName(siteDir)).toBe("late-site")
+  })
+
+  // deployPreview and CUSTOM_DOMAINS special-case these Workers by name.
+  test.each(["pedrohenridesign", "brunabraz"])(
+    "%s keeps the Worker name the deploy flow expects",
+    async site => {
+      expect(
+        await readWorkerName(join(import.meta.dir, "../websites", site))
+      ).toBe(site)
+    }
+  )
 })
 
 const VERSION_ID = "1f2e3d4c-5b6a-4789-8abc-def012345678"
 
 const createArtifact = async () => {
-  const artifactDir = await mkdtemp(join(tmpdir(), "website-dist-"))
-  await mkdir(join(artifactDir, "server"), { recursive: true })
-  await mkdir(join(artifactDir, "client"), { recursive: true })
+  const artifactDir = await mkdtemp(join(tmpdir(), "website-output-"))
+  const output = join(artifactDir, ".cloudflare/output/v1")
+  const worker = join(output, "workers/default")
+  await mkdir(join(worker, "bundle"), { recursive: true })
+  await mkdir(join(worker, "assets"), { recursive: true })
+  await writeFile(join(output, "config.json"), "{}")
   await writeFile(
-    join(artifactDir, "server/wrangler.json"),
-    JSON.stringify({
-      name: "transportugal",
-      main: "entry.mjs",
-      assets: { directory: "../client" },
-      kv_namespaces: [{ binding: "SESSION" }],
-      vars: {},
-    })
+    join(worker, "worker.config.json"),
+    JSON.stringify(buildOutputConfig)
   )
-  await writeFile(join(artifactDir, "server/entry.mjs"), "export default {}")
-  await writeFile(join(artifactDir, "client/.assetsignore"), "_worker.js")
+  await writeFile(join(worker, "bundle/entry.mjs"), "export default {}")
+  await writeFile(join(worker, "assets/.assetsignore"), "_worker.js")
   return artifactDir
 }
 
+// The default Worker's config in the Build Output copy a cf command runs in.
+const stagedConfig = async ({ cwd }: { cwd: string }) =>
+  JSON.parse(await readFile(join(cwd, WORKER_CONFIG), "utf-8"))
+
+// What cf appends to WRANGLER_OUTPUT_FILE_PATH once it uploads or deploys.
+const outputEntry = (worker: string, type = "version-upload") =>
+  `${JSON.stringify({ type, version: 1, worker_name: worker, version_id: VERSION_ID })}\n`
+
 const createVersionDeps = (
-  stdout = `Uploaded transportugal (1.20 sec)\nWorker Version ID: ${VERSION_ID}\n`
+  output: (worker: string) => string = outputEntry,
+  failWith: (
+    args: string[]
+  ) => { stderr: string; exitCode: number } | undefined = () => undefined
 ) => {
   const calls: string[][] = []
+  const execOptions: {
+    cwd: string
+    env?: Record<string, string> | undefined
+  }[] = []
   const deps: DeployDeps = {
-    exec: async args => {
+    exec: async (args, options) => {
       calls.push(args)
-      return { stdout, exitCode: 0 }
+      execOptions.push(options)
+
+      const failure = failWith(args)
+      if (failure) return { stdout: "", ...failure }
+
+      const outputPath = options.env?.["WRANGLER_OUTPUT_FILE_PATH"]
+      // cf names the result after the Worker config in its working directory.
+      if (outputPath)
+        await writeFile(outputPath, output((await stagedConfig(options)).name))
+
+      return { stdout: "", exitCode: 0 }
     },
     kv: {
       findOrCreate: async title => ({ id: `id-of-${title}`, created: false }),
@@ -975,11 +1059,8 @@ const createVersionDeps = (
     },
     files: nodeFiles,
   }
-  return { calls, deps }
+  return { calls, deps, execOptions }
 }
-
-const configAt = async (args: string[]) =>
-  JSON.parse(await readFile(args[args.indexOf("-c") + 1]!, "utf-8"))
 
 describe("versionUpload", () => {
   test.each(["pedrohenridesign", "brunabraz"])(
@@ -988,7 +1069,7 @@ describe("versionUpload", () => {
       const artifactDir = await createArtifact()
       const before = await digestDirectory(artifactDir)
       for (const stage of ["staging", "production"]) {
-        const { deps, calls } = createVersionDeps()
+        const { deps, execOptions } = createVersionDeps()
         await versionUpload(
           {
             siteDir: `/repo/websites/${worker}`,
@@ -998,12 +1079,14 @@ describe("versionUpload", () => {
           },
           deps
         )
-        const config = await configAt(calls[0]!)
+        const config = await stagedConfig(execOptions[0]!)
 
-        expect(config.vars).toEqual({ STAGE: stage })
-        expect(config.previews).toBeUndefined()
-        expect(config.d1_databases).toBeUndefined()
-        expect(config.r2_buckets).toBeUndefined()
+        expect(config.name).toBe(worker)
+        expect(config.env).toEqual({
+          ...buildOutputConfig.env,
+          STAGE: { type: "text", value: stage },
+          SESSION: { type: "kv", id: `id-of-${worker}` },
+        })
         expect(await digestDirectory(artifactDir)).toBe(before)
 
         await versionDeploy(
@@ -1023,7 +1106,7 @@ describe("versionUpload", () => {
   test("uploads a Version of the given Worker from a configured copy and never deploys it", async () => {
     const artifactDir = await createArtifact()
     const before = await digestDirectory(artifactDir)
-    const { calls, deps } = createVersionDeps()
+    const { calls, deps, execOptions } = createVersionDeps()
     const vars = { IMAGES_BASE_URL: "https://images.example.invalid" }
 
     const result = await versionUpload(
@@ -1037,26 +1120,21 @@ describe("versionUpload", () => {
     )
 
     expect(result).toEqual({ versionId: VERSION_ID })
-    expect(calls).toHaveLength(1)
-
-    const [args] = calls as [string[]]
-    const configPath = args[args.indexOf("-c") + 1]!
-
-    expect(args).toEqual([
-      "wrangler",
-      "versions",
-      "upload",
-      "--name",
-      "transportugal-staging",
-      "-c",
-      configPath,
+    expect(calls).toEqual([
+      ["cf", "workers", "versions", "create", "--prebuilt"],
     ])
-    expect(configPath.startsWith(artifactDir)).toBe(false)
-    expect(await configAt(args)).toMatchObject({
-      vars,
-      kv_namespaces: [
-        { binding: "SESSION", id: "id-of-transportugal-staging" },
-      ],
+
+    const [options] = execOptions as [(typeof execOptions)[number]]
+
+    expect(options.cwd.startsWith(artifactDir)).toBe(false)
+    expect(await stagedConfig(options)).toEqual({
+      ...buildOutputConfig,
+      name: "transportugal-staging",
+      env: {
+        ...buildOutputConfig.env,
+        IMAGES_BASE_URL: { type: "text", value: vars.IMAGES_BASE_URL },
+        SESSION: { type: "kv", id: "id-of-transportugal-staging" },
+      },
     })
     expect(await digestDirectory(artifactDir)).toBe(before)
   })
@@ -1064,7 +1142,7 @@ describe("versionUpload", () => {
   test("uploads production from the same artifact with production vars", async () => {
     const artifactDir = await createArtifact()
     const before = await digestDirectory(artifactDir)
-    const production = createVersionDeps(`Worker Version ID: ${VERSION_ID}\n`)
+    const production = createVersionDeps()
 
     const result = await versionUpload(
       {
@@ -1077,12 +1155,38 @@ describe("versionUpload", () => {
     )
 
     expect(result).toEqual({ versionId: VERSION_ID })
-
-    const [args] = production.calls as [string[]]
-
-    expect((await configAt(args)).vars).toEqual({ STAGE_FLAG: "production" })
+    expect(await stagedConfig(production.execOptions[0]!)).toMatchObject({
+      name: "transportugal",
+      env: { STAGE_FLAG: { type: "text", value: "production" } },
+    })
     expect(await digestDirectory(artifactDir)).toBe(before)
-    expect(args.slice(0, 2)).not.toEqual(["wrangler", "deploy"])
+    expect(production.calls[0]?.slice(0, 2)).not.toEqual(["cf", "deploy"])
+  })
+
+  test("turns workers.dev on in the upload copy only when asked, leaving the artifact alone", async () => {
+    const artifactDir = await createArtifact()
+    const before = await digestDirectory(artifactDir)
+    const staging = createVersionDeps()
+    const production = createVersionDeps()
+    const common = {
+      siteDir: "/repo/websites/transportugal",
+      artifactDir,
+      vars: {},
+    }
+
+    await versionUpload(
+      { ...common, worker: "transportugal-staging", workersDev: true },
+      staging.deps
+    )
+    await versionUpload({ ...common, worker: "transportugal" }, production.deps)
+
+    expect(await stagedConfig(staging.execOptions[0]!)).toMatchObject({
+      workersDev: true,
+    })
+    expect(await stagedConfig(production.execOptions[0]!)).toMatchObject({
+      workersDev: false,
+    })
+    expect(await digestDirectory(artifactDir)).toBe(before)
   })
 
   test("staging uploads to <worker>-staging, production to <worker>", () => {
@@ -1094,76 +1198,106 @@ describe("versionUpload", () => {
     )
   })
 
-  test("fails when wrangler prints no Worker Version ID", async () => {
-    const { deps } = createVersionDeps("Uploaded transportugal (1.20 sec)\n")
-
-    await expect(
-      versionUpload(
-        {
-          siteDir: "/repo/websites/transportugal",
-          worker: "transportugal",
-          artifactDir: await createArtifact(),
-          vars: {},
-        },
-        deps
-      )
-    ).rejects.toThrow(
-      "Could not determine Worker Version ID from wrangler output."
-    )
-  })
-
-  test("creates a missing Worker with deploy, then continues with its Version", async () => {
-    const { deps } = createVersionDeps()
-    const calls: string[][] = []
-    deps.exec = async args => {
-      calls.push(args)
-      return args[1] === "versions"
-        ? {
-            stdout: "",
-            stderr:
-              "You cannot upload a new version of a Worker that does not yet exist.",
-            exitCode: 1,
-          }
-        : { stdout: `Current Version ID: ${VERSION_ID}\n`, exitCode: 0 }
-    }
-
-    const result = await versionUpload(
+  const upload = async (deps: DeployDeps, artifactDir?: string) =>
+    versionUpload(
       {
         siteDir: "/repo/websites/bellypao",
-        worker: "bellypao-staging",
-        artifactDir: await createArtifact(),
+        worker: "bellypao",
+        artifactDir: artifactDir ?? (await createArtifact()),
         vars: {},
       },
       deps
     )
 
-    expect(result).toEqual({ versionId: VERSION_ID })
-    expect(calls.map(c => c.slice(0, 2))).toEqual([
-      ["wrangler", "versions"],
-      ["wrangler", "deploy"],
+  test.each([
+    ["nothing", "", "no Version of"],
+    [
+      "a Version of another Worker",
+      outputEntry("someone-else"),
+      "someone-else",
+    ],
+    [
+      "an upload without a Version ID",
+      `${JSON.stringify({ type: "version-upload", worker_name: "bellypao" })}\n`,
+      "no Worker Version ID",
+    ],
+    [
+      "a Version ID that is not a UUID",
+      `${JSON.stringify({ type: "version-upload", worker_name: "bellypao", version_id: "latest" })}\n`,
+      "no Worker Version ID",
+    ],
+  ])("fails when cf reports %s", async (_case, output, message) => {
+    const { deps } = createVersionDeps(() => output)
+
+    await expect(upload(deps)).rejects.toThrow(message)
+  })
+
+  test("reads the Version from the last upload line, past cf's other output", async () => {
+    const session = JSON.stringify({ type: "wrangler-session", version: 1 })
+    const { deps } = createVersionDeps(
+      worker => `${session}\n${outputEntry(worker)}`
+    )
+
+    expect(await upload(deps)).toEqual({ versionId: VERSION_ID })
+  })
+
+  test("creates a missing Worker with deploy, then continues with its Version", async () => {
+    const { calls, deps, execOptions } = createVersionDeps(
+      worker => outputEntry(worker, "deploy"),
+      args =>
+        args[1] === "workers"
+          ? {
+              stderr:
+                "You cannot upload a new version of a Worker that does not yet exist.",
+              exitCode: 1,
+            }
+          : undefined
+    )
+
+    expect(await upload(deps)).toEqual({ versionId: VERSION_ID })
+    expect(calls).toEqual([
+      ["cf", "workers", "versions", "create", "--prebuilt"],
+      ["cf", "deploy", "--prebuilt"],
     ])
+    expect(execOptions[1]).toEqual(execOptions[0])
   })
 
   test("does not deploy when the upload fails for another reason", async () => {
-    const { deps } = createVersionDeps()
-    const calls: string[][] = []
-    deps.exec = async args => {
-      calls.push(args)
-      return { stdout: "", stderr: "Authentication error", exitCode: 1 }
-    }
+    const { calls, deps } = createVersionDeps(outputEntry, () => ({
+      stderr: "Authentication error",
+      exitCode: 1,
+    }))
 
-    await expect(
-      versionUpload(
-        {
-          siteDir: "/repo/websites/bellypao",
-          worker: "bellypao-staging",
-          artifactDir: await createArtifact(),
-          vars: {},
-        },
-        deps
-      )
-    ).rejects.toThrow("wrangler failed")
+    await expect(upload(deps)).rejects.toThrow("cf failed")
     expect(calls).toHaveLength(1)
+  })
+
+  test("explains a strict abort instead of deploying over the conflict", async () => {
+    const { calls, deps } = createVersionDeps(outputEntry, () => ({
+      stderr:
+        "Aborting the upload operation because of conflicts. To override and upload anyway, remove the `--strict` flag",
+      exitCode: 1,
+    }))
+
+    await expect(upload(deps)).rejects.toThrow("conflicts with this upload")
+    expect(calls).toHaveLength(1)
+  })
+
+  test("refuses a Build Output without a SESSION KV binding before cf can provision one", async () => {
+    const artifactDir = await createArtifact()
+    await writeFile(
+      join(artifactDir, WORKER_CONFIG),
+      JSON.stringify({
+        ...buildOutputConfig,
+        env: { ASSETS: { type: "assets" } },
+      })
+    )
+    const { calls, deps } = createVersionDeps()
+
+    await expect(upload(deps, artifactDir)).rejects.toThrow(
+      "no SESSION KV binding"
+    )
+    expect(calls).toEqual([])
   })
 })
 
@@ -1182,13 +1316,16 @@ describe("versionDeploy", () => {
 
     expect(calls).toEqual([
       [
-        "wrangler",
-        "versions",
-        "deploy",
-        `${VERSION_ID}@100%`,
-        "--name",
+        "cf",
+        "workers",
+        "deployments",
+        "create",
+        "--worker",
         "transportugal",
-        "--yes",
+        "--strategy",
+        "percentage",
+        "--versions",
+        JSON.stringify([{ version_id: VERSION_ID, percentage: 100 }]),
       ],
     ])
   })
@@ -1237,7 +1374,7 @@ describe("versionDeploy", () => {
     expect(calls).toHaveLength(5)
   })
 
-  test("does not retry other wrangler failures", async () => {
+  test("does not retry other cf failures", async () => {
     const { calls, run } = versionDeployWith([
       { exitCode: 1, stdout: "Authentication error [code: 10000]" },
     ])
@@ -1246,7 +1383,7 @@ describe("versionDeploy", () => {
     expect(calls).toHaveLength(1)
   })
 
-  test("rejects anything but a Version UUID before calling wrangler", async () => {
+  test("rejects anything but a Version UUID before calling cf", async () => {
     const { calls, deps } = createVersionDeps()
 
     await expect(
@@ -1270,12 +1407,13 @@ describe("digestDirectory", () => {
 
     expect(await digestDirectory(first)).toBe(await digestDirectory(second))
 
-    await writeFile(join(second, "client/.assetsignore"), "_routes.json")
+    const assets = ".cloudflare/output/v1/workers/default/assets"
+    await writeFile(join(second, assets, ".assetsignore"), "_routes.json")
 
     expect(await digestDirectory(second)).not.toBe(await digestDirectory(first))
 
     const third = await createArtifact()
-    await writeFile(join(third, "client/extra.txt"), "")
+    await writeFile(join(third, assets, "extra.txt"), "")
 
     expect(await digestDirectory(third)).not.toBe(await digestDirectory(first))
   })
@@ -1477,7 +1615,7 @@ describe("versionUpload secrets", () => {
   test("passes secrets through a file outside the artifact and the upload copy", async () => {
     const artifactDir = await createArtifact()
     const before = await digestDirectory(artifactDir)
-    const { calls, deps } = createVersionDeps()
+    const { calls, deps, execOptions } = createVersionDeps()
     await versionUpload(
       {
         siteDir: "/repo/websites/pedrohenridesign",
@@ -1490,14 +1628,21 @@ describe("versionUpload secrets", () => {
     )
     const [args] = calls as [string[]]
     const secretsPath = args[args.indexOf("--secrets-file") + 1]!
-    const configPath = args[args.indexOf("-c") + 1]!
+    const [options] = execOptions as [(typeof execOptions)[number]]
 
+    expect(args.slice(0, 5)).toEqual([
+      "cf",
+      "workers",
+      "versions",
+      "create",
+      "--prebuilt",
+    ])
     expect(JSON.parse(await readFile(secretsPath, "utf-8"))).toEqual(
       completeSecrets
     )
     expect(secretsPath.startsWith(artifactDir)).toBe(false)
-    expect(secretsPath.startsWith(join(configPath, "../.."))).toBe(false)
-    expect(await configAt(args)).not.toHaveProperty("secrets")
+    expect(secretsPath.startsWith(options.cwd)).toBe(false)
+    expect(await stagedConfig(options)).not.toHaveProperty("secrets")
     expect(await digestDirectory(artifactDir)).toBe(before)
   })
 

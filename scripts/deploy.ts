@@ -2,7 +2,7 @@ import { v } from "./utils/schemas"
 import { createHash } from "node:crypto"
 import { cp, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join, relative, resolve } from "node:path"
+import { delimiter, join, relative, resolve } from "node:path"
 import { parseEnv } from "node:util"
 
 import yargs from "yargs"
@@ -31,26 +31,21 @@ import { loadCmsRollouts, rolloutStage } from "./cms-rollout"
 import type { CmsRolloutDeps, CmsRolloutResult } from "./cms-rollout"
 import { createRolloutBackup } from "./cms-rollout-backup"
 
-type KvBinding = { binding: string; id?: string }
-type D1Binding = { binding: string; database_name: string; database_id: string }
-type R2Binding = { binding: string; bucket_name: string }
+// The resources a Stage or Preview adds to the default Worker of a Build Output
+// (its worker.config.json); the build itself declares no resource ids.
+type Binding =
+  | { type: "kv"; id: string }
+  | { type: "d1"; id: string; name: string }
+  | { type: "r2"; name: string }
 
-type WranglerConfig = {
+type WorkerConfig = {
   name: string
-  kv_namespaces?: KvBinding[]
-  d1_databases?: D1Binding[]
-  r2_buckets?: R2Binding[]
-  vars?: Record<string, string>
-  previews?: {
-    vars?: Record<string, string>
-    kv_namespaces?: KvBinding[]
-    d1_databases?: D1Binding[]
-    r2_buckets?: R2Binding[]
-  }
+  env?: Record<string, { type: string }>
 }
 
 type DeployDeps = {
-  // Runs `bunx <args>`; `reject: false` returns a failed exit code instead of throwing.
+  // Runs `bunx <args>` on the repository's installed tools; `reject: false`
+  // returns a failed exit code instead of throwing.
   exec: (
     args: string[],
     options: { cwd: string; reject?: boolean; env?: Record<string, string> }
@@ -85,7 +80,6 @@ type SetupDeps = DeployDeps & {
 
 type PreviewTarget = {
   siteDir: string
-  generatedConfigPath: string
   // Base Worker name; Previews are scoped to it, never separate Workers.
   worker: string
   pr: number | undefined
@@ -103,7 +97,7 @@ const stageWorkerName = (worker: string, stage: "staging" | "production") =>
 
 // Only production workers can have a Cloudflare Custom Domain bound in the
 // dashboard (see websites/vandallabs/README.md). Keyed by the base Worker name
-// (wrangler.json's `name` field), not the CLI target string.
+// (cloudflare.config.ts's `worker.name`), not the CLI target string.
 const CUSTOM_DOMAINS: Record<string, string> = {
   vandallabs: "https://vandallabs.com.br",
   bellypao: "https://bellypao.com.br",
@@ -125,24 +119,51 @@ const requirePr = (pr: number | undefined): number => {
 }
 
 const previewJsonSchema = v.object({
-  preview: v.object({ urls: v.pipe(v.array(v.string()), v.minLength(1)) }),
+  preview_urls: v.pipe(v.array(v.string()), v.minLength(1)),
 })
 
-// wrangler prints notices (e.g. "Using redirected Wrangler configuration.")
-// to stdout ahead of the --json payload, so parse from the line that opens it.
+// `cf previews deploy` prints its one JSON result to stdout; prompts, progress
+// and notices go to stderr.
 const resolvePreviewUrl = (stdout: string): string => {
   const parsed = v.safeParse(
     v.pipe(v.string(), v.parseJson(), previewJsonSchema),
-    stdout.slice(Math.max(stdout.search(/^\{/m), 0))
+    stdout
   )
 
   if (!parsed.success) {
     throw new Error(
-      `Could not read a Preview URL from wrangler preview --json output: ${stdout.slice(0, 200)}`
+      `Could not read a Preview URL from cf previews deploy output: ${stdout.slice(0, 200)}`
     )
   }
 
-  return parsed.output.preview.urls[0]!
+  return parsed.output.preview_urls[0]!
+}
+
+type SiteConfig = { worker: { name: string } }
+
+// A Cloudflare config is an object, a promise, or a function of the context.
+type SiteConfigInput =
+  | SiteConfig
+  | Promise<SiteConfig>
+  | ((ctx: {
+      isPreview: boolean
+      mode: string
+    }) => SiteConfig | Promise<SiteConfig>)
+
+// The Worker name every command but `digest` needs, read from the site's
+// cloudflare.config.ts because no Build Output exists yet for cleanup,
+// check-secrets or a rollout. The function form is evaluated the way a
+// production build sees it.
+const readWorkerName = async (siteDir: string): Promise<string> => {
+  // A static import cannot work: the site is chosen by the command line.
+  const { default: input } = (await import(
+    resolve(siteDir, "cloudflare.config.ts")
+  )) as { default: SiteConfigInput }
+  const config = await (typeof input === "function"
+    ? input({ isPreview: false, mode: "production" })
+    : input)
+
+  return config.worker.name
 }
 
 // Sites whose EmDash core migrations and versioned CMS rollouts CI applies;
@@ -215,12 +236,76 @@ const applyCoreMigrations = async (
   return report.pending
 }
 
-// PR resources bind only under previews; the persistent Worker's config stays
-// untouched. Selected native EmDash previews add isolated CMS data and media.
+// Where cf reads a project's Build Output, and the default Worker's config in
+// it, which Stage and Preview bindings are written to.
+const BUILD_OUTPUT_DIR = ".cloudflare/output/v1"
+const WORKER_CONFIG_FILE = "workers/default/worker.config.json"
+
+// Copies the Build Output under `artifactDir` into a disposable project root,
+// names its Worker and adds the Stage's or Preview's vars and resource bindings
+// there; `workersDev`, when given, replaces the build's workers.dev setting.
+// The original, and so its digest, never carries Stage config;
+// `cf --prebuilt` reads the copy from its working directory. Returns that root.
+const stageBuildOutput = async (
+  {
+    artifactDir,
+    worker,
+    vars,
+    bindings,
+    workersDev,
+  }: {
+    artifactDir: string
+    worker: string
+    vars: Record<string, string>
+    bindings: Record<string, Binding>
+    workersDev?: boolean | undefined
+  },
+  deps: DeployDeps
+): Promise<string> => {
+  const root = await deps.files.tempDir()
+  await deps.files.copyDir(
+    join(artifactDir, BUILD_OUTPUT_DIR),
+    join(root, BUILD_OUTPUT_DIR)
+  )
+
+  const configPath = join(root, BUILD_OUTPUT_DIR, WORKER_CONFIG_FILE)
+  const config = JSON.parse(await deps.files.read(configPath)) as WorkerConfig
+
+  // Without the build's SESSION binding cf would provision a namespace itself.
+  if (config.env?.["SESSION"]?.type !== "kv") {
+    throw new Error(
+      `${configPath} has no SESSION KV binding; is ${artifactDir} a website Build Output?`
+    )
+  }
+
+  const text = Object.fromEntries(
+    Object.entries(vars).map(
+      ([name, value]) => [name, { type: "text", value }] as const
+    )
+  )
+  await deps.files.write(
+    configPath,
+    JSON.stringify(
+      {
+        ...config,
+        name: worker,
+        ...(workersDev === undefined ? {} : { workersDev }),
+        env: { ...config.env, ...text, ...bindings },
+      },
+      null,
+      2
+    )
+  )
+
+  return root
+}
+
+// PR resources bind only under previews; the persistent Worker's Build Output
+// stays untouched. Selected native EmDash previews add isolated CMS data and
+// media.
 const deployPreview = async (
   {
     siteDir,
-    generatedConfigPath,
     worker,
     pr,
     vars,
@@ -235,10 +320,9 @@ const deployPreview = async (
 }> => {
   const prNumber = requirePr(pr)
   const namespace = await deps.kv.findOrCreate(`${worker}-pr-${prNumber}`)
-  const nativeBindings: {
-    d1_databases?: D1Binding[]
-    r2_buckets?: R2Binding[]
-  } = {}
+  const bindings: Record<string, Binding> = {
+    SESSION: { type: "kv", id: namespace.id },
+  }
   let databaseId: string | undefined
   let bucketName: string | undefined
   if (worker === "pedrohenridesign" || worker === "brunabraz") {
@@ -267,43 +351,29 @@ const deployPreview = async (
     const bucket = await deps.r2.findOrCreate(`${worker}-pr-${prNumber}-media`)
     databaseId = database.id
     bucketName = bucket.name
-    nativeBindings.d1_databases = [
-      { binding: "DB", database_name: databaseName, database_id: database.id },
-    ]
-    nativeBindings.r2_buckets = [{ binding: "MEDIA", bucket_name: bucket.name }]
+    bindings["DB"] = { type: "d1", id: database.id, name: databaseName }
+    bindings["MEDIA"] = { type: "r2", name: bucket.name }
   }
-  const generatedConfig = JSON.parse(
-    await deps.files.read(generatedConfigPath)
-  ) as WranglerConfig
 
-  await deps.files.write(
-    generatedConfigPath,
-    JSON.stringify(
-      {
-        ...generatedConfig,
-        previews: {
-          ...generatedConfig.previews,
-          vars,
-          kv_namespaces: [{ binding: "SESSION", id: namespace.id }],
-          ...nativeBindings,
-        },
-      },
-      null,
-      2
-    )
+  const root = await stageBuildOutput(
+    {
+      artifactDir: siteDir,
+      worker: stageWorkerName(worker, "staging"),
+      vars,
+      bindings,
+    },
+    deps
   )
-
   const { stdout } = await deps.exec(
     [
-      "wrangler",
-      "preview",
-      "--name",
+      "cf",
+      "previews",
+      "deploy",
+      "--prebuilt",
+      "--preview-name",
       `pr-${prNumber}`,
-      "--worker-name",
-      stageWorkerName(worker, "staging"),
-      "--json",
     ],
-    { cwd: siteDir }
+    { cwd: root }
   )
 
   return { url: resolvePreviewUrl(stdout), databaseId, bucketName }
@@ -402,7 +472,7 @@ const setupPreview = async (
 }
 
 const cleanupPreview = async (
-  { siteDir, worker, pr }: Omit<PreviewTarget, "generatedConfigPath">,
+  { siteDir, worker, pr }: PreviewTarget,
   deps: DeployDeps
 ): Promise<{
   previewDeleted: boolean
@@ -414,14 +484,13 @@ const cleanupPreview = async (
   // Idempotent: the Preview may never have been created for this PR.
   const { exitCode } = await deps.exec(
     [
-      "wrangler",
-      "preview",
+      "cf",
+      "previews",
       "delete",
-      "--name",
       `pr-${prNumber}`,
-      "--worker-name",
+      "--worker",
       stageWorkerName(worker, "staging"),
-      "--skip-confirmation",
+      "--force",
     ],
     { cwd: siteDir, reject: false }
   )
@@ -469,7 +538,7 @@ const parseSecretEntries = (content: string): Record<string, string> =>
   )
 
 // Every key under the site's Infisical path is a runtime secret. A key left
-// empty would make `wrangler versions upload` keep the previous Version's
+// empty would make `cf workers versions create` keep the previous Version's
 // value, so production would inherit staging's: empty values are rejected
 // (an explicitly empty S3_PUBLIC_URL included). Only names are reported.
 const parseStageSecrets = (
@@ -534,92 +603,119 @@ const redactSecrets = (
     .toSorted((a, b) => b.length - a.length)
     .reduce((text, value) => text.replaceAll(value, "[redacted]"), message)
 
-// Uploads, never deploys, a Version built from `artifactDir`. The artifact is
-// copied first so its bytes, and therefore its digest, never carry Stage
-// config or secrets; only the disposable copy gets the Stage vars and SESSION
-// binding, and `secrets` go to wrangler through a separate --secrets-file.
+const outputEntrySchema = v.object({
+  type: v.string(),
+  worker_name: v.nullish(v.string()),
+  version_id: v.nullish(v.string()),
+})
+
+// `cf` appends one JSON line per result to WRANGLER_OUTPUT_FILE_PATH; a
+// version-upload or deploy entry carries the Version ID and the Worker it was
+// uploaded to, which must be the one asked for.
+const readVersionId = (ndjson: string, worker: string): string => {
+  const entry = ndjson
+    .split("\n")
+    .flatMap(line => {
+      const parsed = v.safeParse(
+        v.pipe(v.string(), v.parseJson(), outputEntrySchema),
+        line
+      )
+      return parsed.success ? [parsed.output] : []
+    })
+    .findLast(({ type }) => type === "version-upload" || type === "deploy")
+
+  if (entry?.worker_name !== worker) {
+    throw new Error(
+      `cf reported no Version of "${worker}" (got ${entry?.worker_name ?? "no upload entry"}).`
+    )
+  }
+  const { version_id: versionId } = entry
+  if (
+    !versionId ||
+    !new RegExp(`^${UUID_PATTERN.source}$`, "i").test(versionId)
+  )
+    throw new Error(`cf reported no Worker Version ID for "${worker}".`)
+
+  return versionId
+}
+
+// cf aborts the upload, and says so on stderr, when the Worker's remote state
+// conflicts with it and the run cannot ask: last deployed from the API or the
+// dashboard, or settings edited there.
+const STRICT_ABORT = "Aborting the upload operation because of conflicts"
+
+// Uploads, never deploys, a Version built from the Build Output under
+// `artifactDir`. The Build Output is copied first so its bytes, and therefore
+// its digest, never carry Stage config or secrets; only the disposable copy is
+// named for the Stage and gets its vars and SESSION binding, and `secrets` go
+// to cf through a separate --secrets-file. Staging passes `workersDev: true`:
+// its Worker has no domain, so the production setting a Build Output carries
+// would leave a Worker that cf creates unreachable.
 const versionUpload = async (
   {
     worker,
     artifactDir,
     vars,
     secrets = {},
+    workersDev,
   }: VersionTarget & {
     artifactDir: string
     vars: Record<string, string>
     secrets?: Record<string, string>
+    workersDev?: boolean | undefined
   },
   deps: DeployDeps
 ): Promise<{ versionId: string }> => {
   const namespace = await deps.kv.findOrCreate(worker)
-  const uploadDir = await deps.files.tempDir()
-  await deps.files.copyDir(artifactDir, uploadDir)
-
-  const configPath = join(uploadDir, "server/wrangler.json")
-  const config = JSON.parse(await deps.files.read(configPath)) as WranglerConfig
-
-  if (!config.kv_namespaces?.length) {
-    throw new Error(
-      `${configPath} has no kv_namespaces entry; is ${artifactDir} a website build?`
-    )
-  }
-
-  await deps.files.write(
-    configPath,
-    JSON.stringify(
-      {
-        ...config,
-        vars: { ...config.vars, ...vars },
-        kv_namespaces: [{ binding: "SESSION", id: namespace.id }],
-      },
-      null,
-      2
-    )
+  const uploadRoot = await stageBuildOutput(
+    {
+      artifactDir,
+      worker,
+      vars,
+      bindings: { SESSION: { type: "kv", id: namespace.id } },
+      workersDev,
+    },
+    deps
   )
 
   // Outside the upload copy, so the secrets never sit next to the artifact.
+  const scratch = await deps.files.tempDir()
+  const outputPath = join(scratch, "output.ndjson")
+  await deps.files.write(outputPath, "")
+
   let secretsPath: string | undefined
   if (Object.keys(secrets).length > 0) {
-    secretsPath = join(await deps.files.tempDir(), "secrets.json")
+    secretsPath = join(scratch, "secrets.json")
     await deps.files.write(secretsPath, JSON.stringify(secrets))
   }
 
-  const wranglerArgs = [
-    "--name",
-    worker,
-    "-c",
-    configPath,
+  const options = {
+    cwd: uploadRoot,
+    reject: false,
+    env: { WRANGLER_OUTPUT_FILE_PATH: outputPath },
+  }
+  const cfArgs = [
+    "--prebuilt",
     ...(secretsPath ? ["--secrets-file", secretsPath] : []),
   ]
   let upload = await deps.exec(
-    ["wrangler", "versions", "upload", ...wranglerArgs],
-    { cwd: uploadDir, reject: false }
+    ["cf", "workers", "versions", "create", ...cfArgs],
+    options
   )
-  // `versions upload` cannot create a Worker; the first `deploy` must. Later
+  // `versions create` cannot create a Worker; the first `deploy` must. Later
   // runs find the Worker and take the normal Version path.
-  if (upload.exitCode !== 0 && upload.stderr?.includes("does not yet exist")) {
-    upload = await deps.exec(["wrangler", "deploy", ...wranglerArgs], {
-      cwd: uploadDir,
-      reject: false,
-    })
-  }
-  if (upload.exitCode !== 0)
-    throw new Error(`wrangler failed for ${worker} (exit ${upload.exitCode}).`)
+  if (upload.exitCode !== 0 && upload.stderr?.includes("does not yet exist"))
+    upload = await deps.exec(["cf", "deploy", ...cfArgs], options)
 
-  const versionId = upload.stdout.match(
-    new RegExp(
-      `(?:Worker|Current) Version ID:\\s*(?<id>${UUID_PATTERN.source})`,
-      "i"
-    )
-  )?.groups?.["id"]
-
-  if (!versionId) {
+  if (upload.exitCode !== 0) {
     throw new Error(
-      "Could not determine Worker Version ID from wrangler output."
+      upload.stderr?.includes(STRICT_ABORT)
+        ? `cf aborted the upload of "${worker}": its remote state conflicts with this upload and cf never overrides it in CI (see docs/ci-pipeline.md, "Cloudflare CLI uploads").`
+        : `cf failed for ${worker} (exit ${upload.exitCode}).`
     )
   }
 
-  return { versionId }
+  return { versionId: readVersionId(await deps.files.read(outputPath), worker) }
 }
 
 // Cloudflare error 100146: a Version uploaded seconds ago is not visible to the
@@ -643,13 +739,16 @@ const versionDeploy = async (
     // oxlint-disable-next-line no-await-in-loop -- each retry waits for Cloudflare to see the Version
     const { exitCode, stdout, stderr } = await deps.exec(
       [
-        "wrangler",
-        "versions",
-        "deploy",
-        `${versionId}@100%`,
-        "--name",
+        "cf",
+        "workers",
+        "deployments",
+        "create",
+        "--worker",
         worker,
-        "--yes",
+        "--strategy",
+        "percentage",
+        "--versions",
+        JSON.stringify([{ version_id: versionId, percentage: 100 }]),
       ],
       { cwd: siteDir, reject: false }
     )
@@ -661,7 +760,7 @@ const versionDeploy = async (
       attempt >= VERSION_DEPLOY_ATTEMPTS
     ) {
       throw new Error(
-        `wrangler versions deploy failed (exit ${exitCode}): ${output.slice(-500)}`
+        `cf workers deployments create failed (exit ${exitCode}): ${output.slice(-500)}`
       )
     }
     // oxlint-disable-next-line no-await-in-loop -- back off before asking again
@@ -829,7 +928,17 @@ const nodeFiles: DeployDeps["files"] = {
 
 const realDeps: SetupDeps & Omit<SeedContentDeps, "read"> = {
   exec: async (args, { cwd, reject = true, env }) => {
-    const proc = execa("bunx", args, { cwd, reject, env })
+    // cf runs from a temporary directory outside the repository, where a bare
+    // bunx would fetch an unpinned release: put the pinned install on PATH and
+    // refuse to install anything.
+    const proc = execa("bunx", ["--no-install", ...args], {
+      cwd,
+      reject,
+      env: {
+        ...env,
+        PATH: `${join(repoRoot, "node_modules/.bin")}${delimiter}${process.env["PATH"]}`,
+      },
+    })
     proc.stdout?.pipe(process.stdout)
     proc.stderr?.pipe(process.stderr)
     const { stdout, stderr, exitCode } = await proc
@@ -911,7 +1020,7 @@ if (import.meta.main) {
       )
       .command(
         "version-upload <target>",
-        "Upload (not deploy) a Version from a built dist with one Stage's config",
+        "Upload (not deploy) a Version from a Build Output with one Stage's config",
         builder =>
           builder
             .positional("target", targetPositional)
@@ -921,7 +1030,8 @@ if (import.meta.main) {
             })
             .option("artifact-dir", {
               type: "string",
-              describe: "Restored website dist directory (client/ and server/)",
+              describe:
+                "Directory holding the website's Build Output (.cloudflare/output/v1)",
               demandOption: true,
             })
       )
@@ -1019,7 +1129,7 @@ if (import.meta.main) {
       .example("$0 preview vandallabs --pr 123", "Create Preview pr-123")
       .example("$0 cleanup vandallabs --pr 123", "Delete Preview pr-123")
       .example(
-        "$0 version-upload vandallabs --stage staging --artifact-dir websites/vandallabs/dist",
+        "$0 version-upload vandallabs --stage staging --artifact-dir websites/vandallabs",
         "Upload the staging Version of Worker vandallabs-staging"
       )
       .example(
@@ -1051,9 +1161,7 @@ if (import.meta.main) {
     if (!project) throw new Error(`Target not found.`)
 
     const siteDir = resolve(repoRoot, ...project.location),
-      { name: worker } = JSON.parse(
-        await readFile(resolve(siteDir, "wrangler.json"), "utf-8")
-      ) as WranglerConfig,
+      worker = await readWorkerName(siteDir),
       pr = args["pr"] as number | undefined
 
     if (command === "cleanup") {
@@ -1085,7 +1193,6 @@ if (import.meta.main) {
       const { url, databaseId, bucketName } = await deployPreview(
         {
           siteDir,
-          generatedConfigPath: resolve(siteDir, "dist/server/wrangler.json"),
           worker,
           pr,
           vars: resolveTargetEnvVars(project.location, "preview"),
@@ -1239,6 +1346,7 @@ if (import.meta.main) {
             artifactDir: resolve(`${args["artifactDir"]}`),
             vars: resolveTargetEnvVars(project.location, stage),
             secrets: await readStageSecrets(worker, stage),
+            ...(stage === "staging" ? { workersDev: true } : {}),
           },
           realDeps
         )
@@ -1294,6 +1402,7 @@ export {
   nodeFiles,
   parseRolloutSecrets,
   parseStageSecrets,
+  readWorkerName,
   resolvePreviewUrl,
   rolloutSummary,
   runRollout,
