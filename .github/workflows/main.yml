@@ -213,14 +213,14 @@ jobs:
             done
             audit_url="http://127.0.0.1:8788/"
           fi
-          bunx @lhci/cli@0.14.x collect --url="$audit_url"
+          bunx @lhci/cli@0.17.x collect --url="$audit_url"
           # the report below goes to public storage: fail closed if the token
           # is anywhere in the results
           if [ -n "$secret" ] && grep -rqF -- "$secret" .lighthouseci; then
             echo "::error::The Access service token is in the Lighthouse results; not uploading"
             exit 1
           fi
-          bunx @lhci/cli@0.14.x upload \
+          bunx @lhci/cli@0.17.x upload \
             --upload.target=temporary-public-storage | tee lhci-output.txt
           report_url=$(grep -oE 'https://storage\.googleapis\.com/lighthouse[^ ]+\.html' lhci-output.txt | tail -1)
           echo "report-url=${report_url}" >> "$GITHUB_OUTPUT"

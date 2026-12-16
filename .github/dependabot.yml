@@ -2,7 +2,7 @@
 # (supported-ecosystems table: version updates yes, security updates no), so
 # nothing here, and no repository toggle, covers Bun security fixes. Alerts
 # still arrive and may open package.json-only `npm_and_yarn` PRs (like closed
-# #29); those need `bun install` with the pinned Bun 1.4.2 before merge.
+# #29); those need `bun install` with the pinned Bun 1.4.5 before merge.
 #
 # Bun: one entry at "/" is enough. Dependabot reads the root package.json,
 # every workspace package.json from its globs, bun.lock and bunfig.toml/patches
@@ -40,6 +40,16 @@ updates:
       # @types/node must match the Node pinned in .prototools, not the newest.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Must equal the exact Kumo @emdash-cms/admin pins (2.19.0 for EmDash
+      # 1.8.0; emdash-cms/emdash `pnpm-workspace.yaml` catalog). Another
+      # version leaves plugin admin controls unstyled. Bump by hand in the
+      # EmDash update PR.
+      - dependency-name: "@cloudflare/kumo"
+      # Same client EmDash resolves via @libsql/kysely-libsql (0.4.1:
+      # `^0.8.0`); a second copy adds another native libsql. Bump when that
+      # range widens.
+      - dependency-name: "@libsql/client"
+        versions: [">=0.9.0"]
       # hono-rate-limiter peers hono ^4; see #33.
       - dependency-name: "hono"
         update-types: ["version-update:semver-major"]
