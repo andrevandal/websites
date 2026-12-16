@@ -5,6 +5,8 @@ import BaseButton from "@/components/BaseButton.astro"
 const title = "Página não encontrada - Pedro Henri Design"
 const description = "A página que você está procurando não foi encontrada."
 const url = new URL(Astro.request.url)
+
+Astro.response.status = 404
 ---
 
 <Layout title={title} description={description} image="/favicon.png" url={url}>
