@@ -32,9 +32,11 @@ const isHome = value.variant === "home"
     loading="eager"
     fetchpriority="high"
     placeholderMode="circle"
-    wrapperClass={isHome
-      ? "order-2 -mx-4 aspect-[375/323] w-full sm:mx-0 sm:w-[375px] lg:order-2 lg:aspect-[472/460] lg:w-[472px] lg:shrink-0 lg:self-end  xl:w-[493px]"
-      : "order-2 -mx-4 aspect-[375/344] w-full sm:mx-0 sm:w-[375px] lg:order-2 lg:aspect-[472/433] lg:w-[472px] lg:shrink-0 lg:self-end xl:aspect-[493/453] xl:w-[493px]"}
+    wrapperClass={
+      isHome
+        ? "order-2 -mx-4 aspect-[375/323] w-full sm:mx-0 sm:w-[375px] lg:order-2 lg:aspect-[472/460] lg:w-[472px] lg:shrink-0 lg:self-end  xl:w-[493px]"
+        : "order-2 -mx-4 aspect-[375/344] w-full sm:mx-0 sm:w-[375px] lg:order-2 lg:aspect-[472/433] lg:w-[472px] lg:shrink-0 lg:self-end xl:aspect-[493/453] xl:w-[493px]"
+    }
     class={isHome ? "size-full object-contain" : "size-full object-cover"}
     slot="media"
   />
@@ -48,23 +50,21 @@ const isHome = value.variant === "home"
   >
     <Emphasis text={value.heading} class="text-light-mushroom italic" />
   </Heading>
-  {
-    isHome ? (
-      <Heading
-        as="p"
-        class="text-white-chocolate text-body text-center md:max-w-[80ch] lg:text-left"
-        slot="description"
-      >
-        {value.description}
-      </Heading>
-    ) : (
-      <p
-        slot="description"
-        class="text-white-chocolate text-body max-w-[52ch] text-center lg:text-left"
-      >
-        {value.description}
-      </p>
-    )
-  }
+  {isHome ? (
+    <Heading
+      as="p"
+      class="text-white-chocolate text-body text-center md:max-w-[80ch] lg:text-left"
+      slot="description"
+    >
+      {value.description}
+    </Heading>
+  ) : (
+    <p
+      slot="description"
+      class="text-white-chocolate text-body max-w-[52ch] text-center lg:text-left"
+    >
+      {value.description}
+    </p>
+  )}
   <Fragment slot="cta">{value.cta_label}</Fragment>
 </Hero>

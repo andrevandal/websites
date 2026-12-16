@@ -148,7 +148,6 @@ path = [
   "eslint.config.ts",
   "lefthook.yml",
   "package.json",
-  "prettier.config.ts",
   "release-please-config.json",
   "skills-lock.json",
   "svelte-loader.ts",

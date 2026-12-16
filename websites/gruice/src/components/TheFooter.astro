@@ -31,12 +31,8 @@ const socials = [
 ---
 
 <footer class="bg-true-gray-800 text-water-50 flex flex-col gap-2">
-  <section
-    class="mx-auto flex w-full max-w-[1124px] flex-col gap-3 px-4 py-8 text-center lg:flex-row lg:items-end lg:justify-between lg:px-0"
-  >
-    <section
-      class="flex flex-1 flex-col items-center gap-3 text-center lg:items-start lg:text-left"
-    >
+  <section class="mx-auto flex w-full max-w-[1124px] flex-col gap-3 px-4 py-8 text-center lg:flex-row lg:items-end lg:justify-between lg:px-0">
+    <section class="flex flex-1 flex-col items-center gap-3 text-center lg:items-start lg:text-left">
       <span class="font-semibold">Matriz</span>
       <a
         href={ADDRESS_URL}
@@ -65,8 +61,9 @@ const socials = [
             class="text-disco-ball-300 h-6 w-6"
             width={24}
             height={24}
-          />{PHONE_LABEL}</a
-        >
+          />
+          {PHONE_LABEL}
+        </a>
         <a
           href={`mailto:${EMAIL}`}
           class="flex items-center justify-center gap-2 lg:justify-start"
@@ -76,38 +73,35 @@ const socials = [
             class="text-disco-ball-300 h-6 w-6"
             width={24}
             height={24}
-          />{EMAIL}</a
-        >
+          />
+          {EMAIL}
+        </a>
       </address>
       <span class="font-semibold">Nossas redes</span>
       <ul class="flex items-center justify-center gap-2 py-2">
-        {
-          socials.map(social => (
-            <li>
-              <a
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class={socialClass}
-              >
-                <span class="sr-only">{social.label}</span>
-                <SunIcon
-                  name={social.icon}
-                  class="h-5 w-5"
-                  width={20}
-                  height={20}
-                />
-              </a>
-            </li>
-          ))
-        }
+        {socials.map(social => (
+          <li>
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={socialClass}
+            >
+              <span class="sr-only">{social.label}</span>
+              <SunIcon
+                name={social.icon}
+                class="h-5 w-5"
+                width={20}
+                height={20}
+              />
+            </a>
+          </li>
+        ))}
       </ul>
     </section>
-    <section
-      class="group flex flex-1 flex-col items-center justify-center gap-2 lg:items-end"
-    >
-      <a href="#header"
-        ><span class="sr-only">Logo da Gruice</span>
+    <section class="group flex flex-1 flex-col items-center justify-center gap-2 lg:items-end">
+      <a href="#header">
+        <span class="sr-only">Logo da Gruice</span>
         <img
           src={fileUrl("images/mobile/logo-white.svg")}
           alt="logo da empresa"
@@ -120,9 +114,7 @@ const socials = [
     </section>
   </section>
   <section class="bg-true-gray-900">
-    <div
-      class="mx-auto flex max-w-[1124px] flex-col items-center gap-2 p-4 text-center lg:flex-row-reverse lg:justify-between lg:px-0"
-    >
+    <div class="mx-auto flex max-w-[1124px] flex-col items-center gap-2 p-4 text-center lg:flex-row-reverse lg:justify-between lg:px-0">
       <a
         href="https://pedrohenridesign.com.br"
         target="_blank"
@@ -140,19 +132,26 @@ const socials = [
           ></path>
         </svg>
       </a>
-      <span
-        >Desenvolvido com 💙 por <a
+      <span>
+        Desenvolvido com 💙 por{" "}
+        <a
           href="https://pedrohenridesign.com.br"
           target="_blank"
           rel="noopener noreferrer"
-          class="font-semibold">Pedro Henri</a
-        > e <a
+          class="font-semibold"
+        >
+          Pedro Henri
+        </a>{" "}
+        e{" "}
+        <a
           href="https://lucasribeiro.dev.br"
           target="_blank"
           rel="noopener noreferrer"
-          class="font-semibold">Lucas Ribeiro</a
-        ></span
-      >
+          class="font-semibold"
+        >
+          Lucas Ribeiro
+        </a>
+      </span>
     </div>
   </section>
 </footer>

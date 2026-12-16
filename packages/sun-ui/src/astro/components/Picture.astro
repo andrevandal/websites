@@ -68,123 +68,117 @@ const Wrapper = hasSources ? "picture" : "div"
     "--ratio": [width, height].join("/"),
   }}
 >
-  {
-    hasSources &&
-      sources?.map(source => (
-        <source
-          {...buildPictureSourceProps({
-            ...source,
-            quality,
-            format,
-            fit,
-            densities,
-            imageServiceBaseUrl,
-          })}
-        />
-      ))
-  }
-  {
-    imageServiceBaseUrl ? (
-      responsiveWidths ? (
-        (() => {
-          const srcsetEntries = buildImageSrcSet({
-            src,
-            width,
-            height,
-            quality,
-            format,
-            fit,
-            widths: responsiveWidths,
-          })
-          const srcset = srcsetEntries
-            .map(
-              entry =>
-                `${buildImageUrl(imageServiceBaseUrl, entry.transform)} ${entry.descriptor}`
-            )
-            .join(", ")
-          return (
-            <img
-              src={buildImageUrl(imageServiceBaseUrl, {
-                src,
-                width,
-                height,
-                quality,
-                format,
-                fit,
-              })}
-              srcset={srcset}
-              sizes={hasSources && rest.sizes !== undefined ? undefined : sizes}
-              alt={alt}
-              width={hasSources ? width : undefined}
-              height={hasSources ? height : undefined}
-              loading={loading}
-              decoding={decoding}
-              class={cn(!hasSources && "aspect-(--ratio)", className)}
-              {...rest}
-            />
-          )
-        })()
-      ) : (
-        (() => {
-          const srcsetEntries = buildImageSrcSet({
-            src,
-            width,
-            height,
-            quality,
-            format,
-            fit,
-            densities,
-          })
-          const srcset = srcsetEntries
-            .map(
-              entry =>
-                `${buildImageUrl(imageServiceBaseUrl, entry.transform)} ${entry.descriptor}`
-            )
-            .join(", ")
-          return (
-            <img
-              src={buildImageUrl(imageServiceBaseUrl, {
-                src,
-                width,
-                height,
-                quality,
-                format,
-                fit,
-              })}
-              srcset={srcset}
-              alt={alt}
-              width={hasSources ? width : undefined}
-              height={hasSources ? height : undefined}
-              loading={loading}
-              decoding={decoding}
-              class={cn(!hasSources && "aspect-(--ratio)", className)}
-              {...rest}
-            />
-          )
-        })()
-      )
-    ) : (
-      <img
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={loading}
-        decoding={decoding}
-        class={cn(!hasSources && "aspect-(--ratio)", className)}
-        {...rest}
+  {hasSources &&
+    sources?.map(source => (
+      <source
+        {...buildPictureSourceProps({
+          ...source,
+          quality,
+          format,
+          fit,
+          densities,
+          imageServiceBaseUrl,
+        })}
       />
+    ))}
+  {imageServiceBaseUrl ? (
+    responsiveWidths ? (
+      (() => {
+        const srcsetEntries = buildImageSrcSet({
+          src,
+          width,
+          height,
+          quality,
+          format,
+          fit,
+          widths: responsiveWidths,
+        })
+        const srcset = srcsetEntries
+          .map(
+            entry =>
+              `${buildImageUrl(imageServiceBaseUrl, entry.transform)} ${entry.descriptor}`
+          )
+          .join(", ")
+        return (
+          <img
+            src={buildImageUrl(imageServiceBaseUrl, {
+              src,
+              width,
+              height,
+              quality,
+              format,
+              fit,
+            })}
+            srcset={srcset}
+            sizes={hasSources && rest.sizes !== undefined ? undefined : sizes}
+            alt={alt}
+            width={hasSources ? width : undefined}
+            height={hasSources ? height : undefined}
+            loading={loading}
+            decoding={decoding}
+            class={cn(!hasSources && "aspect-(--ratio)", className)}
+            {...rest}
+          />
+        )
+      })()
+    ) : (
+      (() => {
+        const srcsetEntries = buildImageSrcSet({
+          src,
+          width,
+          height,
+          quality,
+          format,
+          fit,
+          densities,
+        })
+        const srcset = srcsetEntries
+          .map(
+            entry =>
+              `${buildImageUrl(imageServiceBaseUrl, entry.transform)} ${entry.descriptor}`
+          )
+          .join(", ")
+        return (
+          <img
+            src={buildImageUrl(imageServiceBaseUrl, {
+              src,
+              width,
+              height,
+              quality,
+              format,
+              fit,
+            })}
+            srcset={srcset}
+            alt={alt}
+            width={hasSources ? width : undefined}
+            height={hasSources ? height : undefined}
+            loading={loading}
+            decoding={decoding}
+            class={cn(!hasSources && "aspect-(--ratio)", className)}
+            {...rest}
+          />
+        )
+      })()
     )
-  }
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={loading}
+      decoding={decoding}
+      class={cn(!hasSources && "aspect-(--ratio)", className)}
+      {...rest}
+    />
+  )}
 </Wrapper>
 
-{
-  placeholderUrl && (
-    <noscript
-      set:html={`<style>.sun-picture[data-sun-picture-placeholder]::before{display:none!important}</style>`}
-    />
-  )
-}
+{placeholderUrl && (
+  <noscript
+    set:html={`<style>.sun-picture[data-sun-picture-placeholder]::before{display:none!important}</style>`}
+  />
+)}
 
 <style>
   /* `.sun-picture` scopes the placeholder rules; layout comes from utilities. */

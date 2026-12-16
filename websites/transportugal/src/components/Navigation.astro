@@ -8,9 +8,7 @@ import Button from "./ui/Button.astro"
   id="navigation"
   class="fixed top-0 z-20 w-full border-b border-white/10 bg-gray-900/85 backdrop-blur-sm"
 >
-  <div
-    class="container grid grid-cols-[1fr_40px] flex-wrap items-center justify-between gap-x-2 p-4 xl:flex xl:flex-row xl:justify-between xl:px-8"
-  >
+  <div class="container grid grid-cols-[1fr_40px] flex-wrap items-center justify-between gap-x-2 p-4 xl:flex xl:flex-row xl:justify-between xl:px-8">
     <a href="/" class="block" aria-label="Transportugal">
       <Logo />
     </a>
@@ -20,18 +18,18 @@ import Button from "./ui/Button.astro"
     </label>
 
     <nav id="menu" data-header-menu>
-      {
-        navLinks.map(link => (
-          <a
-            href={link.href}
-            class="inline-flex h-12 w-full place-items-center rounded-lg text-base leading-none whitespace-nowrap text-white transition-colors hover:text-gray-200 xl:h-10 xl:max-w-fit xl:px-2"
-          >
-            {link.label}
-          </a>
-        ))
-      }
+      {navLinks.map(link => (
+        <a
+          href={link.href}
+          class="inline-flex h-12 w-full place-items-center rounded-lg text-base leading-none whitespace-nowrap text-white transition-colors hover:text-gray-200 xl:h-10 xl:max-w-fit xl:px-2"
+        >
+          {link.label}
+        </a>
+      ))}
 
-      <Button as="a" href="#contato" icon="whatsapp"> Contato </Button>
+      <Button as="a" href="#contato" icon="whatsapp">
+        Contato
+      </Button>
     </nav>
   </div>
 </header>

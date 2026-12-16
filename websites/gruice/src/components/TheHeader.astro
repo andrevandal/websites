@@ -49,22 +49,21 @@ const noiseStyle = `--gruice-noise: url("${fileUrl("images/mobile/noise.png")}")
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
-            d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path>
+            d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+          ></path>
         </svg>
       </label>
     </div>
     <div class="hidden lg:flex lg:gap-x-12">
-      {
-        links.map(link => (
-          <a
-            href={link.href}
-            title={link.alt}
-            class="text-true-gray-800 before:bg-disco-ball-300 relative font-medium before:absolute before:bottom-0 before:h-[2px] before:w-full before:origin-center before:scale-x-0 before:duration-300 before:content-[''] hover:before:scale-x-100"
-          >
-            {link.name}
-          </a>
-        ))
-      }
+      {links.map(link => (
+        <a
+          href={link.href}
+          title={link.alt}
+          class="text-true-gray-800 before:bg-disco-ball-300 relative font-medium before:absolute before:bottom-0 before:h-[2px] before:w-full before:origin-center before:scale-x-0 before:duration-300 before:content-[''] hover:before:scale-x-100"
+        >
+          {link.name}
+        </a>
+      ))}
     </div>
     <div class="hidden lg:flex lg:flex-1 lg:justify-end">
       <a
@@ -102,23 +101,22 @@ const noiseStyle = `--gruice-noise: url("${fileUrl("images/mobile/noise.png")}")
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                d="M6 18L18 6M6 6l12 12"></path>
+                d="M6 18L18 6M6 6l12 12"
+              ></path>
             </svg>
           </label>
         </div>
         <div>
           <div class="flex flex-col gap-2 py-6" data-header-menu>
-            {
-              links.map(link => (
-                <a
-                  href={link.href}
-                  title={link.alt}
-                  class="py-2 leading-6 font-medium text-gray-900"
-                >
-                  {link.name}
-                </a>
-              ))
-            }
+            {links.map(link => (
+              <a
+                href={link.href}
+                title={link.alt}
+                class="py-2 leading-6 font-medium text-gray-900"
+              >
+                {link.name}
+              </a>
+            ))}
           </div>
           <div>
             <a
@@ -141,15 +139,9 @@ const noiseStyle = `--gruice-noise: url("${fileUrl("images/mobile/noise.png")}")
   class="bg-true-gray-800 relative z-0 before:absolute before:inset-0 before:z-0 before:bg-(image:--gruice-noise) before:opacity-5"
   style={noiseStyle}
 >
-  <section
-    class="z-10 mx-auto flex w-11/12 max-w-[1124px] flex-col items-center gap-8 px-4 py-20 lg:flex-row lg:px-0 lg:pt-32"
-  >
-    <article
-      class="text-water-50 z-10 flex flex-col items-center space-y-2 p-1 pt-6 text-center lg:flex-1 lg:items-start lg:text-left"
-    >
-      <h1
-        class="text-[32px] leading-9 font-bold lg:w-[452px] lg:text-[40px] lg:leading-[48px] xl:w-[561px] xl:text-5xl xl:leading-[56px]"
-      >
+  <section class="z-10 mx-auto flex w-11/12 max-w-[1124px] flex-col items-center gap-8 px-4 py-20 lg:flex-row lg:px-0 lg:pt-32">
+    <article class="text-water-50 z-10 flex flex-col items-center space-y-2 p-1 pt-6 text-center lg:flex-1 lg:items-start lg:text-left">
+      <h1 class="text-[32px] leading-9 font-bold lg:w-[452px] lg:text-[40px] lg:leading-[48px] xl:w-[561px] xl:text-5xl xl:leading-[56px]">
         Congele momentos especiais com gelo Gru Ice!
       </h1>
       <p class="pb-8 text-2xl leading-7 lg:w-[452px]">

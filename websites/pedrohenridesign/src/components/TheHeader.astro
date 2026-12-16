@@ -66,7 +66,7 @@ const menuClass = [
         aria-label="Menu principal"
         aria-controls="menu"
         aria-expanded="false"
-        class={`peer group flex size-10 cursor-pointer items-center justify-center text-offwhite lg:hidden ${focusRing}`}
+        class={`peer group text-offwhite flex size-10 cursor-pointer items-center justify-center lg:hidden ${focusRing}`}
       >
         <SunIcon
           name="menu"
@@ -82,51 +82,45 @@ const menuClass = [
         />
       </button>
       <ul id="menu" role="list" class={menuClass}>
-        {
-          primary.map(item => (
-            <li class="border-b border-white/15 lg:border-0">
-              <a
-                href={item.url}
-                target={item.target || undefined}
-                rel={
-                  item.target === "_blank" ? "noopener noreferrer" : undefined
-                }
-                class={linkClass}
+        {primary.map(item => (
+          <li class="border-b border-white/15 lg:border-0">
+            <a
+              href={item.url}
+              target={item.target || undefined}
+              rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+              class={linkClass}
+            >
+              {item.label}
+              <SunIcon
+                name="arrow-narrow-right"
+                width={32}
+                height={32}
+                class="text-green lg:hidden"
+              />
+            </a>
+          </li>
+        ))}
+        {home?.contact_url &&
+          home.cta_button_label &&
+          home.nav_contact_label && (
+            <li class="pt-6 lg:pt-0 lg:pl-4">
+              <SunButton
+                as="a"
+                href={sanitizeHref(home.contact_url)}
+                className={contactClass}
               >
-                {item.label}
+                <span class="lg:hidden">{home.cta_button_label}</span>
+                <span class="hidden lg:inline">{home.nav_contact_label}</span>
                 <SunIcon
-                  name="arrow-narrow-right"
-                  width={32}
-                  height={32}
-                  class="text-green lg:hidden"
+                  slot="suffix"
+                  name="arrow-right-up"
+                  width={20}
+                  height={20}
+                  class="lg:hidden"
                 />
-              </a>
+              </SunButton>
             </li>
-          ))
-        }
-        {
-          home?.contact_url &&
-            home.cta_button_label &&
-            home.nav_contact_label && (
-              <li class="pt-6 lg:pt-0 lg:pl-4">
-                <SunButton
-                  as="a"
-                  href={sanitizeHref(home.contact_url)}
-                  className={contactClass}
-                >
-                  <span class="lg:hidden">{home.cta_button_label}</span>
-                  <span class="hidden lg:inline">{home.nav_contact_label}</span>
-                  <SunIcon
-                    slot="suffix"
-                    name="arrow-right-up"
-                    width={20}
-                    height={20}
-                    class="lg:hidden"
-                  />
-                </SunButton>
-              </li>
-            )
-        }
+          )}
       </ul>
     </div>
   </nav>

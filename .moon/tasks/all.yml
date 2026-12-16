@@ -34,11 +34,10 @@ tasks:
       runInCI: true
 
   format:
-    script: 'bun x oxfmt . --check && bun x prettier --check --no-error-on-unmatched-pattern "**/*.astro"'
+    script: "bun x oxfmt . --check"
     inputs:
       - "**/*"
       - "/.oxfmtrc.json"
-      - "/prettier.config.ts"
     options:
       runInCI: true
 

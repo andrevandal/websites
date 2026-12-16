@@ -36,60 +36,50 @@ const imageUrl =
 ---
 
 <div data-post-card class="flex max-w-sm flex-col gap-4">
-  {
-    imageUrl && (
-      <SunPicture
-        src={imageUrl}
-        alt={post.data.featured_image?.alt ?? post.data.title}
-        width={373}
-        height={498}
-        quality={85}
-        class="aspect-3/4 size-auto overflow-clip rounded-lg object-cover"
-      />
-    )
-  }
+  {imageUrl && (
+    <SunPicture
+      src={imageUrl}
+      alt={post.data.featured_image?.alt ?? post.data.title}
+      width={373}
+      height={498}
+      quality={85}
+      class="aspect-3/4 size-auto overflow-clip rounded-lg object-cover"
+    />
+  )}
 
-  {
-    term && (
-      <a
-        href={`/blog/categoria/${term.slug}`}
-        class="bg-white-chocolate text-brown-leather hover:bg-brown-leather hover:text-white-chocolate focus-visible:bg-brown-leather focus-visible:text-white-chocolate h-6.5 w-fit rounded-full px-3 py-1 font-sans text-sm leading-[130%] font-medium tracking-[5%] uppercase transition-colors duration-200"
-      >
-        {term.label}
-      </a>
-    )
-  }
+  {term && (
+    <a
+      href={`/blog/categoria/${term.slug}`}
+      class="bg-white-chocolate text-brown-leather hover:bg-brown-leather hover:text-white-chocolate focus-visible:bg-brown-leather focus-visible:text-white-chocolate h-6.5 w-fit rounded-full px-3 py-1 font-sans text-sm leading-[130%] font-medium tracking-[5%] uppercase transition-colors duration-200"
+    >
+      {term.label}
+    </a>
+  )}
 
   <a href={`/blog/${post.id}`} class="group w-fit">
-    <h3
-      class="text-tobago group-hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold"
-    >
+    <h3 class="text-tobago group-hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold">
       {post.data.title}
     </h3>
   </a>
 
   <div class="text-brown-leather -mt-2 flex gap-6 font-sans text-sm">
-    {
-      formattedDate && (
-        <div class="flex items-center gap-2">
-          <SunIcon name="calendar" width={20} height={20} aria-hidden="true" />
-          <span>{formattedDate}</span>
-        </div>
-      )
-    }
+    {formattedDate && (
+      <div class="flex items-center gap-2">
+        <SunIcon name="calendar" width={20} height={20} aria-hidden="true" />
+        <span>{formattedDate}</span>
+      </div>
+    )}
     <div class="flex items-center gap-2">
       <SunIcon name="clock" width={20} height={20} aria-hidden="true" />
       <span>{minutes} min de leitura</span>
     </div>
   </div>
 
-  {
-    excerpt && (
-      <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29]">
-        {excerpt}
-      </p>
-    )
-  }
+  {excerpt && (
+    <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29]">
+      {excerpt}
+    </p>
+  )}
 
   <a
     href={`/blog/${post.id}`}

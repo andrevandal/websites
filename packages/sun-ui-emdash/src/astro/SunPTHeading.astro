@@ -7,4 +7,6 @@ const { node, class: className } = Astro.props
 const Tag = node.style === "h3" ? "h3" : "h2"
 ---
 
-<Tag id={node.tocId} class={className}><slot /></Tag>
+<Tag id={node.tocId} class={className}>
+  <slot />
+</Tag>

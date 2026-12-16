@@ -29,23 +29,21 @@ const breakpoints = [
 ]
 ---
 
-{
-  posts.map((post, index) => (
-    // Two columns from sm are really four, so a lone last card can sit in the
-    // middle two (Figma centers it); lg's three columns need no such rule.
-    <li
-      data-animate={reveal ? "" : undefined}
-      style={reveal ? `--n:${index % 3}` : undefined}
-      class="[--i:var(--n)] max-lg:[--i:0] sm:col-span-2 sm:max-lg:last:odd:col-start-2 lg:col-span-1"
-    >
-      <ProjectCard
-        href={`/posts/${post.id}/`}
-        title={post.data.title}
-        cover={post.data.cover}
-        width={400}
-        breakpoints={breakpoints}
-        loading={index < eager ? "eager" : "lazy"}
-      />
-    </li>
-  ))
-}
+{posts.map((post, index) => (
+  // Two columns from sm are really four, so a lone last card can sit in the
+  // middle two (Figma centers it); lg's three columns need no such rule.
+  <li
+    data-animate={reveal ? "" : undefined}
+    style={reveal ? `--n:${index % 3}` : undefined}
+    class="[--i:var(--n)] max-lg:[--i:0] sm:col-span-2 sm:max-lg:last:odd:col-start-2 lg:col-span-1"
+  >
+    <ProjectCard
+      href={`/posts/${post.id}/`}
+      title={post.data.title}
+      cover={post.data.cover}
+      width={400}
+      breakpoints={breakpoints}
+      loading={index < eager ? "eager" : "lazy"}
+    />
+  </li>
+))}

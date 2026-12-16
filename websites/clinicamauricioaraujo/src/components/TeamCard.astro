@@ -19,13 +19,13 @@ const { member, ...rest } = Astro.props
   <p class="text-brand-700 text-xs font-semibold tracking-widest uppercase">
     {member.role}
   </p>
-  <h3
-    class="mt-3 text-3xl leading-none font-semibold tracking-tight text-neutral-950"
-  >
+  <h3 class="mt-3 text-3xl leading-none font-semibold tracking-tight text-neutral-950">
     {member.name}
   </h3>
   <p class="mt-4 text-sm leading-7 text-neutral-600">{member.summary}</p>
   <ul class="mt-5 space-y-2 text-sm leading-6 text-neutral-600">
-    {member.credentials.slice(0, 3).map(item => <li>• {item}</li>)}
+    {member.credentials.slice(0, 3).map(item => (
+      <li>• {item}</li>
+    ))}
   </ul>
 </ImageCard>

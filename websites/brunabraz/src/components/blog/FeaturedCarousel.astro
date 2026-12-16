@@ -12,30 +12,44 @@ type Props = { posts: ContentEntry<Post>[]; hasGrid?: boolean }
 const { posts, hasGrid = false } = Astro.props
 ---
 
-{
-  posts.length > 0 && (
-    <section
-      aria-label="Destaques"
-      data-carousel
-      data-has-grid={hasGrid ? "" : undefined}
-      class="featured bg-white-chocolate/25"
-      style={`--slides: ${posts.length}`}
-    >
-      <div class="featured-frame" data-carousel-frame>
-        {posts.map((post, index) => (
-          <a
-            href={`/blog/${post.id}`}
-            data-slide
-            class="featured-slide group bg-cambridge lg:bg-white-chocolate/25 flex items-center"
-            style={`--index: ${index}`}
-          >
-            <div class="absolute inset-0 lg:hidden">
+{posts.length > 0 && (
+  <section
+    aria-label="Destaques"
+    data-carousel
+    data-has-grid={hasGrid ? "" : undefined}
+    class="featured bg-white-chocolate/25"
+    style={`--slides: ${posts.length}`}
+  >
+    <div class="featured-frame" data-carousel-frame>
+      {posts.map((post, index) => (
+        <a
+          href={`/blog/${post.id}`}
+          data-slide
+          class="featured-slide group bg-cambridge lg:bg-white-chocolate/25 flex items-center"
+          style={`--index: ${index}`}
+        >
+          <div class="absolute inset-0 lg:hidden">
+            {post.data.featured_image && (
+              <SunPicture
+                src={mediaSource(post.data.featured_image, Astro)}
+                alt=""
+                width={390}
+                height={780}
+                quality={85}
+                loading={index === 0 ? "eager" : "lazy"}
+                wrapperClass="size-full"
+                class="size-full object-cover"
+              />
+            )}
+          </div>
+          <div class="relative container h-full lg:flex-row lg:items-stretch lg:gap-32">
+            <div class="hidden w-[492px] shrink-0 lg:block">
               {post.data.featured_image && (
                 <SunPicture
                   src={mediaSource(post.data.featured_image, Astro)}
                   alt=""
-                  width={390}
-                  height={780}
+                  width={492}
+                  height={820}
                   quality={85}
                   loading={index === 0 ? "eager" : "lazy"}
                   wrapperClass="size-full"
@@ -43,62 +57,46 @@ const { posts, hasGrid = false } = Astro.props
                 />
               )}
             </div>
-            <div class="relative container h-full lg:flex-row lg:items-stretch lg:gap-32">
-              <div class="hidden w-[492px] shrink-0 lg:block">
-                {post.data.featured_image && (
-                  <SunPicture
-                    src={mediaSource(post.data.featured_image, Astro)}
-                    alt=""
-                    width={492}
-                    height={820}
-                    quality={85}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    wrapperClass="size-full"
-                    class="size-full object-cover"
-                  />
-                )}
-              </div>
-              <div class="my-auto flex flex-col gap-4 bg-white/85 px-4 py-6 text-center lg:w-[493px] lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
-                <Heading
-                  as="h2"
-                  class="text-tobago hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold lg:text-[2.5rem]"
-                >
-                  {post.data.title}
-                </Heading>
-                <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29] lg:text-2xl lg:leading-[1.4]">
-                  {postExcerpt(post.data)}
-                </p>
-                <span class="text-brown-leather hover:link-underline-dotted group-focus-visible:link-underline-dotted font-sans text-sm font-medium tracking-widest uppercase xl:w-fit">
-                  Continuar lendo →
-                </span>
-              </div>
-              <SunIcon
-                name="writing-book"
-                width={126}
-                height={100}
-                class="text-light-mushroom pointer-events-none absolute right-0 bottom-8 hidden lg:block"
-                aria-hidden="true"
-              />
+            <div class="my-auto flex flex-col gap-4 bg-white/85 px-4 py-6 text-center lg:w-[493px] lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
+              <Heading
+                as="h2"
+                class="text-tobago hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold lg:text-[2.5rem]"
+              >
+                {post.data.title}
+              </Heading>
+              <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29] lg:text-2xl lg:leading-[1.4]">
+                {postExcerpt(post.data)}
+              </p>
+              <span class="text-brown-leather hover:link-underline-dotted group-focus-visible:link-underline-dotted font-sans text-sm font-medium tracking-widest uppercase xl:w-fit">
+                Continuar lendo →
+              </span>
             </div>
-          </a>
-        ))}
-        <button
-          type="button"
-          data-carousel-next
-          aria-label="Próximo destaque"
-          class="featured-next text-brown-leather absolute bottom-6 left-1/2 -translate-x-1/2 cursor-pointer"
-        >
-          <SunIcon
-            name="chevron-right"
-            width={48}
-            height={48}
-            class="rotate-90"
-          />
-        </button>
-      </div>
-    </section>
-  )
-}
+            <SunIcon
+              name="writing-book"
+              width={126}
+              height={100}
+              class="text-light-mushroom pointer-events-none absolute right-0 bottom-8 hidden lg:block"
+              aria-hidden="true"
+            />
+          </div>
+        </a>
+      ))}
+      <button
+        type="button"
+        data-carousel-next
+        aria-label="Próximo destaque"
+        class="featured-next text-brown-leather absolute bottom-6 left-1/2 -translate-x-1/2 cursor-pointer"
+      >
+        <SunIcon
+          name="chevron-right"
+          width={48}
+          height={48}
+          class="rotate-90"
+        />
+      </button>
+    </div>
+  </section>
+)}
 
 <style>
   /* Without JavaScript the slides stack, one per viewport, so every link is

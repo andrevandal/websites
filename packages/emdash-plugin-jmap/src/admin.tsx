@@ -68,7 +68,7 @@ const TestSend = () => {
   }
 
   return (
-    <div className="space-y-4 rounded-lg border bg-kumo-base p-6">
+    <div className="bg-kumo-base space-y-4 rounded-lg border p-6">
       <h2 className="text-lg font-semibold">Send test email</h2>
       <p>Save the settings first; the test uses the saved values.</p>
       <Input
@@ -154,7 +154,7 @@ const SettingsPage = () => {
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">JMAP email</h1>
       <form
-        className="space-y-4 rounded-lg border bg-kumo-base p-6"
+        className="bg-kumo-base space-y-4 rounded-lg border p-6"
         onSubmit={event => void save(event)}
       >
         {JMAP_SETTING_KEYS.filter(
@@ -164,7 +164,7 @@ const SettingsPage = () => {
             <label key={key} className="block space-y-1">
               <span>{jmapSettingsSchema.authMode.label}</span>
               <select
-                className="block w-full rounded-md border bg-kumo-base p-2"
+                className="bg-kumo-base block w-full rounded-md border p-2"
                 value={form.authMode}
                 onChange={event =>
                   setForm({ ...form, authMode: event.target.value })

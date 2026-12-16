@@ -25,21 +25,19 @@ const { category, posts, nextHref } = Astro.props
 >
   <ProjectItems posts={posts} eager={3} reveal />
 </ul>
-{
-  nextHref && (
-    <BaseButton
-      href={nextHref}
-      variant="outline"
-      size="sm"
-      icon="plus"
-      class="w-full aria-busy:cursor-progress aria-busy:opacity-60 sm:w-fit sm:self-center"
-      data-ver-mais
-      data-categoria={category}
-    >
-      Exibir mais
-    </BaseButton>
-  )
-}
+{nextHref && (
+  <BaseButton
+    href={nextHref}
+    variant="outline"
+    size="sm"
+    icon="plus"
+    class="w-full aria-busy:cursor-progress aria-busy:opacity-60 sm:w-fit sm:self-center"
+    data-ver-mais
+    data-categoria={category}
+  >
+    Exibir mais
+  </BaseButton>
+)}
 
 <script>
   const grid = document.querySelector<HTMLElement>("[data-projetos]")

@@ -30,9 +30,7 @@ const photo = byline?.avatarStorageKey
   : undefined
 ---
 
-<header
-  class="border-light-mushroom/50 relative border-b bg-white pt-8 pb-8 lg:pt-[120px] lg:pb-12"
->
+<header class="border-light-mushroom/50 relative border-b bg-white pt-8 pb-8 lg:pt-[120px] lg:pb-12">
   <div class="relative container flex flex-col gap-4">
     <SunIcon
       name="writing-book"
@@ -61,27 +59,23 @@ const photo = byline?.avatarStorageKey
       {title}
     </Heading>
     <div class="flex items-center gap-4">
-      {
-        photo ? (
-          <SunPicture
-            src={mediaSource(photo, Astro)}
-            alt={photo.alt}
-            width={56}
-            height={56}
-            quality={90}
-            wrapperClass="size-14 shrink-0 overflow-hidden rounded-full"
-            class="size-full object-cover"
-          />
-        ) : null
-      }
+      {photo ? (
+        <SunPicture
+          src={mediaSource(photo, Astro)}
+          alt={photo.alt}
+          width={56}
+          height={56}
+          quality={90}
+          wrapperClass="size-14 shrink-0 overflow-hidden rounded-full"
+          class="size-full object-cover"
+        />
+      ) : null}
       <div class="flex flex-col">
-        {
-          byline && (
-            <span class="text-tobago font-sans text-base font-semibold">
-              {byline.displayName}
-            </span>
-          )
-        }
+        {byline && (
+          <span class="text-tobago font-sans text-base font-semibold">
+            {byline.displayName}
+          </span>
+        )}
         <span class="text-body-small text-brown-leather">
           {formattedDate}
           {formattedDate && " · "}

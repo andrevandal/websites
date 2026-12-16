@@ -22,9 +22,10 @@ const {
     captionPlacement === "overlay" && "sun-figure--overlay",
     className,
   ]}
-  style={[maxWidth && `--cap: ${maxWidth}px`, style]
-    .filter(Boolean)
-    .join("; ") || undefined}
+  style={
+    [maxWidth && `--cap: ${maxWidth}px`, style].filter(Boolean).join("; ") ||
+    undefined
+  }
   {...attrs}
 >
   <slot />

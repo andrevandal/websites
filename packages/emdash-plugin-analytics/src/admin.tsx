@@ -97,7 +97,7 @@ const AnalyticsSettingsPage = () => {
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Analytics</h1>
       <form
-        className="space-y-4 rounded-lg border bg-kumo-base p-6"
+        className="bg-kumo-base space-y-4 rounded-lg border p-6"
         onSubmit={event => void save(event)}
       >
         {ANALYTICS_SETTING_KEYS.map(key => (

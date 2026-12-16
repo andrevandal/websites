@@ -12,9 +12,7 @@ const currentYear = new Date().getFullYear()
   <slot />
   <div class="bg-brand-950 text-white">
     <div class="container py-16">
-      <div
-        class="grid gap-10 border-b border-white/10 pb-10 lg:grid-cols-[1.2fr_1fr_1fr] lg:items-start"
-      >
+      <div class="grid gap-10 border-b border-white/10 pb-10 lg:grid-cols-[1.2fr_1fr_1fr] lg:items-start">
         <div class="space-y-5">
           <img
             src={getImageUrl("images/logos/logo-dark.png", "h_48")}
@@ -70,52 +68,56 @@ const currentYear = new Date().getFullYear()
               </a>
             </li>
             <li>
-              <a href={`mailto:${siteConfig.email}`} class="hover:text-white"
-                >{siteConfig.email}</a
-              >
+              <a href={`mailto:${siteConfig.email}`} class="hover:text-white">
+                {siteConfig.email}
+              </a>
             </li>
           </ul>
         </div>
 
         <div>
           <h2 class="text-2xl font-semibold tracking-[-0.03em]">Endereço</h2>
-          <ul
-            class="mt-4 space-y-3 text-sm leading-7 text-balance text-white/72"
-          >
+          <ul class="mt-4 space-y-3 text-sm leading-7 text-balance text-white/72">
             <li>{siteConfig.address}</li>
             <a
               href={siteConfig.mapLink}
               target="_blank"
               rel="noreferrer"
-              class="hover:text-white">Ver localização</a
+              class="hover:text-white"
             >
+              Ver localização
+            </a>
           </ul>
         </div>
       </div>
 
-      <div
-        class="mt-6 flex flex-col gap-4 text-sm text-white/60 lg:flex-row lg:items-center lg:justify-between"
-      >
+      <div class="mt-6 flex flex-col gap-4 text-sm text-white/60 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-col gap-x-4 gap-y-2 lg:flex-row">
-          <a href="/sobre" class="hover:text-white">Sobre</a>
-          <a href="/politica-de-privacidade" class="hover:text-white"
-            >Política de privacidade</a
-          >
-          <a href="/termos-e-condicoes" class="hover:text-white"
-            >Termos e condições</a
-          >
+          <a href="/sobre" class="hover:text-white">
+            Sobre
+          </a>
+          <a href="/politica-de-privacidade" class="hover:text-white">
+            Política de privacidade
+          </a>
+          <a href="/termos-e-condicoes" class="hover:text-white">
+            Termos e condições
+          </a>
           <a
             href={siteConfig.social.instagram}
             target="_blank"
             rel="noreferrer"
-            class="hover:text-white">Instagram</a
+            class="hover:text-white"
           >
+            Instagram
+          </a>
           <a
             href={siteConfig.social.youtube}
             target="_blank"
             rel="noreferrer"
-            class="hover:text-white">YouTube</a
+            class="hover:text-white"
           >
+            YouTube
+          </a>
         </div>
         <p>
           {siteConfig.cro} · Copyright © {currentYear}. Todos os direitos

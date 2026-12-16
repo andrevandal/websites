@@ -61,12 +61,10 @@ const image = processImage(Astro.props.image ?? siteConfig.defaultSocialImage)
     </slot>
   </TheHeader>
   <slot />
-  {
-    !footerLess && (
-      <TheFooter>
-        <slot name="footer" />
-      </TheFooter>
-    )
-  }
+  {!footerLess && (
+    <TheFooter>
+      <slot name="footer" />
+    </TheFooter>
+  )}
   <AnimateOnScroll slot="close-body" />
 </Layout>

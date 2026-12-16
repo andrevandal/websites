@@ -71,11 +71,11 @@
   <div class="w-full">
     {#if mode === "people"}
       <div class="space-y-2">
-        <p class="text-[24px] text-water-50">
+        <p class="text-water-50 text-[24px]">
           Calcule o gelo pela quantidade de convidados do seu evento
         </p>
         <div
-          class="mx-auto flex max-w-[200px] items-center justify-between rounded-xl border border-true-gray-500 p-1 text-water-50"
+          class="border-true-gray-500 text-water-50 mx-auto flex max-w-[200px] items-center justify-between rounded-xl border p-1"
         >
           <button
             type="button"
@@ -96,7 +96,7 @@
               />
             </svg>
           </button>
-          <span class="font-bold text-water-50">
+          <span class="text-water-50 font-bold">
             <input
               type="number"
               inputmode="numeric"
@@ -130,16 +130,16 @@
             </svg>
           </button>
         </div>
-        <p class="text-[24px] text-water-50">Pessoas</p>
+        <p class="text-water-50 text-[24px]">Pessoas</p>
       </div>
     {:else}
       <div class="flex-1">
         <ul class="flex w-full flex-col gap-2">
           {#each DRINKS as drink, i (drink.name)}
             <li class="flex w-full items-center justify-between gap-2">
-              <span class="w-full text-left text-water-50">{drink.name}</span>
+              <span class="text-water-50 w-full text-left">{drink.name}</span>
               <div
-                class="mx-auto flex w-[150px] min-w-[150px] items-center justify-between rounded-xl border border-true-gray-500 p-1 text-true-gray-800"
+                class="border-true-gray-500 text-true-gray-800 mx-auto flex w-[150px] min-w-[150px] items-center justify-between rounded-xl border p-1"
               >
                 <button
                   type="button"
@@ -171,7 +171,7 @@
                   value={quantityTexts[i]}
                   oninput={e =>
                     (quantityTexts[i] = clampField(e.currentTarget))}
-                  class="h-[40px] w-[60px] bg-transparent p-2 text-center text-sm font-bold text-water-50 focus:ring-0 focus:outline-hidden"
+                  class="text-water-50 h-[40px] w-[60px] bg-transparent p-2 text-center text-sm font-bold focus:ring-0 focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -201,7 +201,7 @@
     {/if}
   </div>
   <div
-    class="flex flex-col gap-2 text-lg font-medium text-water-50 lg:flex-row lg:items-end lg:text-left"
+    class="text-water-50 flex flex-col gap-2 text-lg font-medium lg:flex-row lg:items-end lg:text-left"
   >
     <p class="lg:w-[350px]" aria-live="polite">
       Serão necessários aproximadamente
@@ -212,7 +212,7 @@
       href={orderLink(kg)}
       target="_blank"
       rel="noopener noreferrer"
-      class="mx-auto block w-3/5 rounded-lg bg-true-blue-900 px-[14px] py-4 text-center duration-300 hover:bg-true-blue-700 lg:w-2/5"
+      class="bg-true-blue-900 hover:bg-true-blue-700 mx-auto block w-3/5 rounded-lg px-[14px] py-4 text-center duration-300 lg:w-2/5"
     >
       Enviar pedido
     </a>

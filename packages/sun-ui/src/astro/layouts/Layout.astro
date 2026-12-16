@@ -45,26 +45,26 @@ const image = chooseSocialImagem(rawImage)
     <meta name="viewport" content="width=device-width" />
     <title>{title}</title>
     <link rel="sitemap" href={sitemap} />
-    {links?.map(link => <link {...link} />)}
-    {
-      seoTags && (
-        <>
-          <link rel="canonical" href={url} />
-          <meta name="description" content={description} />
-          <meta property="og:url" content={url} />
-          <meta property="og:type" content="website" />
-          <meta property="og:title" content={title} />
-          <meta property="og:description" content={description} />
-          <meta property="og:image" content={image} />
-          <meta property="twitter:domain" content={domain} />
-          <meta property="twitter:url" content={url} />
-          <meta name="twitter:title" content={title} />
-          <meta name="twitter:description" content={description} />
-          <meta name="twitter:image" content={image} />
-          <meta name="twitter:card" content="summary_large_image" />
-        </>
-      )
-    }
+    {links?.map(link => (
+      <link {...link} />
+    ))}
+    {seoTags && (
+      <>
+        <link rel="canonical" href={url} />
+        <meta name="description" content={description} />
+        <meta property="og:url" content={url} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={image} />
+        <meta property="twitter:domain" content={domain} />
+        <meta property="twitter:url" content={url} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={image} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <Gtag placement="head" {...gtag} />
     <slot name="close-head" />
   </head>
@@ -72,15 +72,13 @@ const image = chooseSocialImagem(rawImage)
     <Gtag placement="body" {...gtag} />
     <slot name="open-body" />
     <slot />
-    {
-      schema && (
-        <script
-          type="application/ld+json"
-          is:inline
-          set:html={JSON.stringify(schema)}
-        />
-      )
-    }
+    {schema && (
+      <script
+        type="application/ld+json"
+        is:inline
+        set:html={JSON.stringify(schema)}
+      />
+    )}
     <slot name="close-body" />
   </body>
 </html>

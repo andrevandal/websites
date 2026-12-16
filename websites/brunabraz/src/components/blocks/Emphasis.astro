@@ -10,8 +10,6 @@ type Props = {
 const { text, as: Tag = "em", class: className } = Astro.props
 ---
 
-{
-  splitEmphasis(text ?? "").map(({ text, emphasis }) =>
-    emphasis ? <Tag class={className}>{text}</Tag> : text
-  )
-}
+{splitEmphasis(text ?? "").map(({ text, emphasis }) =>
+  emphasis ? <Tag class={className}>{text}</Tag> : text
+)}
