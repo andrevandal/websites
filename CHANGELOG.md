@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.11.0](https://github.com/andrevandal/websites/compare/v1.10.0...v1.11.0) (2026-12-16)
+
+
+### Features
+
+* **deploy:** adopt @astrojs/cloudflare 15 ([092b67d](https://github.com/andrevandal/websites/commit/092b67d2d91e68c7b53e511bdd6caa67137a0e43))
+  * **deploy:** upload and promote the Build Output with cf ([623bd61](https://github.com/andrevandal/websites/commit/623bd615a2401de24cbabce9b382c94436d2b275))
+  * **websites:** move Worker config to cloudflare.config.ts ([214a491](https://github.com/andrevandal/websites/commit/214a491bc0bdb29be9b1e1c5603d510b68388be9))
+  * **websites:** turn workers.dev and preview URLs off for every Worker ([99c94b5](https://github.com/andrevandal/websites/commit/99c94b54455073f483d07f7f27cd81a295473a3e))
+  * **deploy:** let new sites start on workers.dev until they have a domain ([32b86a6](https://github.com/andrevandal/websites/commit/32b86a60a37124789b931a927eb9e55f0a53628f))
+* **deploy:** keep staging sites behind Cloudflare Access ([8112c14](https://github.com/andrevandal/websites/commit/8112c148073c5549c23215e7bbfeeb508a0c0775))
+  * **deploy:** declare each site's staging hostname in its cloudflare.config.ts ([f3540fa](https://github.com/andrevandal/websites/commit/f3540fa0252d5e0733041148a8565177c2c97f0d))
+
+
+### Bug Fixes
+
+* **deploy:** accept staging destinations already covered by another Access app ([72a97b3](https://github.com/andrevandal/websites/commit/72a97b320e32e9d3e298f07704d7a81e080e2a9a))
+* **pedrohenridesign:** return 404 status from the not-found page ([b783438](https://github.com/andrevandal/websites/commit/b7834380e66204264eb32c70b9f2fbd3ab965aaf))
+
 ## [1.10.0](https://github.com/andrevandal/websites/compare/v1.9.0...v1.10.0) (2026-12-15)
 
 
