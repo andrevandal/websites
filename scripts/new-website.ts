@@ -247,8 +247,10 @@ const renderCloudflareConfig = (
   options: ResolvedOptions
 ) => `import { defineSiteConfig } from "../../scripts/cloudflare-defaults.ts"
 
+// A new site has no domain yet: remove workersDev when one is bound.
 export default defineSiteConfig({
   name: ${JSON.stringify(workerNameForSlug(options.slug))},
+  workersDev: true,
 })
 `
 

@@ -37,9 +37,16 @@ type SiteSettings = {
   // Logs, traces and issues in production: the dynamic EmDash sites only.
   // Previews never observe.
   observability?: boolean
+  // Serve the Worker on workers.dev. Only a new site without a domain sets it;
+  // remove it when the domain is bound.
+  workersDev?: boolean
 }
 
-const defineSiteConfig = ({ name, observability = false }: SiteSettings) =>
+const defineSiteConfig = ({
+  name,
+  observability = false,
+  workersDev = false,
+}: SiteSettings) =>
   defineConfig(ctx => ({
     worker: {
       name,
@@ -50,10 +57,9 @@ const defineSiteConfig = ({ name, observability = false }: SiteSettings) =>
       ],
       observability:
         observability && !ctx.isPreview ? OBSERVABILITY_ON : OBSERVABILITY_OFF,
-      // No Worker is served on workers.dev, and production and staging expose
-      // no preview URLs. A PR Preview gets its address from cf, so its build
-      // leaves the preview URL setting alone.
-      workersDev: false,
+      // Production and staging expose no preview URLs. A PR Preview gets its
+      // address from cf, so its build leaves the preview URL setting alone.
+      workersDev,
       ...(ctx.isPreview ? {} : { previewUrls: false }),
     },
   }))

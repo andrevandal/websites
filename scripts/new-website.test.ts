@@ -146,6 +146,7 @@ describe("createWebsite", () => {
     const cloudflareConfig = await read(root, `${SITE}/cloudflare.config.ts`)
 
     expect(cloudflareConfig).toContain("defineSiteConfig")
+    expect(cloudflareConfig).toContain("workersDev: true")
     expect(cloudflareConfig).toContain(`name: "${WORKER}"`)
 
     const { name, license, dependencies } = await readJson<{

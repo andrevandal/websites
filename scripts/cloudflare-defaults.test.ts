@@ -78,6 +78,12 @@ describe("defineSiteConfig", () => {
     })
   })
 
+  test("serves a site on workers.dev only when it opts in", () => {
+    expect(
+      resolveConfig(defineSiteConfig({ name: "site", workersDev: true }))
+    ).toMatchObject({ workersDev: true, previewUrls: false })
+  })
+
   test("leaves the address of a PR preview to cf", () => {
     const preview = resolveConfig(defineSiteConfig({ name: "site" }), true)
 
