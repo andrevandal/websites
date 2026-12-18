@@ -35,6 +35,12 @@
       "component": "gruice",
       "include-component-in-tag": true
     },
+    "websites/mjdtransporte": {
+      "changelog-path": "CHANGELOG.md",
+      "release-type": "node",
+      "component": "mjdtransporte",
+      "include-component-in-tag": true
+    },
     "websites/pedrohenridesign": {
       "changelog-path": "CHANGELOG.md",
       "release-type": "node",

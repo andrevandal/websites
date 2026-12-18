@@ -1,6 +1,6 @@
 # Cloudflare Worker settings
 
-Every website's Worker takes its settings from one module, `scripts/cloudflare-defaults.ts`. A site's `cloudflare.config.ts` calls `defineSiteConfig` with the Worker name and overrides only what differs, so a change to a shared value reaches all seven sites at once.
+Every website's Worker takes its settings from one module, `scripts/cloudflare-defaults.ts`. A site's `cloudflare.config.ts` calls `defineSiteConfig` with the Worker name and overrides only what differs, so a change to a shared value reaches all eight sites at once.
 
 Worker names are the website key: production `<site>`, staging `<site>-staging`, and PR previews `pr-<N>` on the staging Worker. The repository names are authoritative.
 

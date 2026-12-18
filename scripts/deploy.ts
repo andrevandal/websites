@@ -104,6 +104,7 @@ const CUSTOM_DOMAINS: Record<string, string> = {
   bellypao: "https://bellypao.com.br",
   pedrohenridesign: "https://pedrohenridesign.com.br",
   gruice: "https://gruice.com.br",
+  mjdtransporte: "https://mjdtransporte.log.br",
 }
 
 const UUID_PATTERN =
