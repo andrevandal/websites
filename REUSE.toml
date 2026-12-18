@@ -53,6 +53,15 @@ SPDX-License-Identifier = "LicenseRef-Site-Content"
 
 [[annotations]]
 path = [
+  "websites/mjdtransporte/CONTENT-LICENSE.md",
+  "websites/mjdtransporte/public/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 MJD Transporte"]
+SPDX-License-Identifier = "LicenseRef-Site-Content"
+
+[[annotations]]
+path = [
   "websites/gruice/src/icons/email.svg",
   "websites/gruice/src/icons/location.svg",
   "websites/gruice/src/icons/whatsapp-outline.svg",
@@ -187,6 +196,16 @@ path = [
   "websites/gruice/moon.yml",
   "websites/gruice/package.json",
   "websites/gruice/tsconfig.json",
+  "websites/mjdtransporte/CHANGELOG.md",
+  "websites/mjdtransporte/README.md",
+  "websites/mjdtransporte/astro.config.js",
+  "websites/mjdtransporte/cloudflare.config.ts",
+  "websites/mjdtransporte/moon.yml",
+  "websites/mjdtransporte/package.json",
+  "websites/mjdtransporte/src/layouts/Layout.astro",
+  "websites/mjdtransporte/src/pages/index.astro",
+  "websites/mjdtransporte/src/styles/global.css",
+  "websites/mjdtransporte/tsconfig.json",
   "websites/pedrohenridesign/.env.example",
   "websites/pedrohenridesign/.gitignore",
   "websites/pedrohenridesign/CHANGELOG.md",

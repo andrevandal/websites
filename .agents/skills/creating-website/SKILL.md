@@ -15,7 +15,7 @@ Use `grill-with-docs` to resolve the goal, routes, locales, canonical customer
 domain, design source, content rights and interactions requiring client state.
 Use a stable directory/Worker key, not the customer domain. Current keys are
 `bellypao`, `brunabraz`, `clinicamauricioaraujo`, `gruice`,
-`pedrohenridesign`, `transportugal` and `vandallabs`. Human names and canonical domains do not change
+`mjdtransporte`, `pedrohenridesign`, `transportugal` and `vandallabs`. Human names and canonical domains do not change
 when a key changes. Submit a new-website issue using the repository template.
 
 ## Scaffold and register

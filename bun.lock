@@ -167,7 +167,7 @@
     },
     "websites/bellypao": {
       "name": "@vandal-websites/bellypao",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -189,7 +189,7 @@
     },
     "websites/brunabraz": {
       "name": "@vandal-websites/brunabraz",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "dependencies": {
         "@astrojs/react": "^7.1.10",
         "@emdash-cms/cloudflare": "^1.8.0",
@@ -229,7 +229,7 @@
     },
     "websites/clinicamauricioaraujo": {
       "name": "@vandal-websites/clinicamauricioaraujo",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "dependencies": {
         "@astro-community/astro-embed-youtube": "catalog:astro",
         "@astrojs/check": "catalog:astro",
@@ -257,7 +257,29 @@
     },
     "websites/gruice": {
       "name": "@vandal-websites/gruice",
-      "version": "0.2.0",
+      "version": "0.3.0",
+      "dependencies": {
+        "@astrojs/check": "catalog:astro",
+        "@astrojs/cloudflare": "catalog:astro",
+        "@astrojs/ts-plugin": "catalog:astro",
+        "@tailwindcss/typography": "catalog:tailwind",
+        "@tailwindcss/vite": "catalog:tailwind",
+        "@vandal-websites/robots-sitemap": "workspace:*",
+        "@vandal-websites/sun-ui": "workspace:*",
+        "astro": "catalog:astro",
+        "astro-iconset": "catalog:astro",
+        "tailwindcss": "catalog:tailwind",
+        "typescript": "catalog:typescript",
+      },
+      "devDependencies": {
+        "@astrojs/svelte": "catalog:svelte",
+        "svelte": "catalog:svelte",
+        "vite": "catalog:vite",
+      },
+    },
+    "websites/mjdtransporte": {
+      "name": "@vandal-websites/mjdtransporte",
+      "version": "0.1.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -279,7 +301,7 @@
     },
     "websites/pedrohenridesign": {
       "name": "@vandal-websites/pedrohenridesign",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -310,7 +332,7 @@
     },
     "websites/transportugal": {
       "name": "@vandal-websites/transportugal",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -334,7 +356,7 @@
     },
     "websites/vandallabs": {
       "name": "@vandal-websites/vandallabs",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "dependencies": {
         "@iconify-json/heroicons": "catalog:icons",
         "@iconify-json/heroicons-outline": "catalog:icons",
@@ -1529,6 +1551,8 @@
     "@vandal-websites/gruice": ["@vandal-websites/gruice@workspace:websites/gruice"],
 
     "@vandal-websites/images-app": ["@vandal-websites/images-app@workspace:apps/images"],
+
+    "@vandal-websites/mjdtransporte": ["@vandal-websites/mjdtransporte@workspace:websites/mjdtransporte"],
 
     "@vandal-websites/pedrohenridesign": ["@vandal-websites/pedrohenridesign@workspace:websites/pedrohenridesign"],
 
