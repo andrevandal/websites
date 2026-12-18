@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@source "../../../../packages/sun-ui/src";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: --spacing(4);
+
+  @variant lg {
+    max-width: 1024px;
+    padding-inline: --spacing(8);
+  }
+
+  @variant xl {
+    max-width: 1280px;
+  }
+}

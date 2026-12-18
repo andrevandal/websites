@@ -1,0 +1,28 @@
+---
+import "@/styles/global.css"
+import { Font } from "astro:assets"
+import { getSecret, S3_PUBLIC_URL } from "astro:env/server"
+import { assetUrl, SunLayout } from "@vandal-websites/sun-ui/astro"
+
+type Props = {
+  title: string
+  description?: string
+  image?: string
+}
+
+const {
+  title,
+  description,
+  image = assetUrl(getSecret, "og-image.png", S3_PUBLIC_URL),
+} = Astro.props
+---
+
+<SunLayout
+  title={title}
+  description={description}
+  image={new URL(image, Astro.url).toString()}
+  url={Astro.url}
+>
+  <Font cssVariable="--font-inter" preload slot="close-head" />
+  <slot />
+</SunLayout>
