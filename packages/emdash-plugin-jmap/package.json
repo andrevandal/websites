@@ -20,7 +20,7 @@
     "ofetch": "catalog:node"
   },
   "devDependencies": {
-    "@cloudflare/kumo": "2.19.0",
+    "@cloudflare/kumo": "2.21.0",
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
     "@types/react": "catalog:types",
