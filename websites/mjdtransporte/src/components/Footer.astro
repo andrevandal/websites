@@ -30,7 +30,7 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
 
       <nav aria-label="Rodapé">
         <h2 class={heading}>Navegue</h2>
-        <ul class="mt-4 space-y-2 text-sm leading-5">
+        <ul class="mt-4 space-y-2 text-base leading-6">
           {nav.map(l => (
             <li>
               <a href={l.href} class={link}>
@@ -46,25 +46,25 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
         <div class="mt-4 space-y-4 sm:grid sm:grid-cols-2 sm:space-y-0 sm:gap-x-6 lg:block lg:space-y-4 xl:mt-6 xl:space-y-6">
           <address class="flex flex-col gap-1 not-italic">
             <p class="text-base leading-6 font-bold">{hq.title}</p>
-            <p class="text-carbon-400 text-sm leading-5">
+            <p class="text-carbon-400 text-base leading-6">
               {hq.street}, CEP {hq.zip}
             </p>
             <a
               href={`tel:${company.phoneTel}`}
-              class={`self-start text-sm leading-5 ${link}`}
+              class={`self-start text-base leading-6 ${link}`}
             >
               {company.phoneDisplay}
             </a>
           </address>
           <address class="flex flex-col gap-1 not-italic">
             <p class="text-base leading-6 font-bold">{company.branch.title}</p>
-            <p class="text-carbon-400 text-sm leading-5">
+            <p class="text-carbon-400 text-base leading-6">
               {company.branch.street}, {company.branch.district}
               {company.branch.zip && `, CEP ${company.branch.zip}`}
             </p>
             <a
               href={`tel:${company.phoneTel}`}
-              class={`self-start text-sm leading-5 ${link}`}
+              class={`self-start text-base leading-6 ${link}`}
             >
               {company.phoneDisplay}
             </a>
@@ -79,11 +79,11 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
             <p class="text-base leading-6 font-bold">
               {company.hoursShort.split(", ")[0]}
             </p>
-            <p class="text-carbon-400 text-sm leading-5">
+            <p class="text-carbon-400 text-base leading-6">
               {company.hoursShort.split(", ")[1]}
             </p>
           </div>
-          <ul class="space-y-1 text-sm leading-5">
+          <ul class="space-y-1 text-base leading-6">
             <li>
               <a href={waLink(company.whatsapp, quoteMessage)} class={link}>
                 WhatsApp
@@ -99,7 +99,7 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
       </div>
     </div>
 
-    <div class="border-carbon-800 text-carbon-400 flex flex-col gap-2 border-t pt-6 text-[13px] leading-5 lg:flex-row lg:justify-between">
+    <div class="border-carbon-800 text-carbon-400 flex flex-col gap-2 border-t pt-6 text-sm leading-5 lg:flex-row lg:justify-between">
       <p>
         {`© ${year} ${company.name}.`}
         <span class="max-sm:hidden"> </span>
