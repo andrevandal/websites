@@ -1,5 +1,5 @@
 ---
-import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import { SunCollapse, SunIcon } from "@vandal-websites/sun-ui/astro"
 import Button from "./Button.astro"
 import { company, nav, quoteMessage } from "#/data/site"
 import { waLink } from "@vandal-websites/sun-ui"
@@ -109,12 +109,11 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
       </div>
     </div>
 
-    <div
+    <SunCollapse
       id="mobile-menu"
-      hidden
-      class="bg-carbon-900 max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-white/10 lg:hidden"
+      class="bg-carbon-900 border-t border-white/10 lg:hidden"
     >
-      <div class="container pt-6 pb-8">
+      <div class="container max-h-[calc(100dvh-72px)] overflow-y-auto pt-6 pb-8">
         <nav aria-label="Principal (celular)">
           {nav.map(link => (
             <a
@@ -134,8 +133,7 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
         </nav>
         <div class="mt-8 text-base">
           <p class="text-overline text-sun-400">Atendimento</p>
-          <p class="text-platinum-100 mt-4">{company.hours}</p>
-          <p id="menu-status" class="text-platinum-300 mt-1"></p>
+          <p id="menu-status" class="text-platinum-100 mt-4"></p>
           <a
             href={quoteUrl}
             class="text-platinum-100 mt-4 block font-bold underline underline-offset-4"
@@ -150,14 +148,15 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
           </a>
         </div>
       </div>
-    </div>
+    </SunCollapse>
   </header>
 </div>
 
 <script>
+  import { useDisclosure } from "@vandal-websites/sun-ui"
+
   const header = document.getElementById("site-header")!
   const toggle = document.getElementById("menu-toggle")!
-  const menu = document.getElementById("mobile-menu")!
   const root = document.documentElement
 
   // The top bar hides when the page scrolls down and comes back when it
@@ -225,24 +224,17 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
   updateStatus()
   setInterval(updateStatus, 60_000)
 
-  // Mobile menu.
-  const setOpen = (open: boolean) => {
-    menu.hidden = !open
-    root.toggleAttribute("data-menu-open", open)
-    toggle.setAttribute("aria-expanded", String(open))
-    toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu")
-    toggle.querySelector(".menu-open")!.classList.toggle("hidden", open)
-    toggle.querySelector(".menu-close")!.classList.toggle("hidden", !open)
-  }
-  toggle.addEventListener("click", () => setOpen(menu.hidden === true))
-  menu.addEventListener("click", e => {
-    if ((e.target as HTMLElement).closest("a")) setOpen(false)
-  })
-  addEventListener("keydown", (e: KeyboardEvent) => {
-    if (e.key === "Escape" && !menu.hidden) {
-      setOpen(false)
-      toggle.focus()
-    }
+  // Mobile menu: `useDisclosure` owns open and close; this only swaps the
+  // button label and icon.
+  useDisclosure({
+    toggle: "#menu-toggle",
+    panel: "#mobile-menu",
+    onChange: open => {
+      root.toggleAttribute("data-menu-open", open)
+      toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu")
+      toggle.querySelector(".menu-open")!.classList.toggle("hidden", open)
+      toggle.querySelector(".menu-close")!.classList.toggle("hidden", !open)
+    },
   })
 
   // Marks the nav link of the section in view.
