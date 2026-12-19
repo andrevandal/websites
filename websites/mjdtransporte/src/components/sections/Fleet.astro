@@ -1,7 +1,9 @@
 ---
 import SectionHead from "#/components/SectionHead.astro"
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
 import FleetArt from "#/components/FleetArt.astro"
 import { fleet } from "#/data/site"
+import { fileUrl } from "#/utils/images"
 ---
 
 <section id="frota" class="bg-carbon-900 text-platinum-100 section-y">
@@ -15,18 +17,39 @@ import { fleet } from "#/data/site"
       class="fleet bg-carbon-800 mt-8 overflow-hidden rounded-lg lg:grid lg:grid-cols-[11fr_9fr] xl:grid-cols-[596fr_620fr]"
       data-animate
     >
-      <div class="bg-carbon-700 flex h-64 items-center justify-center p-8 lg:h-auto lg:p-12">
-        {fleet.vehicles.map(v => (
-          <div
-            data-panel={v.id}
-            class="panel max-lg:h-full max-lg:max-w-full lg:w-full lg:max-w-[448px]"
-          >
-            <FleetArt
-              kind={v.id}
-              class="text-platinum-300/35 max-lg:h-full max-lg:w-auto max-lg:max-w-full lg:w-full"
-            />
-          </div>
-        ))}
+      {/* 4:3 below LG, so a 4:3 photo shows whole; from LG the column takes the
+          height of the text and the photo is cropped around its centre. */}
+      <div class="bg-carbon-700 relative flex aspect-[4/3] items-center justify-center lg:aspect-auto">
+        {fleet.vehicles.map(v =>
+          v.photo ? (
+            <div data-panel={v.id} class="panel absolute inset-0">
+              <SunPicture
+                src={fileUrl(v.photo)}
+                alt={v.model}
+                width={343}
+                height={257}
+                breakpoints={[
+                  { minWidth: 640, width: 608 },
+                  { minWidth: 1024, width: 528 },
+                  { minWidth: 1280, width: 596 },
+                ]}
+                loading="lazy"
+                wrapperClass="size-full"
+                class="size-full object-cover"
+              />
+            </div>
+          ) : (
+            <div
+              data-panel={v.id}
+              class="panel max-lg:h-full max-lg:max-w-full max-lg:p-8 lg:w-full lg:max-w-[448px] lg:p-12"
+            >
+              <FleetArt
+                kind={v.id}
+                class="text-platinum-300/35 max-lg:h-full max-lg:w-auto max-lg:max-w-full lg:w-full"
+              />
+            </div>
+          )
+        )}
       </div>
 
       <div class="flex flex-col justify-center gap-8 px-4 py-6 sm:px-6 lg:p-12 xl:p-10">

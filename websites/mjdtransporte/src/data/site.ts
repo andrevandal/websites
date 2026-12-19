@@ -173,6 +173,7 @@ export const fleet = {
       capacity: null as string | null,
       pallets: null as string | null,
       ideal: "Transferência entre São Paulo e o Nordeste",
+      photo: null as string | null, // images/frota/carreta.jpg, 4:3
     },
     {
       id: "bau" as FleetKind,
@@ -182,6 +183,7 @@ export const fleet = {
       capacity: null as string | null,
       pallets: null as string | null,
       ideal: "Coletas, entregas e cargas menores",
+      photo: null as string | null, // images/frota/bau.jpg, 4:3
     },
   ],
 }

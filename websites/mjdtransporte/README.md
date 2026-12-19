@@ -38,13 +38,14 @@ websites/mjdtransporte/
 Edit `src/data/site.ts`; empty fields are omitted from the page.
 
 - RNTRC number (`company.rntrc`), capacity and pallets per vehicle, Petrolina address zip.
-- Photos. Upload them to the site bucket, then set the field in `src/data/site.ts`. A null photo shows a placeholder; the Company and Fleet sections still use placeholders.
+- Photos. Upload them to the site bucket, then set the field in `src/data/site.ts`. A null photo shows a placeholder; the Company section still uses a placeholder, and Fleet keeps its line drawing until a photo is set.
 
-  | Bucket key                            | Field                                     |
-  | ------------------------------------- | ----------------------------------------- |
-  | `images/hero.jpg` (2880x968)          | `hero.photo`                              |
-  | `images/cargas/<slug>.jpg` (1000x750) | `cargo.items[].photo` (the slug)          |
-  | `og-image.png`                        | default social image (see `Layout.astro`) |
+  | Bucket key                            | Field                                       |
+  | ------------------------------------- | ------------------------------------------- |
+  | `images/hero.jpg` (2880x968)          | `hero.photo`                                |
+  | `images/cargas/<slug>.jpg` (1000x750) | `cargo.items[].photo` (the slug)            |
+  | `images/frota/<id>.jpg` (1600x1200)   | `fleet.vehicles[].photo` (`carreta`, `bau`) |
+  | `og-image.png`                        | default social image (see `Layout.astro`)   |
 
 - The mailbox `company.email` and the Instagram profile.
 
