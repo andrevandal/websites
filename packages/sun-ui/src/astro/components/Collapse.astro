@@ -1,0 +1,24 @@
+---
+import type { CollapseProps } from "./Collapse.props.ts"
+import { cn } from "../../index"
+
+type Props = CollapseProps
+
+const { open = false, class: className, ...attrs } = Astro.props
+---
+
+{/* Height animates through grid rows (0fr to 1fr), so the panel needs no fixed
+    height. `invisible` also removes the closed panel from the tab order; its
+    flip waits for the transition end because `visibility` is in the list. */}
+<div
+  class={cn(
+    "grid grid-rows-[0fr] invisible transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none data-open:visible data-open:grid-rows-[1fr]",
+    className
+  )}
+  data-open={open ? "" : undefined}
+  {...attrs}
+>
+  <div class="min-h-0 overflow-hidden">
+    <slot />
+  </div>
+</div>
