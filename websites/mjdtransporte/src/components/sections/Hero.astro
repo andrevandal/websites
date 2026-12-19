@@ -8,7 +8,7 @@ import { fileUrl } from "#/utils/images"
 const quoteUrl = waLink(company.whatsapp, quoteMessage)
 ---
 
-{/* The photo fills the whole hero, header included: grey, overlay blend, 50%. */}
+{/* The photo fills the whole hero, header included, at 20% opacity. */}
 <section
   id="topo"
   class="bg-carbon-900 text-platinum-100 relative isolate overflow-hidden pt-[72px] lg:pt-[120px]"
@@ -25,7 +25,7 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
       ]}
       loading="eager"
       fetchpriority="high"
-      wrapperClass="pointer-events-none absolute inset-0 -z-10 opacity-50 mix-blend-overlay grayscale"
+      wrapperClass="pointer-events-none absolute inset-0 -z-10 opacity-20"
       class="h-full w-full object-cover"
     />
   )}
