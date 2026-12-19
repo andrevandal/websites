@@ -89,12 +89,12 @@
 }
 
 /* Type scale per breakpoint (Mobile / SM / LG / XL), size/line-height in px:
-   h1 40, 48, 64, 64 (all 120%) · h2 28/120%, 36/44, 40/48, 48/110%
+   h1 40, 48, 64, 64 (all 110%) · h2 28/120%, 36/44, 40/48, 48/110%
    h3 24/32, 28/36, 28/36, 32/40 · lead 18/28, 18/28, 20/28, 20/28
    Section padding 64, 64, 80, 80. */
 @utility text-h1 {
   font-size: 40px;
-  line-height: 1.2;
+  line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
