@@ -1,0 +1,60 @@
+---
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { waLink } from "@vandal-websites/sun-ui"
+import Button from "#/components/Button.astro"
+import { company, hero, quoteMessage } from "#/data/site"
+import { fileUrl } from "#/utils/images"
+
+const quoteUrl = waLink(company.whatsapp, quoteMessage)
+---
+
+{/* The photo fills the whole hero, header included: grey, overlay blend, 50%. */}
+<section
+  id="topo"
+  class="bg-carbon-900 text-platinum-100 relative isolate overflow-hidden pt-[72px] lg:pt-[120px]"
+>
+  {hero.photo && (
+    <SunPicture
+      src={fileUrl(hero.photo)}
+      alt=""
+      width={1280}
+      height={430}
+      breakpoints={[
+        { minWidth: 1024, width: 1920 },
+        { minWidth: 1536, width: 2880 },
+      ]}
+      loading="eager"
+      fetchpriority="high"
+      wrapperClass="pointer-events-none absolute inset-0 -z-10 opacity-50 mix-blend-overlay grayscale"
+      class="h-full w-full object-cover"
+    />
+  )}
+
+  <div class="container flex justify-center py-16 lg:py-20 xl:py-26">
+    <div class="flex w-full max-w-[802px] flex-col items-center gap-10 text-center sm:gap-8 lg:gap-10">
+      <div class="flex w-full flex-col gap-6">
+        {/* 60px, not 64: the first line is 815px at 64 and the block is 802. */}
+        <h1 class="intro text-h1 lg:text-[60px]!" style="--i: 0">
+          {hero.title.map((t, i) =>
+            i % 2 ? <span class="text-sun-400">{t}</span> : t
+          )}
+        </h1>
+        <p
+          class="intro text-platinum-300 text-lead text-balance"
+          style="--i: 1"
+        >
+          {hero.text}
+        </p>
+      </div>
+      <div
+        class="intro flex w-full flex-col gap-4 sm:w-auto sm:flex-row sm:justify-center"
+        style="--i: 2"
+      >
+        <Button href={quoteUrl}>{hero.cta}</Button>
+        <Button href="#por-que-mjd" variant="ghost" icon="arrow-down">
+          {hero.secondary}
+        </Button>
+      </div>
+    </div>
+  </div>
+</section>

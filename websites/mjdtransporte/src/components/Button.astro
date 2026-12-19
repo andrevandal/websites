@@ -1,0 +1,64 @@
+---
+import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import type { HTMLAttributes } from "astro/types"
+
+type Props = HTMLAttributes<"a"> & {
+  variant?: "primary" | "dark" | "ghost" | "ghost-dark"
+  icon?: "whatsapp" | "arrow" | "arrow-down" | null
+  /** `md` is 48px high; `sm` is 40px (header). */
+  size?: "md" | "sm"
+}
+
+const {
+  variant = "primary",
+  icon = "whatsapp",
+  size = "md",
+  class: className,
+  ...props
+} = Astro.props
+
+// Figma "Botão": 6px radius, 2px border in the fill colour (1.5px for outlines).
+const variants = {
+  // The gradient is drawn at 200% size, so rest and hover each show one half
+  // of it; the hover slides the position (gradients cannot be transitioned).
+  primary:
+    "border-2 border-transparent bg-origin-border bg-linear-135 from-sun-300 to-sun-500 bg-size-[200%_200%] bg-position-[0%_0%] text-carbon-900 hover:bg-position-[100%_100%]",
+  dark: "border-2 border-transparent bg-origin-border bg-linear-135 from-carbon-700 to-carbon-900 bg-size-[200%_200%] bg-position-[100%_100%] text-platinum-100 hover:bg-position-[0%_0%]",
+  ghost:
+    "border-[1.5px] border-platinum-100 text-platinum-100 hover:bg-white/5",
+  "ghost-dark":
+    "border-[1.5px] border-carbon-900 text-carbon-900 hover:bg-carbon-900/5",
+}
+const sizes = {
+  md: "min-h-12 px-6 py-2",
+  sm: "min-h-10 px-6 py-1",
+}
+---
+
+<a
+  class:list={[
+    "group inline-flex items-center justify-center gap-3 rounded-md text-center text-base leading-none font-medium sm:whitespace-nowrap",
+    "transition-[background-position,scale] duration-300 ease-out active:scale-[0.97]",
+    variants[variant],
+    sizes[size],
+    className,
+  ]}
+  {...props}
+>
+  <slot />
+  {icon && (
+    <SunIcon
+      name={icon}
+      width={icon === "whatsapp" ? 20 : 24}
+      height={icon === "whatsapp" ? 20 : 24}
+      aria-hidden="true"
+      class:list={[
+        "shrink-0 transition-transform duration-200 ease-out",
+        icon === "arrow-down"
+          ? "[@media(hover:hover)]:group-hover:translate-y-0.5"
+          : "[@media(hover:hover)]:group-hover:translate-x-0.5",
+        icon === "whatsapp" && "m-0.5",
+      ]}
+    />
+  )}
+</a>

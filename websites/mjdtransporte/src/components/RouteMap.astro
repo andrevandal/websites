@@ -1,0 +1,252 @@
+---
+// Map of the served states with the route drawn over it (illustrative, not to
+// scale). The states light up in the order the route reaches them; each point
+// pings when the route gets there. Drawn in the Figma frame's pixels (568 x
+// 647), so the XL layout is 1:1 and smaller screens scale down together.
+import { states } from "#/data/brazil-map"
+
+type Props = { class?: string }
+const { class: className } = Astro.props
+
+const W = 568
+const H = 646.9
+// States use the client's 425 x 425 map; this moves them into the frame.
+const stateTransform = "translate(-63.11 -25.24) scale(1.57778)"
+// The route is drawn in the same space as the states, at scale 1.
+const routeTransform = "translate(-63.11 -25.24)"
+const main =
+  "M295.11 550.75C332.98 493.95 407.07 413.38 422.84 313.98C429.15 271.38 451.33 216.67 467.11 186.69"
+const tail = "M467.11 185.19C476.58 155.22 482.07 137.4 493.11 102.69"
+
+// `t` is when the route reaches the point, in ms (main line draws 700 to 3300).
+// `box` is the label pill: x, y, width, height.
+const points = [
+  {
+    id: "sp",
+    x: 231,
+    y: 526,
+    t: 300,
+    state: 100,
+    name: "São Paulo",
+    days: null,
+    sub: "Matriz em Guarulhos",
+    box: [40, 498, 167, 56.8],
+  },
+  {
+    id: "ba",
+    x: 361,
+    y: 278,
+    t: 2570,
+    state: 2400,
+    name: "Bahia",
+    days: "2 a 5 dias",
+    sub: null,
+    box: [173, 257, 164, 37.9],
+  },
+  {
+    id: "pe",
+    x: 404,
+    y: 158,
+    t: 3300,
+    state: 3150,
+    name: "Pernambuco",
+    days: "2 a 5 dias",
+    sub: "Filial em Petrolina",
+    box: [163, 127, 217, 56.8],
+  },
+  {
+    id: "ce",
+    x: 431,
+    y: 75,
+    t: 4000,
+    state: 3850,
+    name: "Ceará",
+    days: "5 a 10 dias",
+    sub: null,
+    box: [231, 55, 176, 37.9],
+  },
+] as const
+const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
+---
+
+<svg
+  viewBox={`0 0 ${W} ${H}`}
+  class={className}
+  role="img"
+  shape-rendering="geometricPrecision"
+  aria-label="Mapa com o trajeto de São Paulo (Guarulhos), a cerca de 2.100 km, passando pela Bahia até Pernambuco (Petrolina) e o Ceará. Os estados atendidos aparecem destacados. Ilustração fora de escala."
+  data-animate="group"
+>
+  <defs>
+    <mask
+      id="map-tail-mask"
+      maskUnits="userSpaceOnUse"
+      x="0"
+      y="0"
+      width={W}
+      height={H}
+    >
+      <path
+        d={tail}
+        transform={routeTransform}
+        class="route-tail"
+        pathLength="1"
+        fill="none"
+        stroke="#fff"
+        stroke-width="12"
+        stroke-linecap="round"
+      ></path>
+    </mask>
+  </defs>
+
+  <rect width={W} height={H} fill="#1a1a1a"></rect>
+  <rect
+    x="0.79"
+    y="0.79"
+    width={W - 1.58}
+    height={H - 1.58}
+    rx="11.8"
+    fill="none"
+    stroke="#f8fbfa"
+    stroke-opacity="0.1"
+    stroke-width="1.58"
+  ></rect>
+
+  <g transform={stateTransform} stroke-linejoin="round">
+    {states.map(s => (
+      <path
+        d={s.d}
+        class="map-state"
+        data-served={s.served ? "" : undefined}
+        style={
+          s.id && stateDelay[s.id] !== undefined
+            ? `--t:${stateDelay[s.id]}ms`
+            : undefined
+        }
+      />
+    ))}
+  </g>
+
+  <!-- Route: a thin track, filled with yellow as the route progresses -->
+  <g transform={routeTransform} fill="none" stroke-linecap="round">
+    <path
+      d={main}
+      stroke="#9d9f9e"
+      stroke-opacity="0.55"
+      stroke-width="2"
+    ></path>
+    <path
+      d={tail}
+      stroke="#9d9f9e"
+      stroke-opacity="0.8"
+      stroke-width="2"
+      stroke-dasharray="0.1 4"
+    ></path>
+    <path
+      d={main}
+      class="route-path"
+      pathLength="1"
+      stroke="#f4b942"
+      stroke-width="2"
+    ></path>
+  </g>
+  <g mask="url(#map-tail-mask)">
+    <path
+      d={tail}
+      transform={routeTransform}
+      fill="none"
+      stroke="#f4b942"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-dasharray="0.1 4"
+    ></path>
+  </g>
+
+  {points.map(p => {
+    const [bx, by, bw, bh] = p.box
+    const cx = bx + bw / 2
+    return (
+      <g style={`--t:${p.t}ms`}>
+        <circle
+          class="map-ping"
+          cx={p.x}
+          cy={p.y}
+          r="8"
+          fill="none"
+          stroke="#eff2f1"
+          stroke-width="2"
+        />
+        <circle
+          class="map-node"
+          cx={p.x}
+          cy={p.y}
+          r="7"
+          fill="#f4b942"
+          stroke="#eff2f1"
+          stroke-width="2"
+        />
+        <g class="map-label" font-family="inherit">
+          <rect x={bx} y={by} width={bw} height={bh} rx="8" fill="#f4b942" />
+          <text
+            class="map-name"
+            x={cx}
+            y={by + 24.3}
+            fill="#1a1a1a"
+            font-size="16"
+            font-weight="700"
+            text-anchor="middle"
+          >
+            {p.name}
+            {p.days && <tspan font-weight="500">({p.days})</tspan>}
+          </text>
+          {p.sub && (
+            <text
+              class="map-sub"
+              x={cx}
+              y={by + 45.1}
+              fill="#1a1a1a"
+              fill-opacity="0.75"
+              font-size="13.4"
+              font-weight="600"
+              text-anchor="middle"
+            >
+              {p.sub}
+            </text>
+          )}
+        </g>
+      </g>
+    )
+  })}
+
+  <g class="map-label" style="--t: 1500ms" font-family="inherit">
+    <rect
+      x="257"
+      y="410.2"
+      width="160"
+      height="35.6"
+      rx="17.8"
+      fill="#1a1a1a"
+    ></rect>
+    <text
+      x="337"
+      y="433.1"
+      fill="#f4b942"
+      font-size="15.8"
+      font-weight="700"
+      text-anchor="middle"
+    >
+      cerca de 2.100 km
+    </text>
+  </g>
+
+  <text
+    x="316"
+    y="633.6"
+    fill="#857e7b"
+    font-size="10"
+    font-weight="600"
+    letter-spacing="1.2"
+  >
+    ROTA ILUSTRATIVA, FORA DE ESCALA
+  </text>
+</svg>

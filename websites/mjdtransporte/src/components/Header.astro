@@ -1,0 +1,277 @@
+---
+import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import Button from "./Button.astro"
+import { company, nav, quoteMessage } from "#/data/site"
+import { waLink } from "@vandal-websites/sun-ui"
+
+const quoteUrl = waLink(company.whatsapp, quoteMessage)
+---
+
+{/* Fixed over the hero photo. From LG up it has a top bar, which slides away
+    on scroll. The bar is translucent over the hero and gets denser once the
+    page scrolls, so the links stay readable on light sections. */}
+<div
+  id="site-header"
+  class="group bg-carbon-900/90 fixed inset-x-0 top-0 z-40 backdrop-blur-sm transition-transform duration-300 ease-out lg:data-[top-hidden]:-translate-y-10"
+>
+  <div class="text-platinum-100 hidden h-10 bg-black/40 text-sm font-medium lg:block">
+    <div class="container flex h-full items-center justify-between">
+      <p id="open-status" class="flex items-center gap-2">
+        <span
+          id="open-dot"
+          class="size-2 rounded-full bg-[#34c759] shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)] transition-colors"
+          aria-hidden="true"
+        ></span>
+        <span id="open-text">
+          Atendendo agora, <strong class="font-bold">até as 17h45</strong>
+        </span>
+      </p>
+      <div class="flex items-center gap-6">
+        <a
+          href={quoteUrl}
+          class="flex items-center gap-1 transition-colors hover:text-white"
+        >
+          <SunIcon
+            name="whatsapp"
+            width={20}
+            height={20}
+            aria-hidden="true"
+            class="text-sun-400 m-0.5"
+          />
+          {company.phoneDisplay}
+        </a>
+        <span class="bg-carbon-800 h-4 w-px" aria-hidden="true"></span>
+        <a
+          href={`mailto:${company.email}`}
+          class="transition-colors hover:text-white"
+        >
+          {company.email}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <header class="border-carbon-800 border-b">
+    <div class="container flex h-[71px] items-center justify-between gap-4 lg:h-[79px]">
+      <a
+        href="#topo"
+        aria-label="MJD Cometa Transporte, início"
+        class="shrink-0"
+      >
+        <img
+          src="/brand/horizontal_light.svg"
+          alt="MJD Cometa Transporte"
+          width="604"
+          height="122"
+          class="h-10 w-auto"
+        />
+      </a>
+
+      <nav aria-label="Principal" class="hidden items-center lg:flex">
+        {nav.map(link => (
+          <a
+            href={link.href}
+            class="nav-link text-platinum-100/65 relative px-4 py-2 text-base font-medium transition-colors duration-200 hover:text-white aria-[current=true]:text-white"
+          >
+            {link.label}
+            <span class="nav-bar bg-sun-400 absolute inset-x-4 -bottom-0.5 h-0.5 origin-left scale-x-0 transition-transform duration-300 ease-out" />
+          </a>
+        ))}
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <Button href={quoteUrl} size="sm" icon={null} class="max-lg:hidden">
+          Solicitar cotação
+        </Button>
+        <button
+          type="button"
+          id="menu-toggle"
+          class="inline-flex size-10 items-center justify-center rounded-md border border-white/20 text-white transition-[background-color,scale] duration-200 ease-out hover:bg-white/5 active:scale-95 lg:hidden"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Abrir menu"
+        >
+          <SunIcon
+            name="menu"
+            width={20}
+            height={20}
+            aria-hidden="true"
+            class="menu-open"
+          />
+          <SunIcon
+            name="close"
+            width={20}
+            height={20}
+            aria-hidden="true"
+            class="menu-close hidden"
+          />
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="mobile-menu"
+      hidden
+      class="bg-carbon-900 max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-white/10 lg:hidden"
+    >
+      <div class="container pt-6 pb-8">
+        <nav aria-label="Principal (celular)">
+          {nav.map(link => (
+            <a
+              href={link.href}
+              class="text-platinum-100/65 flex items-center justify-between border-b border-white/10 py-[18px] text-2xl transition-colors hover:text-white"
+            >
+              {link.label}
+              <SunIcon
+                name="arrow"
+                width={20}
+                height={20}
+                aria-hidden="true"
+                class="text-platinum-400"
+              />
+            </a>
+          ))}
+        </nav>
+        <div class="mt-8 text-base">
+          <p class="text-overline text-sun-400">Atendimento</p>
+          <p class="text-platinum-100 mt-4">{company.hours}</p>
+          <p id="menu-status" class="text-platinum-300 mt-1"></p>
+          <a
+            href={quoteUrl}
+            class="text-platinum-100 mt-4 block font-bold underline underline-offset-4"
+          >
+            WhatsApp {company.phoneDisplay}
+          </a>
+          <a
+            href={`mailto:${company.email}`}
+            class="text-platinum-100 mt-2 block font-bold underline underline-offset-4"
+          >
+            {company.email}
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+</div>
+
+<script>
+  const header = document.getElementById("site-header")!
+  const toggle = document.getElementById("menu-toggle")!
+  const menu = document.getElementById("mobile-menu")!
+  const root = document.documentElement
+
+  // The top bar hides when the page scrolls down and comes back when it
+  // scrolls up or reaches the top.
+  let lastY = window.scrollY
+  const onScroll = () => {
+    const y = window.scrollY
+    if (y <= 8 || y < lastY - 4) header.removeAttribute("data-top-hidden")
+    else if (y > lastY + 4) header.setAttribute("data-top-hidden", "")
+    if (Math.abs(y - lastY) > 4) lastY = y
+  }
+  onScroll()
+  addEventListener("scroll", onScroll, { passive: true })
+
+  // Opening status, in São Paulo time.
+  const statusAtendimento = () => {
+    const agora = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })
+    )
+    const dia = agora.getDay() // 0 = domingo, 6 = sábado
+    const min = agora.getHours() * 60 + agora.getMinutes()
+    const abre = 8 * 60
+    const fecha = 17 * 60 + 45
+    const util = dia >= 1 && dia <= 5
+
+    if (util && min >= abre && min < fecha)
+      return { aberto: true, texto: "Atendendo agora, até as 17h45" }
+    if (util && min < abre) {
+      return {
+        aberto: false,
+        texto: "Abrimos hoje às 8h. Já pode mandar sua mensagem no WhatsApp.",
+      }
+    }
+    if (dia >= 1 && dia <= 4) {
+      return {
+        aberto: false,
+        texto: "Fora do horário. Respondemos amanhã a partir das 8h.",
+      }
+    }
+    return {
+      aberto: false,
+      texto: "Fora do horário. Respondemos segunda a partir das 8h.",
+    }
+  }
+  const dot = document.getElementById("open-dot")!
+  const text = document.getElementById("open-text")!
+  const menuStatus = document.getElementById("menu-status")!
+  const updateStatus = () => {
+    const { aberto, texto } = statusAtendimento()
+    dot.classList.toggle("bg-[#34c759]", aberto)
+    dot.classList.toggle(
+      "shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)]",
+      aberto
+    )
+    dot.classList.toggle("bg-platinum-400", !aberto)
+    if (aberto) {
+      const [antes, depois] = texto.split(", ")
+      const strong = document.createElement("strong")
+      strong.className = "font-bold"
+      strong.textContent = depois ?? ""
+      text.replaceChildren(`${antes}, `, strong)
+    } else text.textContent = texto
+    menuStatus.textContent = texto
+  }
+  updateStatus()
+  setInterval(updateStatus, 60_000)
+
+  // Mobile menu.
+  const setOpen = (open: boolean) => {
+    menu.hidden = !open
+    root.toggleAttribute("data-menu-open", open)
+    toggle.setAttribute("aria-expanded", String(open))
+    toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu")
+    toggle.querySelector(".menu-open")!.classList.toggle("hidden", open)
+    toggle.querySelector(".menu-close")!.classList.toggle("hidden", !open)
+  }
+  toggle.addEventListener("click", () => setOpen(menu.hidden === true))
+  menu.addEventListener("click", e => {
+    if ((e.target as HTMLElement).closest("a")) setOpen(false)
+  })
+  addEventListener("keydown", (e: KeyboardEvent) => {
+    if (e.key === "Escape" && !menu.hidden) {
+      setOpen(false)
+      toggle.focus()
+    }
+  })
+
+  // Marks the nav link of the section in view.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".nav-link")]
+  const byId = new Map(links.map(a => [a.getAttribute("href")!.slice(1), a]))
+  const spy = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        links.forEach(a => {
+          const active = a === byId.get(entry.target.id)
+          if (active) a.setAttribute("aria-current", "true")
+          else a.removeAttribute("aria-current")
+          a.querySelector(".nav-bar")?.classList.toggle("scale-x-100", active)
+        })
+      }
+    },
+    { rootMargin: "-45% 0px -50% 0px" }
+  )
+  byId.forEach((_, id) => {
+    const section = document.getElementById(id)
+    if (section) spy.observe(section)
+  })
+
+  // Floating WhatsApp button shows once the hero is out of view.
+  const hero = document.getElementById("topo")
+  if (hero) {
+    new IntersectionObserver(([entry]) => {
+      root.toggleAttribute("data-past-hero", entry?.isIntersecting === false)
+    }).observe(hero)
+  }
+</script>

@@ -1,0 +1,133 @@
+---
+import { company, footer, nav, quoteMessage } from "#/data/site"
+import { waLink } from "@vandal-websites/sun-ui"
+
+const year = new Date().getFullYear()
+const hq = company.headquarters
+const heading = "text-overline text-sun-400 font-bold"
+const link = "text-platinum-100/65 transition-colors hover:text-white"
+---
+
+<footer class="bg-carbon-900 text-platinum-100">
+  <div class="container pt-16 pb-6 lg:pt-20">
+    <!-- Mobile and SM: logo, then Navegue | Atendimento, then Unidades.
+         SM puts the logo and the tagline side by side and the two units in a
+         row. LG and XL: logo | Navegue | Unidades | Atendimento. -->
+    <div class="grid grid-cols-2 gap-x-4 gap-y-10 pb-10 lg:grid-cols-[309fr_147fr_228fr_228fr] xl:grid-cols-[1fr_183px_286px_183px] xl:gap-x-6">
+      <div class="col-span-2 sm:flex sm:items-center sm:gap-8 lg:col-span-1 lg:block">
+        <img
+          src="/brand/horizontal_light.svg"
+          alt="MJD Cometa Transporte"
+          width="604"
+          height="122"
+          class="h-14 w-auto"
+          loading="lazy"
+        />
+        <p class="text-carbon-400 mt-6 max-w-[320px] text-sm leading-5 text-pretty sm:mt-0 lg:mt-6 lg:text-balance xl:max-w-[286px]">
+          {footer.tagline}
+        </p>
+      </div>
+
+      <nav aria-label="Rodapé">
+        <h2 class={heading}>Navegue</h2>
+        <ul class="mt-4 space-y-2 text-sm leading-5">
+          {nav.map(l => (
+            <li>
+              <a href={l.href} class={link}>
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="order-last col-span-2 lg:order-none lg:col-span-1">
+        <h2 class={heading}>Unidades</h2>
+        <div class="mt-4 space-y-4 sm:grid sm:grid-cols-2 sm:space-y-0 sm:gap-x-6 lg:block lg:space-y-4 xl:mt-6 xl:space-y-6">
+          <address class="flex flex-col gap-1 not-italic">
+            <p class="text-base leading-6 font-bold">{hq.title}</p>
+            <p class="text-carbon-400 text-sm leading-5">
+              {hq.street}, CEP {hq.zip}
+            </p>
+            <a
+              href={`tel:${company.phoneTel}`}
+              class={`self-start text-sm leading-5 ${link}`}
+            >
+              {company.phoneDisplay}
+            </a>
+          </address>
+          <address class="flex flex-col gap-1 not-italic">
+            <p class="text-base leading-6 font-bold">{company.branch.title}</p>
+            <p class="text-carbon-400 text-sm leading-5">
+              {company.branch.street}, {company.branch.district}
+              {company.branch.zip && `, CEP ${company.branch.zip}`}
+            </p>
+            <a
+              href={`tel:${company.phoneTel}`}
+              class={`self-start text-sm leading-5 ${link}`}
+            >
+              {company.phoneDisplay}
+            </a>
+          </address>
+        </div>
+      </div>
+
+      <div>
+        <h2 class={heading}>Atendimento</h2>
+        <div class="mt-4 space-y-4 xl:mt-6 xl:space-y-6">
+          <div class="flex flex-col gap-1">
+            <p class="text-base leading-6 font-bold">
+              {company.hoursShort.split(", ")[0]}
+            </p>
+            <p class="text-carbon-400 text-sm leading-5">
+              {company.hoursShort.split(", ")[1]}
+            </p>
+          </div>
+          <ul class="space-y-1 text-sm leading-5">
+            <li>
+              <a href={waLink(company.whatsapp, quoteMessage)} class={link}>
+                WhatsApp
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${company.email}`} class={link}>
+                E-mail
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-carbon-800 text-carbon-400 flex flex-col gap-2 border-t pt-6 text-[13px] leading-5 lg:flex-row lg:justify-between">
+      <p>
+        {`© ${year} ${company.name}.`}
+        <span class="max-sm:hidden"> </span>
+        <span class="max-sm:block">
+          CNPJ {company.cnpj}
+          {company.rntrc && `. RNTRC ${company.rntrc}`}
+        </span>
+      </p>
+      <p>
+        Feito por{" "}
+        <a
+          href="https://pedrohenridesign.com.br"
+          target="_blank"
+          rel="noopener"
+          class="text-sun-400 font-bold underline-offset-4 transition-colors hover:text-white hover:underline"
+        >
+          Pedro Henri
+        </a>{" "}
+        &amp;{" "}
+        <a
+          href="https://andrevandal.dev/"
+          target="_blank"
+          rel="noopener"
+          class="text-sun-400 font-bold underline-offset-4 transition-colors hover:text-white hover:underline"
+        >
+          André Vandal
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>

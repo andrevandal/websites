@@ -5,7 +5,7 @@ tags:
 
 project:
   title: "mjdtransporte"
-  description: "MJD Transporte."
+  description: "MJD Cometa Transporte website."
 tasks:
   astro:
     command: astro

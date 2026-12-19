@@ -20,7 +20,7 @@ Installation synchronizes Moon projects. Local checks and standard builds do not
 - **`websites/brunabraz`** - Bruna Braz editorial website with EmDash.
 - **`websites/clinicamauricioaraujo`** - Clínica Maurício Araujo website.
 - **`websites/gruice`** - Gru Ice ice factory website.
-- **`websites/mjdtransporte`** - MJD Transporte placeholder website.
+- **`websites/mjdtransporte`** - MJD Cometa Transporte freight carrier website.
 - **`websites/pedrohenridesign`** - Pedro Henri Design portfolio with EmDash.
 - **`websites/transportugal`** - Transportugal logistics website.
 - **`websites/vandallabs`** - Vandal Labs website.
