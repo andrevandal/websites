@@ -1,12 +1,73 @@
 ---
-import Layout from "@layouts/Layout.astro"
+import Layout from "#/layouts/Layout.astro"
+import Hero from "#/components/sections/Hero.astro"
+import Company from "#/components/sections/Company.astro"
+import Why from "#/components/sections/Why.astro"
+import Cargo from "#/components/sections/Cargo.astro"
+import Fleet from "#/components/sections/Fleet.astro"
+import Safety from "#/components/sections/Safety.astro"
+import Regions from "#/components/sections/Regions.astro"
+import Faq from "#/components/sections/Faq.astro"
+import { company, faq, meta } from "#/data/site"
 
-const title = "MJD Transporte"
-const description = "MJD Transporte."
+const origin = Astro.site?.origin ?? company.url
+const hq = company.headquarters
+
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": `${origin}/#empresa`,
+      name: company.name,
+      legalName: company.legalName,
+      description: meta.description,
+      url: origin,
+      logo: `${origin}/brand/horizontal_dark.svg`,
+      image: `${origin}/brand/Simbol_dark.svg`,
+      telephone: company.phoneTel,
+      email: company.email,
+      taxID: company.cnpj,
+      foundingDate: String(company.foundedYear),
+      sameAs: [company.instagram],
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: hq.street,
+        addressLocality: "Guarulhos",
+        addressRegion: "SP",
+        postalCode: hq.zip,
+        addressCountry: "BR",
+      },
+      areaServed: ["São Paulo", "Bahia", "Pernambuco", "Ceará"].map(name => ({
+        "@type": "AdministrativeArea",
+        name,
+      })),
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        opens: "08:00",
+        closes: "17:45",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: faq.items.map(i => ({
+        "@type": "Question",
+        name: i.q,
+        acceptedAnswer: { "@type": "Answer", text: i.a },
+      })),
+    },
+  ],
+}
 ---
 
-<Layout title={title} description={description}>
-  <main class="container min-h-screen justify-center py-16">
-    <h1 class="text-4xl font-semibold">{title}</h1>
-  </main>
+<Layout title={meta.title} description={meta.description} schema={schema}>
+  <Hero />
+  <Company />
+  <Why />
+  <Cargo />
+  <Fleet />
+  <Safety />
+  <Regions />
+  <Faq />
 </Layout>

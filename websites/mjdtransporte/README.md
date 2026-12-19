@@ -1,31 +1,52 @@
-# MJD Transporte Website
+# MJD Cometa Transporte Website
 
-Astro SSR website deployed to Cloudflare Workers.
+Astro SSR website deployed to Cloudflare Workers. A one-page institutional site for MJD Cometa Transporte, a freight carrier between São Paulo and the Northeast. The only call to action is a quote request through WhatsApp.
 
 ## Stack
 
 - Astro SSR on Cloudflare Workers + Assets
-- Tailwind CSS v4 via `@tailwindcss/vite`
-- `@vandal-websites/sun-ui` for shared layout, image, icon, and button primitives
+- Tailwind CSS v4 via `@tailwindcss/vite`, with the IDV palette as `sun-*`, `platinum-*`, `grey-*` and `carbon-*` tokens in `src/styles/global.css`
+- Figtree through the Astro font provider
+- `@vandal-websites/sun-ui` for the layout, `SunPicture`, `SunIcon` and scroll-reveal animation
 - `astro-iconset` with local SVG icons in `src/icons/`
-- Svelte 5 integration for isolated interactions that require hydration
 
 ## Structure
 
 ```text
 websites/mjdtransporte/
-├── public/favicon.svg
+├── public/
+│   ├── brand/                 logos from the IDV (SVG)
+│   └── favicon.svg
 ├── src/
-│   ├── components/
+│   ├── assets/faq.svg
+│   ├── components/            Header, Footer, Button, RouteMap, FleetArt, ...
+│   │   └── sections/          one file per home-page section
+│   ├── data/site.ts           every fact and line of copy; `null` = not supplied yet
 │   ├── icons/
 │   ├── layouts/Layout.astro
-│   ├── pages/index.astro
-│   └── styles/global.css
+│   ├── pages/index.astro      home page + JSON-LD
+│   ├── styles/global.css      palette tokens, motion
+│   └── utils/images.ts        `fileUrl` for bucket assets
 ├── astro.config.js
 ├── cloudflare.config.ts
 ├── moon.yml
 └── tsconfig.json
 ```
+
+## Content to supply
+
+Edit `src/data/site.ts`; empty fields are omitted from the page.
+
+- RNTRC number (`company.rntrc`), capacity and pallets per vehicle, Petrolina address zip.
+- Photos. Upload them to the site bucket, then set the field in `src/data/site.ts`. A null photo shows a placeholder; the Company and Fleet sections still use placeholders.
+
+  | Bucket key                            | Field                                     |
+  | ------------------------------------- | ----------------------------------------- |
+  | `images/hero.jpg` (2880x968)          | `hero.photo`                              |
+  | `images/cargas/<slug>.jpg` (1000x750) | `cargo.items[].photo` (the slug)          |
+  | `og-image.png`                        | default social image (see `Layout.astro`) |
+
+- The mailbox `company.email` and the Instagram profile.
 
 ## Local development
 
@@ -62,14 +83,15 @@ Start with semantic HTML and CSS. Use `details`, `dialog`, form controls, `:targ
 
 ## Assets
 
-Replace the scaffold favicon before release. Bitmaps live in the site's bucket,
-never in git. Use the typed default alongside request-time Worker variables:
+Logos are committed SVGs. Bitmaps live in the site's bucket, never in git. Render them with `SunPicture` and a bucket URL from `fileUrl` (`src/utils/images.ts`), which reads the typed default and the request-time Worker variables:
 
-```ts
-import { getSecret, S3_PUBLIC_URL } from "astro:env/server"
-import { assetUrl } from "@vandal-websites/sun-ui/astro"
+```astro
+---
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { fileUrl } from "#/utils/images"
+---
 
-const url = assetUrl(getSecret, path, S3_PUBLIC_URL)
+<SunPicture src={fileUrl("images/hero.jpg")} alt="" width={1280} height={430} />
 ```
 
 ## Deployment

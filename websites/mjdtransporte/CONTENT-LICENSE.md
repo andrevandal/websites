@@ -1,6 +1,6 @@
 # Site content rights
 
-(c) 2026 MJD Transporte. All rights reserved, no licence granted.
+(c) 2026 MJD Cometa Transporte LTDA. All rights reserved, no licence granted.
 
 This notice covers the site's copy, data, identity, artwork and embedded owner material, including public assets, icons and seed content. Public availability does not grant reuse permission. Obtain permission from the relevant rights holder; third-party material retains its existing terms and notices.
 

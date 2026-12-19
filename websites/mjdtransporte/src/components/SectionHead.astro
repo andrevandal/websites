@@ -1,0 +1,36 @@
+---
+// Numbered eyebrow, as in the Figma sections: number, label, then a bar that
+// fades from transparent to solid. On reveal the bar slides from 16px left of
+// the text to 16px right of it.
+type Props = {
+  n: string
+  label: string
+  tone?: "light" | "dark"
+  /** Overrides the label colour (the Figma "Segurança" label is carbon 900). */
+  labelClass?: string
+  class?: string
+}
+const { n, label, tone = "light", labelClass, class: className } = Astro.props
+---
+
+<div class:list={["text-overline", className]} data-animate>
+  <div class="relative isolate flex w-fit items-center gap-3">
+    <span class={tone === "dark" ? "text-sun-400" : "text-carbon-900"}>
+      {n}
+    </span>
+    <span
+      class={
+        labelClass ?? (tone === "dark" ? "text-platinum-300" : "text-grey-600")
+      }
+    >
+      {label}
+    </span>
+    <span
+      class:list={[
+        "sweep absolute top-0 -z-10 h-4 w-[120px] rounded-r-full bg-gradient-to-r from-transparent",
+        tone === "dark" ? "to-sun-400" : "to-grey-600",
+      ]}
+      aria-hidden="true"
+    ></span>
+  </div>
+</div>

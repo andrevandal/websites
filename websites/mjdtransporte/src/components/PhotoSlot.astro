@@ -1,0 +1,45 @@
+---
+// A photo frame. Without `src` it is a placeholder: the label shows only in
+// dev, so a deploy never ships "photo missing" text.
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+
+type Props = { label: string; src?: string | null; class?: string }
+const { label, src, class: className } = Astro.props
+---
+
+<div
+  class:list={[
+    "bg-carbon-800 ring-platinum-50/10 relative isolate overflow-hidden ring-1",
+    className,
+  ]}
+  role={src ? undefined : "img"}
+  aria-label={src ? undefined : label}
+>
+  {src ? (
+    <SunPicture
+      src={src}
+      alt={label}
+      width={389}
+      height={292}
+      densities={[1, 1.5, 2]}
+      loading="lazy"
+      wrapperClass="absolute inset-0"
+      class="size-full object-cover"
+    />
+  ) : (
+    <>
+      <img
+        src="/brand/Simbol_dark.svg"
+        alt=""
+        class="absolute right-[3.5%] -bottom-[26%] w-[53.5%] opacity-[0.06]"
+        aria-hidden="true"
+      />
+      <slot />
+      {import.meta.env.DEV && (
+        <span class="text-platinum-300 bg-carbon-900/50 absolute top-3 left-3 rounded-xs px-2 py-1 text-[10px] leading-[14px] font-medium tracking-[0.06em] uppercase">
+          Foto: {label}
+        </span>
+      )}
+    </>
+  )}
+</div>

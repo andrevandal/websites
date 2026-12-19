@@ -1,0 +1,128 @@
+---
+import SectionHead from "#/components/SectionHead.astro"
+import FleetArt from "#/components/FleetArt.astro"
+import { fleet } from "#/data/site"
+---
+
+<section id="frota" class="bg-carbon-900 text-platinum-100 section-y">
+  <div class="container">
+    <SectionHead n="04" label="Nossa frota" tone="dark" />
+    <h2 class="text-h2 mt-8 xl:max-w-[596px]" data-animate style="--i: 1">
+      {fleet.title}
+    </h2>
+
+    <div
+      class="fleet bg-carbon-800 mt-8 overflow-hidden rounded-lg lg:grid lg:grid-cols-[11fr_9fr] xl:grid-cols-[596fr_620fr]"
+      data-animate
+    >
+      <div class="bg-carbon-700 flex h-64 items-center justify-center p-8 lg:h-auto lg:p-12">
+        {fleet.vehicles.map(v => (
+          <div
+            data-panel={v.id}
+            class="panel max-lg:h-full max-lg:max-w-full lg:w-full lg:max-w-[448px]"
+          >
+            <FleetArt
+              kind={v.id}
+              class="text-platinum-300/35 max-lg:h-full max-lg:w-auto max-lg:max-w-full lg:w-full"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div class="flex flex-col justify-center gap-8 px-4 py-6 sm:px-6 lg:p-12 xl:p-10">
+        <fieldset class="flex flex-wrap gap-2">
+          <legend class="sr-only">Tipo de veículo</legend>
+          {fleet.vehicles.map((v, i) => (
+            <>
+              <input
+                type="radio"
+                name="fleet"
+                id={`fleet-${v.id}`}
+                class="sr-only"
+                checked={i === 0}
+              />
+              <label
+                for={`fleet-${v.id}`}
+                class="border-platinum-100 text-platinum-100 cursor-pointer rounded-md border px-4 py-2 text-sm leading-5 font-bold transition-[background-color,color,scale] duration-200 ease-out select-none hover:bg-white/5 active:scale-[0.97] lg:px-5 lg:py-3 xl:px-4 xl:py-[7px]"
+              >
+                {v.name}
+              </label>
+            </>
+          ))}
+        </fieldset>
+
+        {fleet.vehicles.map(v => (
+          <div data-panel={v.id} class="panel flex-col gap-8">
+            <div class="flex flex-col gap-4">
+              <h3 class="text-h3 text-platinum-50">{v.name}</h3>
+              <p class="text-platinum-300 text-lead text-pretty lg:text-balance">
+                {v.text}
+              </p>
+            </div>
+            <dl class="border-carbon-700 grid gap-x-8 gap-y-5 border-t-[1.5px] pt-6 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <dt class="text-overline text-platinum-300 font-bold">
+                  Modelo
+                </dt>
+                <dd class="text-platinum-50 mt-1 text-lg leading-7 font-bold">
+                  {v.model}
+                </dd>
+              </div>
+              {v.capacity && (
+                <div>
+                  <dt class="text-overline text-platinum-300 font-bold">
+                    Capacidade
+                  </dt>
+                  <dd class="mt-1 text-lg leading-7 font-bold">{v.capacity}</dd>
+                </div>
+              )}
+              {v.pallets && (
+                <div>
+                  <dt class="text-overline text-platinum-300 font-bold">
+                    Paletes
+                  </dt>
+                  <dd class="mt-1 text-lg leading-7 font-bold">{v.pallets}</dd>
+                </div>
+              )}
+              <div class="sm:col-span-2">
+                <dt class="text-overline text-platinum-300 font-bold">
+                  Ideal para
+                </dt>
+                <dd class="text-sun-400 mt-1 text-lg leading-7 font-bold">
+                  {v.ideal}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .fleet input:checked + label {
+    background: var(--color-platinum-100);
+    color: var(--color-carbon-900);
+  }
+  .fleet input:focus-visible + label {
+    outline: 2px solid var(--color-sun-400);
+    outline-offset: 2px;
+  }
+  .fleet .panel {
+    display: none;
+  }
+  .fleet:has(#fleet-carreta:checked) [data-panel="carreta"],
+  .fleet:has(#fleet-bau:checked) [data-panel="bau"] {
+    display: flex;
+    animation: panel-in 380ms var(--ease-out) both;
+  }
+  .fleet [data-panel] > svg {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fleet .panel {
+      animation: none !important;
+    }
+  }
+</style>
