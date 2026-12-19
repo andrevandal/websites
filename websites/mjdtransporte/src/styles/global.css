@@ -213,11 +213,6 @@
     outline-offset: 3px;
     border-radius: 2px;
   }
-
-  ::selection {
-    background: var(--color-sun-400);
-    color: var(--color-carbon-900);
-  }
 }
 
 /* ---- Entrance on load (hero) ------------------------------------------- */
