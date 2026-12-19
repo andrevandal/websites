@@ -21,9 +21,12 @@ const {
 const variants = {
   // The gradient is drawn at 200% size, so rest and hover each show one half
   // of it; the hover slides the position (gradients cannot be transitioned).
+  // Brand colour (sun-400, carbon-900) at both ends and a lighter or darker tone
+  // in the middle: each half runs brand to tone, and the hover reverses it.
+  // sun-600 is the darkest tone that keeps 4.5:1 with the carbon-900 text.
   primary:
-    "border-2 border-transparent bg-origin-border bg-linear-135 from-sun-300 to-sun-500 bg-size-[200%_200%] bg-position-[0%_0%] text-carbon-900 hover:bg-position-[100%_100%]",
-  dark: "border-2 border-transparent bg-origin-border bg-linear-135 from-carbon-700 to-carbon-900 bg-size-[200%_200%] bg-position-[100%_100%] text-platinum-100 hover:bg-position-[0%_0%]",
+    "border-2 border-transparent bg-origin-border bg-linear-135 from-sun-400 via-sun-600 to-sun-400 bg-size-[200%_200%] bg-position-[0%_0%] text-carbon-900 hover:bg-position-[100%_100%]",
+  dark: "border-2 border-transparent bg-origin-border bg-linear-135 from-carbon-900 via-carbon-600 to-carbon-900 bg-size-[200%_200%] bg-position-[0%_0%] text-platinum-100 hover:bg-position-[100%_100%]",
   ghost:
     "border-[1.5px] border-platinum-100 text-platinum-100 hover:bg-white/5",
   "ghost-dark":
