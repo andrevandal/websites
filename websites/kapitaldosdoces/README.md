@@ -43,6 +43,15 @@ publication: ask first). Apply it once per stage with
 `bun scripts/deploy.ts seed-content kapitaldosdoces --stage <stage> --seed-path seed/seed-produtos.json`,
 dry run first (see `docs/guides/provision-new-site-and-rotate-secrets.md`).
 
+## Demo content
+
+`seed/seed-demo.json` is a small sample catalogue: real brand and product
+names, illustrative prices, no photos. `moon run kapitaldosdoces:seed-demo`
+loads it locally. PR preview builds (`EMDASH_BUILD_FLAVOR=preview`) bundle it
+with the structural seed through `.emdash/seed.json` (see `astro.config.js`),
+so a reviewed preview shows a populated catalogue. Staging and production
+builds never carry it.
+
 ## Develop
 
 ```sh

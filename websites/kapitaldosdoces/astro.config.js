@@ -8,7 +8,7 @@ import tailwindcss from "@tailwindcss/vite"
 import emdash from "emdash/astro"
 import { jmapEmailPlugin } from "@vandal-websites/emdash-plugin-jmap"
 import { analyticsPlugin } from "@vandal-websites/emdash-plugin-analytics"
-import { mkdirSync } from "node:fs"
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { builtinModules } from "node:module"
 import { esmExternalRequirePlugin, loadEnv } from "vite"
 import { resolveEmDashProviders } from "./src/cms/providers.ts"
@@ -22,6 +22,22 @@ const isDev = process.argv.includes("dev")
 if (isDev) mkdirSync("./.data/uploads", { recursive: true })
 
 const { database, storage, auth } = resolveEmDashProviders({ isDev, env })
+
+// EmDash bundles the first seed it finds, `.emdash/seed.json` before
+// `seed/seed.json`. A reviewed PR preview gets a populated catalogue: the
+// structural seed plus the demo content. Every other build removes any copy a
+// previous preview build left, so staging and production keep the structural
+// seed only.
+const previewSeed = ".emdash/seed.json"
+if (env.EMDASH_BUILD_FLAVOR === "preview") {
+  const read = path => JSON.parse(readFileSync(path, "utf8"))
+  const seed = {
+    ...read("seed/seed.json"),
+    content: read("seed/seed-demo.json").content,
+  }
+  mkdirSync(".emdash", { recursive: true })
+  writeFileSync(previewSeed, JSON.stringify(seed))
+} else rmSync(previewSeed, { force: true })
 
 export default defineConfig({
   output: "server",
