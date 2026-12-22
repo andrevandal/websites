@@ -1,2 +1,44 @@
 @import "tailwindcss";
 @source "../../../../packages/sun-ui/src";
+
+@theme {
+  /* Kapital dos Doces identity: Chewy for headings, Nunito for text. */
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chewy), ui-rounded, system-ui, sans-serif;
+
+  /* Roles: brown = text and dark surfaces (15.9:1 on white); caramel = strong
+     accent (11.2:1); orange = primary action with large or bold white text
+     only (4.4:1); honey = highlights, never with white text (2.1:1), brown
+     text on it is 7.6:1. */
+  --color-brown: #44100a;
+  --color-caramel: #7a0b00;
+  --color-orange: #d6490b;
+  --color-honey: #ff9c00;
+
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: #fff;
+    color: var(--color-brown);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-orange);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

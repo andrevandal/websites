@@ -8,10 +8,15 @@ import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui"
 import { createPublicPageContext } from "emdash/page"
 import { Font } from "astro:assets"
 import type { ComponentProps } from "astro/types"
+import TheHeader from "@/components/TheHeader.astro"
+import TheFooter from "@/components/TheFooter.astro"
 
-type Props = ComponentProps<typeof SunLayout>
+type Props = ComponentProps<typeof SunLayout> & {
+  // Utility pages (the printable catalogue) render without the site chrome.
+  chrome?: boolean
+}
 
-const { image, ...rest } = Astro.props
+const { image, chrome = true, ...rest } = Astro.props
 
 // EmDashHead renders the SEO tags. Title and description fall back to the
 // site title and tagline, so no page renders empty share metadata.
@@ -35,7 +40,13 @@ const page = createPublicPageContext({
 })
 ---
 
-<SunLayout lang="pt-BR" gtag={gtag} seoTags={false} {...props}>
+<SunLayout
+  lang="pt-BR"
+  gtag={gtag}
+  seoTags={false}
+  class="text-brown bg-white font-sans antialiased"
+  {...props}
+>
   <Fragment slot="close-head">
     <Font cssVariable="--font-chewy" preload />
     <Font cssVariable="--font-nunito" preload />
@@ -43,8 +54,18 @@ const page = createPublicPageContext({
     <slot name="head" />
   </Fragment>
   <EmDashBodyStart page={page} slot="open-body" />
+  {chrome && (
+    <a
+      href="#conteudo"
+      class="focus:bg-brown sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded focus:px-4 focus:py-3 focus:font-bold focus:text-white"
+    >
+      Pular para o conteúdo
+    </a>
+  )}
+  {chrome && <TheHeader />}
   <main id="conteudo">
     <slot />
   </main>
+  {chrome && <TheFooter />}
   <EmDashBodyEnd page={page} slot="close-body" />
 </SunLayout>

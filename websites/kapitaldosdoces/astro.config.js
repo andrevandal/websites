@@ -74,6 +74,7 @@ export default defineConfig({
       provider: fontProviders.google(),
       cssVariable: "--font-nunito",
       weights: ["400", "600", "700", "800"],
+      styles: ["normal"],
     },
   ],
 
