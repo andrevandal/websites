@@ -1,0 +1,37 @@
+# kapitaldosdoces
+
+Product catalogue for Kapital dos Doces, a candy distributor. Astro on
+Cloudflare Workers with content in [EmDash](https://github.com/emdash-cms/emdash);
+the admin lives at `/_emdash/admin`. It is a catalogue, not a shop: visitors
+build a list and send it to the company's WhatsApp.
+
+Design: `docs/superpowers/specs/2026-12-22-kapitaldosdoces-catalogo-design.md`
+in the goal worktree (not tracked).
+
+## Provisional values
+
+- Canonical URL `https://kapitaldosdoces.com.br` in `astro.config.js`. The
+  customer domain is not defined yet; change it there, in
+  `cloudflare.config.ts` (`stagingHostname`, drop `workersDev`) and in
+  `scripts/deploy.ts` when it is.
+- `WHATSAPP_NUMBER` (digits with country code) is a public env value with a
+  placeholder default until the customer supplies the number.
+
+## Content model
+
+Edited in the admin; the code only renders it.
+
+- **Marcas** (`marcas`): `title`, `ordem` (display order). No logo.
+- **Produtos** (`produtos`): `title`, `marca` (reference), `imagem`, `preco`
+  (BRL, empty shows "Consultar"), `embalagem`, `unidades`, `peso_total_g`,
+  `peso_unidade_g` (empty: computed from total and units), `caixa`, `codigo`
+  (not unique), `ativo` (false hides the product everywhere).
+
+## Develop
+
+```sh
+env -u CI moon run kapitaldosdoces:seed
+env -u CI moon run kapitaldosdoces:dev
+```
+
+See `docs/guides/emdash-local-development.md`.

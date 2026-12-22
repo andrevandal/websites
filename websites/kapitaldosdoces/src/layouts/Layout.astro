@@ -1,0 +1,50 @@
+---
+import "@styles/global.css"
+
+import { SunLayout } from "@vandal-websites/sun-ui/astro"
+import { getSiteSettings } from "emdash"
+import { loadAnalyticsSettings } from "@vandal-websites/emdash-plugin-analytics/settings"
+import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui"
+import { createPublicPageContext } from "emdash/page"
+import { Font } from "astro:assets"
+import type { ComponentProps } from "astro/types"
+
+type Props = ComponentProps<typeof SunLayout>
+
+const { image, ...rest } = Astro.props
+
+// EmDashHead renders the SEO tags. Title and description fall back to the
+// site title and tagline, so no page renders empty share metadata.
+const site = await getSiteSettings()
+const props = {
+  ...rest,
+  title: rest.title || site.title || "",
+  description: rest.description || site.tagline || "",
+}
+
+const gtag = { ...(await loadAnalyticsSettings()) }
+
+const page = createPublicPageContext({
+  Astro,
+  kind: "custom",
+  pageType: "website",
+  title: props.title,
+  description: props.description,
+  canonical: String(props.url),
+  image,
+})
+---
+
+<SunLayout lang="pt-BR" gtag={gtag} seoTags={false} {...props}>
+  <Fragment slot="close-head">
+    <Font cssVariable="--font-chewy" preload />
+    <Font cssVariable="--font-nunito" preload />
+    <EmDashHead page={page} />
+    <slot name="head" />
+  </Fragment>
+  <EmDashBodyStart page={page} slot="open-body" />
+  <main id="conteudo">
+    <slot />
+  </main>
+  <EmDashBodyEnd page={page} slot="close-body" />
+</SunLayout>

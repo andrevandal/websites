@@ -277,9 +277,40 @@
         "vite": "catalog:vite",
       },
     },
+    "websites/kapitaldosdoces": {
+      "name": "@vandal-websites/kapitaldosdoces",
+      "version": "0.0.0",
+      "dependencies": {
+        "@astrojs/check": "catalog:astro",
+        "@astrojs/cloudflare": "catalog:astro",
+        "@astrojs/react": "^7.1.10",
+        "@astrojs/ts-plugin": "catalog:astro",
+        "@emdash-cms/cloudflare": "^1.8.0",
+        "@tailwindcss/typography": "catalog:tailwind",
+        "@tailwindcss/vite": "catalog:tailwind",
+        "@vandal-websites/emdash-plugin-analytics": "workspace:*",
+        "@vandal-websites/emdash-plugin-jmap": "workspace:*",
+        "@vandal-websites/robots-sitemap": "workspace:*",
+        "@vandal-websites/sun-ui": "workspace:*",
+        "@vandal-websites/sun-ui-emdash": "workspace:*",
+        "astro": "catalog:astro",
+        "astro-iconset": "catalog:astro",
+        "emdash": "^1.8.0",
+        "react": "catalog:react",
+        "react-dom": "catalog:react",
+        "tailwindcss": "catalog:tailwind",
+        "typescript": "catalog:typescript",
+      },
+      "devDependencies": {
+        "@astrojs/node": "^11.2.0",
+        "@astrojs/svelte": "catalog:svelte",
+        "svelte": "catalog:svelte",
+        "vite": "catalog:vite",
+      },
+    },
     "websites/mjdtransporte": {
       "name": "@vandal-websites/mjdtransporte",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -1551,6 +1582,8 @@
     "@vandal-websites/gruice": ["@vandal-websites/gruice@workspace:websites/gruice"],
 
     "@vandal-websites/images-app": ["@vandal-websites/images-app@workspace:apps/images"],
+
+    "@vandal-websites/kapitaldosdoces": ["@vandal-websites/kapitaldosdoces@workspace:websites/kapitaldosdoces"],
 
     "@vandal-websites/mjdtransporte": ["@vandal-websites/mjdtransporte@workspace:websites/mjdtransporte"],
 
