@@ -5,9 +5,6 @@ Cloudflare Workers with content in [EmDash](https://github.com/emdash-cms/emdash
 the admin lives at `/_emdash/admin`. It is a catalogue, not a shop: visitors
 build a list and send it to the company's WhatsApp.
 
-Design: `docs/superpowers/specs/2026-12-22-kapitaldosdoces-catalogo-design.md`
-in the goal worktree (not tracked).
-
 ## Provisional values
 
 - Canonical URL `https://kapitaldosdoces.com.br` in `astro.config.js`, and
