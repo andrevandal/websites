@@ -8,6 +8,17 @@ project:
   title: "kapitaldosdoces"
   description: "Catálogo de produtos da Kapital dos Doces."
 tasks:
+  seed-demo:
+    command: bun ../../scripts/seed-demo.ts
+    inputs:
+      - "seed/**/*"
+      - "/scripts/seed-demo.ts"
+      - "/scripts/fix-seed-byline-locale.ts"
+      - "/scripts/seed-extensions.ts"
+    options:
+      cache: false
+      runInCI: false
+
   astro:
     command: astro
 

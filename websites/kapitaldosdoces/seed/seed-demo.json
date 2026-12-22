@@ -1,0 +1,110 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "defaultLocale": "pt-BR",
+  "meta": {
+    "name": "Kapital dos Doces demo",
+    "description": "Sample catalogue for local development and reviewed previews",
+    "author": "websites"
+  },
+  "content": {
+    "marcas": [
+      {
+        "id": "marca-alfa",
+        "slug": "alfa-doces",
+        "status": "published",
+        "data": {
+          "title": "Alfa Doces",
+          "ordem": 2
+        }
+      },
+      {
+        "id": "marca-beta",
+        "slug": "beta-amendoim",
+        "status": "published",
+        "data": {
+          "title": "Beta Amendoim",
+          "ordem": 1
+        }
+      },
+      {
+        "id": "marca-vazia",
+        "slug": "marca-sem-produtos",
+        "status": "published",
+        "data": {
+          "title": "Marca sem produtos",
+          "ordem": 3
+        }
+      }
+    ],
+    "produtos": [
+      {
+        "id": "produto-pacoca",
+        "slug": "pacoca-caseira",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira",
+          "marca": "$ref:marca-beta",
+          "preco": 45.5,
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa com 6 potes",
+          "codigo": "001",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-pe",
+        "slug": "pe-de-moca",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça",
+          "marca": "$ref:marca-beta",
+          "preco": 52.9,
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1040,
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-sem-preco",
+        "slug": "geleia-de-fruta",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Fruta",
+          "marca": "$ref:marca-alfa",
+          "embalagem": "pote",
+          "unidades": 20,
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-barra",
+        "slug": "barra-pe-de-moleque",
+        "status": "published",
+        "data": {
+          "title": "Barra Pé de Moleque",
+          "marca": "$ref:marca-alfa",
+          "preco": 3.9,
+          "embalagem": "barra",
+          "unidades": 1,
+          "peso_unidade_g": 130,
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-inativo",
+        "slug": "produto-inativo",
+        "status": "published",
+        "data": {
+          "title": "Produto Inativo",
+          "marca": "$ref:marca-alfa",
+          "preco": 10,
+          "ativo": false
+        }
+      }
+    ]
+  }
+}
