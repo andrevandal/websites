@@ -532,6 +532,7 @@ SPDX-License-Identifier = "LicenseRef-Site-Content"
 
 [[annotations]]
 path = [
+  "websites/kapitaldosdoces/.env.example",
   "websites/kapitaldosdoces/.gitignore",
   "websites/kapitaldosdoces/CHANGELOG.md",
   "websites/kapitaldosdoces/README.md",

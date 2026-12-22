@@ -46,8 +46,11 @@
     say(`${product.name} adicionado ao pedido.`)
   }
 
-  const setQty = (line: CartLine, value: string) => {
-    line.qty = clampQty(value)
+  // The box shows what the order will use, even when the typed value clamps
+  // back to the current quantity and the state does not change.
+  const setQty = (line: CartLine, input: HTMLInputElement) => {
+    line.qty = clampQty(input.value)
+    input.value = String(line.qty)
   }
 
   const remove = (id: string) => {
@@ -60,6 +63,8 @@
   }
 
   const send = async () => {
+    fallbackText = ""
+    notice = ""
     const message = buildOrderMessage(lines, products)
     const { url, tooLong } = whatsappUrl(whatsappNumber, message)
     if (tooLong) {
@@ -152,11 +157,15 @@
     </div>
 
     <div class="flex-1 overflow-y-auto px-4 py-3">
-      {#if notice}
-        <p class="bg-honey/30 mb-3 rounded-lg p-3 text-base font-bold">
-          {notice}
-        </p>
-      {/if}
+      <!-- The page-level live region is inert while the modal is open, so the
+           dialog carries its own, present before its text appears. -->
+      <div role="status" aria-live="polite">
+        {#if notice}
+          <p class="bg-honey/30 mb-3 rounded-lg p-3 text-base font-bold">
+            {notice}
+          </p>
+        {/if}
+      </div>
 
       {#if lines.length === 0}
         <p class="text-lg">
@@ -194,7 +203,7 @@
                     value={line.qty}
                     aria-label={`Quantidade de ${product.name}`}
                     class="border-brown w-20 rounded-lg border-2 px-2 py-2 text-center text-lg"
-                    onchange={event => setQty(line, event.currentTarget.value)}
+                    onchange={event => setQty(line, event.currentTarget)}
                   />
                   <button
                     type="button"
@@ -234,9 +243,11 @@
 
     <div class="border-brown/15 border-t px-4 py-4">
       {#if lines.length > 0}
-        <p class="text-xl font-extrabold">
-          Total estimado: {formatBRL(total.totalCents)}
-        </p>
+        {#if total.unpriced < lines.length}
+          <p class="text-xl font-extrabold">
+            Total estimado: {formatBRL(total.totalCents)}
+          </p>
+        {/if}
         {#if total.unpriced > 0}
           <p class="text-sm">
             {total.unpriced} item(ns) com preço a consultar fora do total.

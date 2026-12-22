@@ -6,6 +6,8 @@ describe("toCents", () => {
     expect(toCents(45)).toBe(4500)
     expect(toCents(0.1 + 0.2)).toBe(30)
     expect(toCents(12.345)).toBe(1235)
+    expect(toCents(2.675)).toBe(268)
+    expect(toCents(1.005)).toBe(101)
   })
 
   it("reads missing, zero, negative and non-finite prices as unpriced", () => {
