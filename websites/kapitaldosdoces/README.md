@@ -29,6 +29,20 @@ Edited in the admin; the code only renders it.
   `peso_unidade_g` (empty: computed from total and units), `caixa`, `codigo`
   (not unique), `ativo` (false hides the product everywhere).
 
+## Initial products
+
+`seed/seed-produtos.json` holds the 3 brands and 138 products from the
+distributor's list, all inactive and without price (the manufacturers'
+catalogues carry none). The customer prices and activates them in the admin.
+Regenerate it from the list with
+`bun seed/build-products-seed.ts <lista-de-produtos.csv> [mediaBase]`; the
+packaging rules are at the top of that file. Image URLs are
+`https://files.vandal.services/kapitaldosdoces/produtos/<file>`, so the 124
+photos must exist there before the seed is applied (an upload is a
+publication: ask first). Apply it once per stage with
+`bun scripts/deploy.ts seed-content kapitaldosdoces --stage <stage> --seed-path seed/seed-produtos.json`,
+dry run first (see `docs/guides/provision-new-site-and-rotate-secrets.md`).
+
 ## Develop
 
 ```sh
