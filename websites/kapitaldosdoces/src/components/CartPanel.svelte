@@ -46,13 +46,10 @@
   let dragStart: number | null = $state(null)
   let fallbackText = $state("")
   let sendButton: HTMLButtonElement | undefined = $state()
-  let copyButton: HTMLButtonElement | undefined = $state()
-  let copied = $state(false)
+  let chatLink: HTMLAnchorElement | undefined = $state()
   let copyFailed = $state(false)
-  // The "order is too big for a link" notice that points at "Copiar pedido".
+  // The "order is too big for a link" notice. The order is already copied.
   let largeOpen = $state(false)
-  let largeCopied = $state(false)
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
   let toastTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -205,20 +202,21 @@
     }
   }
 
-  const copyOrder = async () => {
-    copyFailed = false
-    if (await writeClipboard(orderMessage)) {
-      fallbackText = ""
-      copied = true
-      clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => (copied = false), 2000)
-      if (largeOpen) largeCopied = true
+  // Too big for a link: the order is copied here, so the only step left for
+  // the person is pasting it in the chat.
+  const sendLarge = async () => {
+    // Started inside the click, which is what lets the browser copy.
+    const copiedOk = writeClipboard(orderMessage)
+    openCart()
+    await tick()
+    if (await copiedOk) {
+      largeOpen = true
+      await tick()
+      chatLink?.focus({ preventScroll: true })
       return
     }
-    // Show the list so it can be copied by hand; the notice would dim it.
+    // Show the list so it can be copied by hand.
     copyFailed = true
-    largeCopied = false
-    largeOpen = false
     fallbackText = orderMessage
     await tick()
     const list = document.querySelector<HTMLTextAreaElement>("#pedido-texto")
@@ -226,27 +224,17 @@
     list?.focus()
   }
 
-  const showLarge = async () => {
-    openCart()
-    await tick()
-    copyButton?.scrollIntoView({ block: "nearest" })
-    largeCopied = false
-    largeOpen = true
-    await tick()
-    copyButton?.focus({ preventScroll: true })
-  }
-
   const closeLarge = async () => {
     largeOpen = false
-    largeCopied = false
     await tick()
     sendButton?.focus()
   }
 
   const send = () => {
     fallbackText = ""
+    copyFailed = false
     notice = ""
-    if (order.tooLong) return showLarge()
+    if (order.tooLong) return sendLarge()
     window.open(order.url, "_blank", "noopener")
   }
 
@@ -381,41 +369,19 @@
   </svg>
 {/snippet}
 
-{#snippet copyIcon()}
-  <svg
-    class="size-5 shrink-0"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2.25"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-  </svg>
-{/snippet}
-
-{#snippet checkIcon()}
-  <svg
-    class="size-5 shrink-0"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="3"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-{/snippet}
-
 <!-- Phone-only bar: the cart and the send button stay under the thumb. -->
 <div
   class="border-brown/15 fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden"
 >
+  <button
+    type="button"
+    class="bg-success hover:bg-success-dark disabled:bg-brown/40 flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold whitespace-nowrap text-white disabled:cursor-not-allowed"
+    disabled={!canSend}
+    onclick={send}
+  >
+    Enviar pedido
+    {@render whatsappIcon()}
+  </button>
   <button
     type="button"
     class="border-brown flex h-12 items-center gap-2 rounded-full border-2 px-4 text-lg font-bold"
@@ -448,15 +414,6 @@
     </span>
     Carrinho
     <span class="sr-only">, {lines.length} itens</span>
-  </button>
-  <button
-    type="button"
-    class="bg-success hover:bg-success-dark disabled:bg-brown/40 flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold whitespace-nowrap text-white disabled:cursor-not-allowed"
-    disabled={!canSend}
-    onclick={send}
-  >
-    Enviar pedido
-    {@render whatsappIcon()}
   </button>
 </div>
 
@@ -542,12 +499,22 @@
                 <div class="mt-2 flex items-center gap-2">
                   <button
                     type="button"
-                    class="border-brown hover:bg-brown size-11 rounded-full border-2 text-xl font-bold hover:text-white"
+                    class="border-brown hover:bg-brown grid size-11 place-items-center rounded-full border-2 hover:text-white"
                     aria-label={`Diminuir ${product.name}`}
                     onclick={() =>
                       line.qty > 1 ? (line.qty -= 1) : remove(line.id)}
                   >
-                    -
+                    <svg
+                      class="size-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14" />
+                    </svg>
                   </button>
                   <input
                     type="number"
@@ -561,11 +528,21 @@
                   />
                   <button
                     type="button"
-                    class="border-brown hover:bg-brown size-11 rounded-full border-2 text-xl font-bold hover:text-white"
+                    class="border-brown hover:bg-brown grid size-11 place-items-center rounded-full border-2 hover:text-white"
                     aria-label={`Aumentar ${product.name}`}
                     onclick={() => (line.qty = clampQty(line.qty + 1))}
                   >
-                    +
+                    <svg
+                      class="size-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14M12 5v14" />
+                    </svg>
                   </button>
                   <button
                     type="button"
@@ -611,111 +588,82 @@
       <p class="mt-1 text-sm">
         Valores estimados. A Kapital confirma o pedido pelo WhatsApp.
       </p>
-      <div class="mt-3 flex gap-2">
+      <div class="relative mt-3">
+        {#if largeOpen}
+          <div
+            role="dialog"
+            aria-labelledby="grande-titulo"
+            aria-describedby="grande-texto"
+            class="bubble-in text-brown absolute inset-x-0 bottom-full z-50 mb-3 rounded-2xl bg-white p-4 shadow-xl"
+            out:fade={{ duration: 200 }}
+          >
+            <button
+              type="button"
+              aria-label="Fechar aviso"
+              class="hover:bg-brown/10 absolute top-2 right-2 grid size-9 place-items-center rounded-full"
+              onclick={closeLarge}
+            >
+              <svg
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+            <h3
+              id="grande-titulo"
+              class="font-display text-caramel pr-8 text-2xl"
+            >
+              Seu pedido é grande!
+            </h3>
+            <p id="grande-texto" class="mt-1 text-base">
+              Por ter muitos itens, ele não pode ser enviado automaticamente. Já
+              copiamos o pedido: <strong>
+                é só colar na conversa do WhatsApp
+              </strong>.
+            </p>
+            <a
+              bind:this={chatLink}
+              href={whatsappChatUrl(whatsappNumber)}
+              target="_blank"
+              rel="noopener"
+              class="bg-success/10 text-success-dark hover:bg-success/20 mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-lg font-bold transition-[scale,background-color] duration-150 active:scale-[0.96] motion-reduce:active:scale-100"
+            >
+              {@render whatsappIcon()}
+              Abrir WhatsApp
+            </a>
+          </div>
+        {/if}
         <button
           bind:this={sendButton}
           type="button"
           inert={largeOpen}
-          class="bg-success hover:bg-success-dark disabled:bg-brown/40 flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold whitespace-nowrap text-white disabled:cursor-not-allowed"
+          class="bg-success hover:bg-success-dark disabled:bg-brown/40 flex h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold whitespace-nowrap text-white disabled:cursor-not-allowed"
           disabled={!canSend}
           onclick={send}
         >
           Enviar pedido
           {@render whatsappIcon()}
         </button>
-        <!-- With the notice open this box is the dialog: its title and text
-             are read when focus lands on "Copiar pedido". -->
-        <div
-          class="relative shrink-0"
-          role={largeOpen ? "dialog" : undefined}
-          aria-labelledby={largeOpen ? "grande-titulo" : undefined}
-          aria-describedby={largeOpen ? "grande-texto" : undefined}
-        >
-          {#if largeOpen}
-            <div
-              class="bubble-in text-brown absolute right-0 bottom-full z-50 mb-3 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-4 shadow-xl"
-              out:fade={{ duration: 200 }}
-            >
-              <button
-                type="button"
-                aria-label="Fechar aviso"
-                class="hover:bg-brown/10 absolute top-2 right-2 grid size-9 place-items-center rounded-full"
-                onclick={closeLarge}
-              >
-                <svg
-                  class="size-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-              <h3
-                id="grande-titulo"
-                class="font-display text-caramel pr-8 text-2xl"
-              >
-                Seu pedido é grande!
-              </h3>
-              <p id="grande-texto" aria-live="polite" class="mt-1 text-base">
-                {largeCopied
-                  ? "Pedido copiado! Agora é só colar na conversa do WhatsApp."
-                  : "Por ter muitos itens, ele não pode ser enviado automaticamente. Copie o pedido e cole na nossa conversa do WhatsApp."}
-              </p>
-              {#if largeCopied}
-                <a
-                  href={whatsappChatUrl(whatsappNumber)}
-                  target="_blank"
-                  rel="noopener"
-                  class="bg-orange hover:bg-caramel mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-lg font-bold text-white transition-[scale,background-color] duration-150 active:scale-[0.96] motion-reduce:active:scale-100"
-                >
-                  {@render whatsappIcon()}
-                  Abrir WhatsApp
-                </a>
-              {/if}
-            </div>
-            <!-- Arrow from the bubble to the button. -->
-            <div
-              class="fade-in absolute bottom-full left-1/2 z-50 mb-1 size-4 -translate-x-1/2 rotate-45 bg-white"
-              out:fade={{ duration: 200 }}
-            ></div>
-          {/if}
-          <button
-            bind:this={copyButton}
-            type="button"
-            disabled={lines.length === 0}
-            aria-label={copied ? "Pedido copiado!" : "Copiar pedido"}
-            title="Copiar pedido"
-            class="{copied
-              ? 'border-success bg-success text-white'
-              : 'border-brown hover:bg-brown bg-white hover:text-white'} {largeOpen
-              ? 'relative z-50 shadow-lg'
-              : ''} grid size-12 place-items-center rounded-full border-2 disabled:cursor-not-allowed disabled:opacity-50"
-            onclick={copyOrder}
-          >
-            {#key copied}
-              <span class="pop-in grid place-items-center">
-                {#if copied}
-                  {@render checkIcon()}
-                {:else}
-                  {@render copyIcon()}
-                {/if}
-              </span>
-            {/key}
-          </button>
-          <!-- The button has no text: say out loud that the copy worked. -->
-          <span class="sr-only" role="status">
-            {copied ? "Pedido copiado!" : ""}
-          </span>
-        </div>
       </div>
       {#if copyFailed}
         <p role="alert" class="text-danger mt-2 text-sm font-bold">
-          Não foi possível copiar. Copie a lista exibida acima, à mão.
+          Não foi possível copiar sozinho. Copie a lista exibida acima e cole na
+          conversa do WhatsApp.
         </p>
+        <a
+          href={whatsappChatUrl(whatsappNumber)}
+          target="_blank"
+          rel="noopener"
+          class="text-caramel hover:text-brown mt-1 inline-block text-base font-bold underline"
+        >
+          Abrir WhatsApp
+        </a>
       {/if}
       {#if whatsappNumber === ""}
         <p class="mt-2 text-sm font-bold">
@@ -736,7 +684,7 @@
   </div>
 
   {#if largeOpen}
-    <!-- Dims everything but the notice and "Copiar pedido"; a click closes. -->
+    <!-- Dims everything but the notice; a click closes it. -->
     <button
       type="button"
       tabindex="-1"
