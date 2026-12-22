@@ -45,7 +45,7 @@ Seeds contain committed public media URLs. CMS runtime URL resolution uses a non
 | `CF_ACCESS_AUDIENCE`, `S3_ENDPOINT`, `S3_BUCKET` (previews) | Cloudflare Preview Base on `<site>-staging`, never standard runtime                        |
 | Cloudflare, release and optional cache credentials          | GitHub CI secrets                                                                          |
 
-CI reads Infisical only for `brunabraz` and `pedrohenridesign`, from `/websites/<site-key>`. The production environment slug is **`production`**, not an abbreviation. OIDC subjects are scoped to `repo:andrevandal/websites:environment:staging` or `repo:andrevandal/websites:environment:production`. Repository variables select the Infisical identity/project and optional domain. Fork checks receive none of these credentials.
+CI reads Infisical only for the CMS sites (`brunabraz`, `kapitaldosdoces` and `pedrohenridesign`), from `/websites/<site-key>`. The production environment slug is **`production`**, not an abbreviation. OIDC subjects are scoped to `repo:andrevandal/websites:environment:staging` or `repo:andrevandal/websites:environment:production`. Repository variables select the Infisical identity/project and optional domain. Fork checks receive none of these credentials.
 
 ## Standard CMS runtime inventory
 
@@ -89,7 +89,7 @@ This deliberately uses media-library rows, not external media or `--skip-media`.
 
 ## Versioned CMS rollouts
 
-After a stage's first seed, schema and content changes reach its database as numbered rollouts under `websites/<site>/seed/migrations`, for `brunabraz` and `pedrohenridesign` only. CI applies them after the core EmDash migrations and before the new Version is uploaded: to staging from main, to production from the promoted commit's files. Staging history is immutable, so the manual deploy workflow accepts these two sites from main only. `seed-content` is only the first-time baseline; never rerun it for a change.
+After a stage's first seed, schema and content changes reach its database as numbered rollouts under `websites/<site>/seed/migrations`, for the CMS sites only. CI applies them after the core EmDash migrations and before the new Version is uploaded: to staging from main, to production from the promoted commit's files. Staging history is immutable, so the manual deploy workflow accepts these two sites from main only. `seed-content` is only the first-time baseline; never rerun it for a change.
 
 ### Run one by hand
 

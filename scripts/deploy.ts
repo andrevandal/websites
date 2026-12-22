@@ -195,6 +195,7 @@ const readStagingHostname = async (
 const CI_MIGRATED_SITES: Record<string, true> = {
   pedrohenridesign: true,
   brunabraz: true,
+  kapitaldosdoces: true,
 }
 
 const migrationStatusSchema = v.object({
@@ -344,7 +345,7 @@ const deployPreview = async (
   }
   let databaseId: string | undefined
   let bucketName: string | undefined
-  if (worker === "pedrohenridesign" || worker === "brunabraz") {
+  if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
     const databaseName = `${worker}-pr-${prNumber}-cms`
     const database = await deps.d1.findOrCreate(databaseName)
     if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
@@ -514,7 +515,7 @@ const cleanupPreview = async (
     { cwd: siteDir, reject: false }
   )
   const kvDeleted = await deps.kv.deleteByTitle(`${worker}-pr-${prNumber}`)
-  if (worker === "pedrohenridesign" || worker === "brunabraz") {
+  if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
     const d1Deleted = await deps.d1.deleteByName(`${worker}-pr-${prNumber}-cms`)
     const r2Deleted = await deps.r2.deleteByName(
       `${worker}-pr-${prNumber}-media`

@@ -1,6 +1,6 @@
 # Protect CMS previews with Cloudflare Access
 
-Selected CMS sites, `pedrohenridesign` and `brunabraz`, use native EmDash Access authentication for PR previews. EmDash validates the Access JWT against the team domain and application audience. Standard staging and production retain passkeys and stay outside this per-site policy. Staging and all previews are also hidden behind one shared application, see [Staging behind Access](provision-new-site-and-rotate-secrets.md#staging-behind-access).
+Selected CMS sites, `pedrohenridesign`, `brunabraz` and `kapitaldosdoces`, use native EmDash Access authentication for PR previews. EmDash validates the Access JWT against the team domain and application audience. Standard staging and production retain passkeys and stay outside this per-site policy. Staging and all previews are also hidden behind one shared application, see [Staging behind Access](provision-new-site-and-rotate-secrets.md#staging-behind-access).
 
 CI does not create Access applications or policies and does not establish that they are correct. These are operator-owned prerequisites. This guide changes neither buckets nor image-service infrastructure. See [CI behavior](../ci-pipeline.md) and [configuration ownership](provision-new-site-and-rotate-secrets.md).
 

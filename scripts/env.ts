@@ -9,6 +9,7 @@ type Stage = "preview" | "staging" | "production"
 const EMDASH_SITES: Record<string, true> = {
   pedrohenridesign: true,
   brunabraz: true,
+  kapitaldosdoces: true,
 }
 
 const extractSiteIdFromLocation = (location: string[]): string => {

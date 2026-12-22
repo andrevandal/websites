@@ -91,7 +91,7 @@ jobs:
         env:
           RELEASE_OUTPUTS: ${{ toJSON(steps.release.outputs) }}
         run: |
-          sites='["brunabraz", "clinicamauricioaraujo", "transportugal", "vandallabs", "bellypao", "pedrohenridesign", "gruice", "mjdtransporte"]'
+          sites='["brunabraz", "clinicamauricioaraujo", "transportugal", "vandallabs", "bellypao", "pedrohenridesign", "gruice", "mjdtransporte", "kapitaldosdoces"]'
           json=$(jq -c --argjson sites "$sites" '
             . as $out
             | [$sites[]
