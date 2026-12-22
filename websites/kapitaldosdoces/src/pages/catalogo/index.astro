@@ -21,6 +21,23 @@ const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
   description="Catálogo de doces por marca, com preço e quantidade por embalagem. Monte seu pedido e envie pelo WhatsApp."
   url={url}
 >
+  {groups.length > 0 && (
+    <nav
+      slot="header-filters"
+      aria-label="Marcas"
+      class="relative -mx-4 flex [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+    >
+      {groups.map(({ brand }) => (
+        <a
+          href={`#marca-${brand.id}`}
+          data-brand={brand.id}
+          class="ease-soft hover:text-honey aria-[current=location]:text-honey after:bg-honey relative grid h-12 shrink-0 place-items-center px-4 text-base font-bold whitespace-nowrap text-white transition-colors after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:transition-[scale] after:duration-300 aria-[current=location]:after:scale-x-100 motion-reduce:after:transition-none"
+        >
+          {brand.name}
+        </a>
+      ))}
+    </nav>
+  )}
   <div class="mx-auto max-w-6xl px-4 py-8">
     <h1 class="font-display text-caramel text-4xl sm:text-5xl">Catálogo</h1>
     <p class="mt-2 max-w-2xl text-lg">
@@ -41,6 +58,7 @@ const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
         {groups.map(({ brand, products: items }, groupIndex) => (
           <section
             data-brand-section
+            data-brand-id={brand.id}
             class="mt-10"
             aria-labelledby={`marca-${brand.id}`}
           >
@@ -145,6 +163,34 @@ const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
     if (input && initial) {
       input.value = initial
       filter()
+    }
+
+    // The header menu marks the brand whose section is in view, and keeps
+    // that link on screen when the menu scrolls sideways (phones).
+    const menu = document.querySelector<HTMLElement>("nav[aria-label=Marcas]")
+    if (menu) {
+      const links = [...menu.querySelectorAll<HTMLAnchorElement>("a")]
+      const spy = new IntersectionObserver(
+        entries => {
+          const section = entries.find(entry => entry.isIntersecting)?.target
+          const link = links.find(
+            item =>
+              item.dataset.brand === (section as HTMLElement)?.dataset.brandId
+          )
+          if (!link) return
+          for (const item of links) item.removeAttribute("aria-current")
+          link.setAttribute("aria-current", "location")
+          // Only the menu scrolls: scrollIntoView would cancel the page's own
+          // smooth scroll after an anchor click.
+          menu.scrollTo({
+            left: link.offsetLeft - (menu.clientWidth - link.offsetWidth) / 2,
+            behavior: "smooth",
+          })
+        },
+        { rootMargin: "-30% 0px -60% 0px" }
+      )
+      for (const section of document.querySelectorAll("[data-brand-section]"))
+        spy.observe(section)
     }
   </script>
 </Layout>

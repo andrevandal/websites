@@ -44,7 +44,8 @@ body {
 
 @layer base {
   html {
-    scroll-padding-top: 5rem;
+    /* Anchor jumps (the brand menu) clear the full header: 120px at most. */
+    scroll-padding-top: 9rem;
   }
 
   /* An open dialog (the cart) is the only thing that scrolls. */

@@ -1,44 +1,63 @@
 ---
-import logo from "@assets/brand/horizontal.webp"
+import logo from "@assets/brand/horizontal_w-bg.webp"
+import seal from "@assets/brand/selo.svg"
+
+// Pages fill this slot with their own menu row (the catalogue's brands). It
+// is the last 3rem of the header and stays pinned when the rest slides
+// away. A forwarded empty slot still counts as present, so render it.
+const filters = (await Astro.slots.render("filters")).trim()
 ---
 
 <header
   data-site-header
-  class="border-brown/10 ease-soft sticky top-0 z-20 border-b bg-white transition-transform duration-300 data-[hidden]:-translate-y-full motion-reduce:transition-none print:hidden"
+  class:list={[
+    "bg-brown ease-soft [&_:focus-visible]:outline-honey sticky top-0 z-20 text-white transition-transform duration-300 motion-reduce:transition-none print:hidden",
+    filters
+      ? "data-[hidden]:-translate-y-[calc(100%-3rem)]"
+      : "data-[hidden]:-translate-y-full",
+  ]}
 >
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+  <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
     <a
       href="/catalogo"
       aria-label="Kapital dos Doces, ir para o catálogo"
       class="shrink-0 hover:opacity-80"
     >
+      <!-- Phones get the compact seal so the search fits beside it. -->
+      <img
+        src={seal.src}
+        width={seal.width}
+        height={seal.height}
+        alt="Kapital dos Doces"
+        class="h-[50px] w-auto sm:hidden"
+      />
       <img
         src={logo.src}
         width={logo.width}
         height={logo.height}
         alt="Kapital dos Doces"
-        class="h-10 w-auto sm:h-14"
+        class="hidden h-14 w-auto sm:block"
       />
     </a>
     <!-- Outside the catalogue the form opens it with the search applied. -->
     <form
       action="/catalogo"
       role="search"
-      class="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-xl sm:flex-1"
+      class="relative min-w-0 flex-1 sm:mx-auto sm:max-w-xl"
     >
       <input
         id="busca"
         name="q"
         type="search"
         autocomplete="off"
-        aria-label="Buscar por produto ou marca"
-        placeholder="Buscar por produto ou marca"
-        class="border-brown placeholder:text-brown/70 h-11 w-full rounded-full border-2 pr-12 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
+        aria-label="Buscar na Kapital dos Doces"
+        placeholder="Buscar na Kapital dos Doces"
+        class="text-brown placeholder:text-brown/70 h-12 w-full rounded-full border-2 border-white bg-white pr-12 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
       />
       <button
         type="submit"
         aria-label="Buscar"
-        class="hover:bg-brown/10 absolute inset-y-0 right-0 grid w-11 place-items-center rounded-full"
+        class="text-brown hover:bg-brown/10 absolute inset-y-0 right-0 grid w-12 place-items-center rounded-full"
       >
         <svg
           class="size-5"
@@ -59,7 +78,7 @@ import logo from "@assets/brand/horizontal.webp"
     <button
       type="button"
       data-cart-toggle
-      class="bg-brown hover:bg-caramel relative hidden size-11 shrink-0 place-items-center rounded-full text-white sm:grid"
+      class="hover:text-honey relative hidden size-12 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15 sm:grid"
     >
       <svg
         class="size-6"
@@ -78,13 +97,18 @@ import logo from "@assets/brand/horizontal.webp"
       <span class="sr-only">Carrinho,</span>
       <span
         data-cart-count
-        class="bg-orange absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold text-white ring-2 ring-white"
+        class="bg-orange ring-brown absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold text-white ring-2"
       >
         0
       </span>
       <span class="sr-only">itens</span>
     </button>
   </div>
+  {filters && (
+    <div class="mx-auto max-w-6xl px-4">
+      <Fragment set:html={filters} />
+    </div>
+  )}
 </header>
 
 <script>
@@ -98,8 +122,12 @@ import logo from "@assets/brand/horizontal.webp"
     const update = () => {
       queued = false
       const y = Math.max(scrollY, 0)
-      // Near the top, or while typing in the search box, it stays.
-      if (y <= header.offsetHeight || header.contains(document.activeElement)) {
+      // Near the top, or while typing in the search box, it stays. A clicked
+      // filter button keeps focus, so only an input pins the header.
+      const typing =
+        document.activeElement instanceof HTMLInputElement &&
+        header.contains(document.activeElement)
+      if (y <= header.offsetHeight || typing) {
         header.removeAttribute("data-hidden")
         last = y
       } else if (y - last > STEP) {
