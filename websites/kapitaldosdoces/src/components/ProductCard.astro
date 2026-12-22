@@ -14,8 +14,8 @@ const search = `${product.name} ${product.brand}`
 ---
 
 <li data-product data-search={search} data-enter={enter ? "" : undefined}>
-  <article class="border-brown/15 flex h-full flex-col rounded-2xl border bg-white p-3">
-    <div class="bg-orange/10 aspect-square overflow-hidden rounded-xl">
+  <article class="bg-brown/10 flex h-full flex-col rounded-2xl p-3">
+    <div class="aspect-square overflow-hidden rounded-xl bg-white">
       {product.image ? (
         <SunPicture
           src={product.image}
@@ -51,15 +51,25 @@ const search = `${product.name} ${product.brand}`
       <label class="sr-only" for={`qty-${product.id}`}>
         Quantidade de {product.name}
       </label>
-      <div class="grid grid-cols-[2.75rem_1fr_2.75rem] gap-1">
+      <div class="grid grid-cols-[2.5rem_1fr_2.5rem] gap-1">
         <button
           type="button"
           data-step="-1"
           data-for={product.id}
           aria-label={`Diminuir quantidade de ${product.name}`}
-          class="border-brown hover:bg-brown size-11 rounded-full border-2 text-2xl leading-none font-bold hover:text-white"
+          class="border-brown hover:bg-brown grid size-10 place-items-center rounded-full border-2 hover:text-white"
         >
-          -
+          <svg
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14"></path>
+          </svg>
         </button>
         <input
           id={`qty-${product.id}`}
@@ -69,22 +79,32 @@ const search = `${product.name} ${product.brand}`
           max="999"
           value="0"
           data-qty={product.id}
-          class="border-brown aria-invalid:border-danger ease-soft h-11 w-full min-w-0 [appearance:textfield] rounded-lg border-2 px-1 text-center text-lg transition-[border-color,box-shadow] duration-200 aria-invalid:shadow-[0_0_0_3px_rgb(185_28_28/0.35),0_0_12px_2px_rgb(185_28_28/0.6)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          class="border-brown aria-invalid:border-danger ease-soft h-10 w-full min-w-0 [appearance:textfield] rounded-lg border-2 bg-white px-1 text-center text-lg transition-[border-color,box-shadow] duration-200 aria-invalid:shadow-[0_0_0_3px_rgb(185_28_28/0.35),0_0_12px_2px_rgb(185_28_28/0.6)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <button
           type="button"
           data-step="1"
           data-for={product.id}
           aria-label={`Aumentar quantidade de ${product.name}`}
-          class="border-brown hover:bg-brown size-11 rounded-full border-2 text-2xl leading-none font-bold hover:text-white"
+          class="border-brown hover:bg-brown grid size-10 place-items-center rounded-full border-2 hover:text-white"
         >
-          +
+          <svg
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M12 5v14"></path>
+          </svg>
         </button>
       </div>
       <button
         type="button"
         data-add={product.id}
-        class="bg-orange hover:bg-caramel min-h-11 w-full rounded-full px-4 py-2 text-lg font-bold text-white"
+        class="bg-orange hover:bg-caramel h-10 w-full rounded-full px-4 text-lg font-bold text-white"
       >
         Adicionar
       </button>
