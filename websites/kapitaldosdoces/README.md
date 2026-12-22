@@ -10,10 +10,11 @@ in the goal worktree (not tracked).
 
 ## Provisional values
 
-- Canonical URL `https://kapitaldosdoces.com.br` in `astro.config.js`. The
-  customer domain is not defined yet; change it there, in
-  `cloudflare.config.ts` (`stagingHostname`, drop `workersDev`) and in
-  `scripts/deploy.ts` when it is.
+- Canonical URL `https://kapitaldosdoces.com.br` in `astro.config.js`, and
+  the staging host `beta.kapitaldosdoces.com.br` in `cloudflare.config.ts`.
+  The customer domain is not defined yet; change both (and add the site to
+  `CUSTOM_DOMAINS` in `scripts/deploy.ts` and to the zones in
+  `scripts/edge-waf-rules.ts`) when it is.
 - `WHATSAPP_NUMBER` (digits with country code, e.g. `5511999999999`) is a
   public build-time value, empty by default: with no number the cart's
   "Enviar pedido" button stays disabled. Set it in `.env` for local work and in
