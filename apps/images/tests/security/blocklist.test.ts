@@ -6,6 +6,16 @@ describe("isBlockedPath", () => {
     "/.git/config",
     "/.git/HEAD",
     "/.env",
+    "/.env.production",
+    "/api/.env.local",
+    "/.env-backup",
+    "/.svn/entries",
+    "/.hg/hgrc",
+    "/.DS_Store",
+    "/cgi-bin/luci",
+    "/k.php",
+    "/wp-content/plugins/hellopress/wp_filemanager.php",
+    "/shell.php7",
     "/.aws/credentials",
     "/.ssh/id_rsa",
     "/.docker/config.json",
@@ -32,6 +42,9 @@ describe("isBlockedPath", () => {
     "/favicon.ico",
     "/robots.txt",
     "/.well-known/appspecific/com.chrome.devtools.json",
+    "/f_webp,w_100/https://example.com/.environment-map.jpg",
+    "/f_webp/https://example.com/php/photo.jpg",
+    "/f_webp/https://example.com/photo.php.jpg",
   ])("allows legitimate path %s", path => {
     expect(isBlockedPath(path)).toBe(false)
   })
