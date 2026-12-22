@@ -66,8 +66,8 @@ body {
   /* Every button answers the press and eases its colours. */
   button {
     touch-action: manipulation;
-    transition-property: color, background-color, border-color, box-shadow,
-      scale, opacity;
+    transition-property:
+      color, background-color, border-color, box-shadow, scale, opacity;
     transition-duration: 160ms;
     transition-timing-function: var(--ease-soft);
   }
