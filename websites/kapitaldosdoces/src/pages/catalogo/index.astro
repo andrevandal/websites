@@ -1,11 +1,110 @@
 ---
+import { WHATSAPP_NUMBER } from "astro:env/server"
 import Layout from "@/layouts/Layout.astro"
+import ProductCard from "@/components/ProductCard.astro"
+import CartPanel from "@/components/CartPanel.svelte"
+import { loadCatalog } from "@/cms/queries"
+import { groupByBrand } from "../../catalog/group"
 
 const url = new URL(Astro.request.url)
+// Prices come from the admin: never serve a stale page.
+Astro.response.headers.set("Cache-Control", "no-cache")
+
+const { brands, products } = await loadCatalog(Astro)
+const groups = groupByBrand(brands, products)
+// `<` is escaped so a product name cannot close the script element.
+const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
 ---
 
-<Layout title="Catálogo - Kapital dos Doces" url={url}>
+<Layout
+  title="Catálogo - Kapital dos Doces"
+  description="Catálogo de doces por marca, com preço e quantidade por embalagem. Monte seu pedido e envie pelo WhatsApp."
+  url={url}
+>
   <div class="mx-auto max-w-6xl px-4 py-8">
-    <h1 class="font-display text-4xl">Catálogo</h1>
+    <h1 class="font-display text-caramel text-4xl sm:text-5xl">Catálogo</h1>
+    <p class="mt-2 max-w-2xl text-lg">
+      Escolha os produtos e as quantidades, monte seu pedido e envie pelo
+      WhatsApp. A Kapital confirma os valores com você.
+    </p>
+
+    {groups.length === 0 ? (
+      <p class="bg-orange/10 mt-10 rounded-2xl p-6 text-xl">
+        Catálogo em atualização. Volte em breve.
+      </p>
+    ) : (
+      <>
+        <div class="mt-6">
+          <label for="busca" class="block text-lg font-bold">
+            Buscar produto
+          </label>
+          <input
+            id="busca"
+            type="search"
+            autocomplete="off"
+            placeholder="Ex.: paçoca"
+            class="border-brown mt-1 w-full max-w-md rounded-lg border-2 px-4 py-3 text-lg"
+          />
+          <p id="busca-vazio" class="mt-3 text-lg font-bold" hidden>
+            Nenhum produto encontrado.
+          </p>
+        </div>
+
+        {groups.map(({ brand, products: items }) => (
+          <section
+            data-brand-section
+            class="mt-10"
+            aria-labelledby={`marca-${brand.id}`}
+          >
+            <h2
+              id={`marca-${brand.id}`}
+              class="font-display text-caramel text-3xl"
+            >
+              {brand.name}
+            </h2>
+            <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map(product => (
+                <ProductCard product={product} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </>
+    )}
   </div>
+
+  <script id="catalog-data" type="application/json" set:html={catalogJson} />
+  <CartPanel client:load whatsappNumber={WHATSAPP_NUMBER} />
+
+  <script>
+    // Filters the server-rendered cards by name, ignoring case and accents.
+    const input = document.querySelector<HTMLInputElement>("#busca")
+    const empty = document.querySelector<HTMLElement>("#busca-vazio")
+    const normalize = (text: string) =>
+      text
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase()
+        .trim()
+
+    input?.addEventListener("input", () => {
+      const query = normalize(input.value)
+      let visible = 0
+      for (const section of document.querySelectorAll<HTMLElement>(
+        "[data-brand-section]"
+      )) {
+        let inSection = 0
+        for (const item of section.querySelectorAll<HTMLElement>(
+          "[data-product]"
+        )) {
+          const match = !query || (item.dataset.search ?? "").includes(query)
+          item.hidden = !match
+          if (match) inSection += 1
+        }
+        section.hidden = inSection === 0
+        visible += inSection
+      }
+      if (empty) empty.hidden = visible > 0
+    })
+  </script>
 </Layout>

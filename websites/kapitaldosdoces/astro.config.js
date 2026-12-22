@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { defineConfig, fontProviders } from "astro/config"
+import { defineConfig, envField, fontProviders } from "astro/config"
 import sunUIAstroIntegration from "@vandal-websites/sun-ui/astro-integration"
 import cloudflare from "@astrojs/cloudflare"
 import node from "@astrojs/node"
@@ -61,6 +61,18 @@ export default defineConfig({
       migrations: { runtime: "check", dev: "auto" },
     }),
   ],
+
+  // The company's WhatsApp, digits with country code. Public: it ends up in
+  // the order link. Empty disables "Enviar pedido" instead of guessing a number.
+  env: {
+    schema: {
+      WHATSAPP_NUMBER: envField.string({
+        context: "server",
+        access: "public",
+        default: "",
+      }),
+    },
+  },
 
   fonts: [
     {

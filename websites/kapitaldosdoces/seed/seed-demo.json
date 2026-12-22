@@ -51,7 +51,14 @@
           "peso_total_g": 1500,
           "caixa": "Caixa com 6 potes",
           "codigo": "001",
-          "ativo": true
+          "ativo": true,
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/pedrohenridesign/images/imagem-social.png",
+              "filename": "imagem-social.png",
+              "alt": "Imagem de exemplo"
+            }
+          }
         }
       },
       {

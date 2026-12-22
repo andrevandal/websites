@@ -14,8 +14,10 @@ in the goal worktree (not tracked).
   customer domain is not defined yet; change it there, in
   `cloudflare.config.ts` (`stagingHostname`, drop `workersDev`) and in
   `scripts/deploy.ts` when it is.
-- `WHATSAPP_NUMBER` (digits with country code) is a public env value with a
-  placeholder default until the customer supplies the number.
+- `WHATSAPP_NUMBER` (digits with country code, e.g. `5511999999999`) is a
+  public build-time value, empty by default: with no number the cart's
+  "Enviar pedido" button stays disabled. Set it in `.env` for local work and in
+  the build environment for deploys, once the customer supplies the number.
 
 ## Content model
 

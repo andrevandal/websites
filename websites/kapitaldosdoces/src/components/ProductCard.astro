@@ -1,0 +1,72 @@
+---
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import { formatBRL } from "../catalog/money"
+import type { CatalogProduct } from "../catalog/types"
+
+type Props = { product: CatalogProduct }
+
+const { product } = Astro.props
+const search = product.name
+  .normalize("NFD")
+  .replace(/\p{Diacritic}/gu, "")
+  .toLowerCase()
+---
+
+<li data-product data-search={search}>
+  <article class="border-brown/15 flex h-full flex-col rounded-2xl border bg-white p-3">
+    <div class="bg-orange/10 aspect-square overflow-hidden rounded-xl">
+      {product.image ? (
+        <SunPicture
+          src={product.image}
+          alt={product.name}
+          width={170}
+          height={170}
+          breakpoints={[
+            { minWidth: 640, width: 220 },
+            { minWidth: 1024, width: 270 },
+          ]}
+          loading="lazy"
+          decoding="async"
+          wrapperClass="size-full"
+          class="size-full object-contain"
+        />
+      ) : (
+        <div
+          class="font-display text-brown/60 grid size-full place-items-center text-lg"
+          aria-hidden="true"
+        >
+          Sem foto
+        </div>
+      )}
+    </div>
+    <h3 class="font-display mt-3 text-xl leading-tight">{product.name}</h3>
+    {product.packaging && <p class="mt-1 text-sm">{product.packaging}</p>}
+    <p class="mt-auto pt-3 text-2xl font-extrabold">
+      {product.priceCents === null
+        ? "Consultar"
+        : formatBRL(product.priceCents)}
+    </p>
+    <div class="mt-3 flex items-center gap-2">
+      <label class="sr-only" for={`qty-${product.id}`}>
+        Quantidade de {product.name}
+      </label>
+      <input
+        id={`qty-${product.id}`}
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="999"
+        value="1"
+        data-qty={product.id}
+        class="border-brown w-20 rounded-lg border-2 px-2 py-2 text-lg"
+      />
+      <button
+        type="button"
+        data-add={product.id}
+        class="bg-orange hover:bg-caramel flex-1 rounded-full px-4 py-2 text-lg font-bold text-white"
+      >
+        Adicionar
+      </button>
+    </div>
+  </article>
+</li>
