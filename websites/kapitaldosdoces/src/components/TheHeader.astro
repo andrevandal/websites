@@ -2,38 +2,129 @@
 import logo from "@assets/brand/horizontal.webp"
 ---
 
-<header class="border-brown/10 sticky top-0 z-20 border-b bg-white print:hidden">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
-    <a href="/catalogo" aria-label="Kapital dos Doces, ir para o catálogo">
+<header
+  data-site-header
+  class="border-brown/10 sticky top-0 z-20 border-b bg-white transition-transform duration-300 ease-soft motion-reduce:transition-none data-[hidden]:-translate-y-full print:hidden"
+>
+  <div
+    class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2"
+  >
+    <a
+      href="/catalogo"
+      aria-label="Kapital dos Doces, ir para o catálogo"
+      class="shrink-0 hover:opacity-80"
+    >
       <img
         src={logo.src}
         width={logo.width}
         height={logo.height}
         alt="Kapital dos Doces"
-        class="h-12 w-auto sm:h-14"
+        class="h-10 w-auto sm:h-14"
       />
     </a>
-    <div class="flex items-center gap-3">
-      <a
-        href="/catalogo/imprimir"
-        class="text-caramel hidden text-base font-bold underline-offset-4 hover:underline sm:inline"
-      >
-        Baixar PDF
-      </a>
+    <!-- Outside the catalogue the form opens it with the search applied. -->
+    <form
+      action="/catalogo"
+      role="search"
+      class="relative order-last w-full min-w-0 sm:order-none sm:mx-auto sm:w-auto sm:max-w-xl sm:flex-1"
+    >
+      <input
+        id="busca"
+        name="q"
+        type="search"
+        autocomplete="off"
+        aria-label="Buscar por produto ou marca"
+        placeholder="Buscar por produto ou marca"
+        class="border-brown placeholder:text-brown/70 h-11 w-full rounded-full border-2 pr-12 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
+      />
       <button
-        type="button"
-        data-cart-toggle
-        class="bg-orange hover:bg-caramel inline-flex items-center gap-2 rounded-full px-5 py-2 text-xl font-bold text-white"
+        type="submit"
+        aria-label="Buscar"
+        class="hover:bg-brown/10 absolute inset-y-0 right-0 grid w-11 place-items-center rounded-full"
       >
-        Meu pedido
-        <span
-          data-cart-count
-          class="text-brown min-w-7 rounded-full bg-white px-2 text-center text-base"
-          aria-label="itens no pedido"
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          0
-        </span>
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
       </button>
-    </div>
+    </form>
+    <!-- On phones the cart lives in the bar at the bottom of the screen. -->
+    <button
+      type="button"
+      data-cart-toggle
+      class="bg-brown hover:bg-caramel relative hidden size-11 shrink-0 place-items-center rounded-full text-white sm:grid"
+    >
+      <svg
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="21" r="1"></circle>
+        <circle cx="19" cy="21" r="1"></circle>
+        <path
+          d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"
+        ></path>
+      </svg>
+      <span class="sr-only">Carrinho,</span>
+      <span
+        data-cart-count
+        class="bg-orange absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold text-white ring-2 ring-white"
+      >
+        0
+      </span>
+      <span class="sr-only">itens</span>
+    </button>
   </div>
 </header>
+
+<script>
+  // Slides the header away while scrolling down and back on any scroll up.
+  const header = document.querySelector<HTMLElement>("[data-site-header]")
+  if (header) {
+    const STEP = 6 // px of movement that counts as a direction
+    let last = Math.max(scrollY, 0)
+    let queued = false
+
+    const update = () => {
+      queued = false
+      const y = Math.max(scrollY, 0)
+      // Near the top, or while typing in the search box, it stays.
+      if (y <= header.offsetHeight || header.contains(document.activeElement)) {
+        header.removeAttribute("data-hidden")
+        last = y
+      } else if (y - last > STEP) {
+        header.setAttribute("data-hidden", "")
+        last = y
+      } else if (last - y > STEP) {
+        header.removeAttribute("data-hidden")
+        last = y
+      }
+    }
+
+    addEventListener(
+      "scroll",
+      () => {
+        if (queued) return
+        queued = true
+        requestAnimationFrame(update)
+      },
+      { passive: true }
+    )
+    // Tabbing into the header brings it back.
+    header.addEventListener("focusin", () => header.removeAttribute("data-hidden"))
+  }
+</script>

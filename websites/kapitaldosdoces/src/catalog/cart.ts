@@ -12,6 +12,13 @@ const clampQty = (value: unknown): number => {
   return Math.min(MAX_QTY, Math.max(MIN_QTY, Math.floor(n)))
 }
 
+// The quantity box on a catalog card starts at 0, so it also allows 0.
+const clampPickQty = (value: unknown): number => {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return 0
+  return Math.min(MAX_QTY, Math.max(0, Math.floor(n)))
+}
+
 // Reads the stored cart. Anything that is not a list of {id, qty} lines is an
 // empty cart; duplicate ids merge.
 const parseStored = (raw: string | null): CartLine[] => {
@@ -58,5 +65,5 @@ const cartTotal = (
   return { totalCents, unpriced }
 }
 
-export { cartTotal, clampQty, parseStored, reconcile }
+export { cartTotal, clampPickQty, clampQty, parseStored, reconcile }
 export type { CartLine, Catalog }

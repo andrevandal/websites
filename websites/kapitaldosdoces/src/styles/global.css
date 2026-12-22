@@ -14,10 +14,32 @@
   --color-caramel: #7a0b00;
   --color-orange: #d6490b;
   --color-honey: #ff9c00;
+  /* Errors: white text on it is 6.5:1, as a border on white 6.5:1.
+     Success: white text on it is 5.0:1. */
+  --color-danger: #b91c1c;
+  --color-success: #15803d;
+  /* Hover of success: white text on it is 7.1:1. */
+  --color-success-dark: #166534;
+
+  /* Motion: soft landings. `soft` is a strong ease-out for things entering and
+     leaving, `drawer` is the iOS sheet curve, `pop` overshoots a little and is
+     kept for small confirmations (the check, the badge). */
+  --ease-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* A gentle ease-in-out for the check being drawn. */
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 
   --breakpoint-sm: 640px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
+}
+
+/* sun-ui sets `h-full` on <body>, one screen tall: a sticky header then stops
+   sticking after the first screen. Unlayered, so it wins over that utility. */
+body {
+  height: auto;
+  min-height: 100%;
 }
 
 @layer base {
@@ -25,10 +47,37 @@
     scroll-padding-top: 5rem;
   }
 
+  /* An open dialog (the cart) is the only thing that scrolls. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     background: #fff;
     color: var(--color-brown);
     font-family: var(--font-sans);
+  }
+
+  /* Tailwind's reset leaves buttons with the arrow cursor. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Every button answers the press and eases its colours. */
+  button {
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow,
+      scale, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-soft);
+  }
+
+  button:not(:disabled):active {
+    scale: 0.96;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 
   :focus-visible {
@@ -39,6 +88,203 @@
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+
+    button:not(:disabled):active {
+      scale: 1;
+    }
+  }
+}
+
+/* ---- Motion -------------------------------------------------------------
+   Only transform-like properties and opacity move. Reduced motion keeps the
+   fades and drops the travel (see the block at the end). */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 6px;
+  }
+}
+
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The first cards of the catalogue settle in one after the other. The script
+   drops the attribute when it ends, so searching never replays it. */
+[data-enter] {
+  animation: rise-in 760ms var(--ease-soft) backwards;
+}
+[data-enter]:nth-child(2) {
+  animation-delay: 80ms;
+}
+[data-enter]:nth-child(3) {
+  animation-delay: 155ms;
+}
+[data-enter]:nth-child(4) {
+  animation-delay: 225ms;
+}
+[data-enter]:nth-child(5) {
+  animation-delay: 285ms;
+}
+[data-enter]:nth-child(6) {
+  animation-delay: 340ms;
+}
+[data-enter]:nth-child(7) {
+  animation-delay: 390ms;
+}
+[data-enter]:nth-child(8) {
+  animation-delay: 435ms;
+}
+
+/* Confirmation toast. A transition, not a keyframe, so a new message while it
+   is open retargets instead of restarting. It rises in and sinks out, a little
+   faster on the way out. */
+.toast {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform 700ms var(--ease-soft),
+    translate 220ms var(--ease-soft),
+    opacity 520ms var(--ease-soft),
+    visibility 0s;
+}
+.toast[data-open="false"] {
+  transform: translateY(18px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 420ms var(--ease-soft),
+    translate 220ms var(--ease-soft),
+    opacity 360ms var(--ease-soft),
+    visibility 0s 420ms;
+}
+.toast[data-dragging] {
+  transition: none;
+}
+
+/* The check pops in and then draws itself. */
+.toast-check {
+  animation: pop-in 760ms var(--ease-pop) 120ms backwards;
+}
+.toast-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-check 700ms var(--ease-in-out-soft) 380ms forwards;
+}
+.toast-text {
+  animation: rise-in 560ms var(--ease-soft) 200ms backwards;
+}
+
+.pop-in {
+  animation: pop-in 460ms var(--ease-pop) backwards;
+}
+.bubble-in {
+  transform-origin: calc(100% - 1.5rem) 100%;
+  animation: bubble-in 420ms var(--ease-soft) backwards;
+}
+.fade-in {
+  animation: fade-in 320ms var(--ease-soft) backwards;
+}
+
+/* The cart is a drawer: it slides from the right on the iOS sheet curve and
+   the page behind dims. Closing is quicker than opening. Needs a browser with
+   @starting-style and discrete transitions; the others just show and hide. */
+dialog[data-drawer] {
+  translate: 0 0;
+  transition:
+    translate 600ms var(--ease-drawer),
+    overlay 600ms allow-discrete,
+    display 600ms allow-discrete;
+}
+dialog[data-drawer]:not([open]) {
+  translate: 100% 0;
+  transition-duration: 420ms;
+}
+dialog[data-drawer]::backdrop {
+  opacity: 1;
+  transition:
+    opacity 600ms var(--ease-soft),
+    overlay 600ms allow-discrete,
+    display 600ms allow-discrete;
+}
+dialog[data-drawer]:not([open])::backdrop {
+  opacity: 0;
+  transition-duration: 420ms;
+}
+@starting-style {
+  dialog[data-drawer][open] {
+    translate: 100% 0;
+  }
+  dialog[data-drawer][open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Fades only: no travel, no scaling, no drawing. */
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bubble-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .toast,
+  .toast[data-open="false"] {
+    transform: none;
+  }
+  .toast-check path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  dialog[data-drawer],
+  dialog[data-drawer]:not([open]) {
+    translate: 0 0;
+    opacity: 1;
+    transition-property: opacity, overlay, display;
+  }
+  dialog[data-drawer]:not([open]) {
+    opacity: 0;
+  }
+  @starting-style {
+    dialog[data-drawer][open] {
+      translate: 0 0;
+      opacity: 0;
     }
   }
 }

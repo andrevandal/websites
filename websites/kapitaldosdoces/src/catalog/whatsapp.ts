@@ -2,9 +2,9 @@ import { cartTotal } from "./cart"
 import type { CartLine, Catalog } from "./cart"
 import { formatBRL } from "./money"
 
-// Longest encoded message put in the URL. Conservative: long links break in
-// some browsers and apps. Over it, the caller copies the text instead.
-const MAX_ENCODED_MESSAGE = 1800
+// Longest wa.me URL, encoded, that the cart opens. Conservative: long links
+// break in some browsers and apps. Over it, the order is copied instead.
+const MAX_WHATSAPP_URL_LENGTH = 2000
 
 const buildOrderMessage = (
   lines: readonly CartLine[],
@@ -21,22 +21,30 @@ const buildOrderMessage = (
   })
   const { totalCents, unpriced } = cartTotal(present, products)
   const hasPriced = unpriced < present.length
+  // Blank lines set the greeting, the items and the total apart.
   return [
-    "Olá! Quero fazer um pedido:",
-    ...rows,
-    ...(hasPriced ? [`Total estimado: ${formatBRL(totalCents)}`] : []),
+    "*Olá! Quero fazer um pedido:*",
+    ...(rows.length > 0 ? ["", ...rows] : []),
+    ...(hasPriced ? ["", `*Total estimado:* ${formatBRL(totalCents)}`] : []),
   ].join("\n")
 }
 
+const whatsappChatUrl = (number: string): string =>
+  `https://wa.me/${number.replace(/\D/g, "")}`
+
+// `tooLong` compares the final, encoded URL with the limit: accents and line
+// breaks take 3 to 6 characters once encoded.
 const whatsappUrl = (
   number: string,
   message: string
 ): { url: string; tooLong: boolean } => {
-  const base = `https://wa.me/${number.replace(/\D/g, "")}`
-  const text = encodeURIComponent(message)
-  return text.length > MAX_ENCODED_MESSAGE
-    ? { url: base, tooLong: true }
-    : { url: `${base}?text=${text}`, tooLong: false }
+  const url = `${whatsappChatUrl(number)}?text=${encodeURIComponent(message)}`
+  return { url, tooLong: url.length > MAX_WHATSAPP_URL_LENGTH }
 }
 
-export { MAX_ENCODED_MESSAGE, buildOrderMessage, whatsappUrl }
+export {
+  MAX_WHATSAPP_URL_LENGTH,
+  buildOrderMessage,
+  whatsappChatUrl,
+  whatsappUrl,
+}

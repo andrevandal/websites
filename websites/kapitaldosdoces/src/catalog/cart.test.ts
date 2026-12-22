@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test"
-import { cartTotal, clampQty, parseStored, reconcile } from "./cart"
+import {
+  cartTotal,
+  clampPickQty,
+  clampQty,
+  parseStored,
+  reconcile,
+} from "./cart"
 import type { CatalogProduct } from "./types"
 
 const product = (id: string, priceCents: number | null): CatalogProduct => ({
@@ -23,6 +29,19 @@ describe("clampQty", () => {
     expect(clampQty(1000)).toBe(999)
     expect(clampQty("abc")).toBe(1)
     expect(clampQty(NaN)).toBe(1)
+  })
+})
+
+describe("clampPickQty", () => {
+  it("keeps whole numbers from 0 to 999 and reads junk as 0", () => {
+    expect(clampPickQty(0)).toBe(0)
+    expect(clampPickQty("3")).toBe(3)
+    expect(clampPickQty(-2)).toBe(0)
+    expect(clampPickQty(2.7)).toBe(2)
+    expect(clampPickQty(1000)).toBe(999)
+    expect(clampPickQty("")).toBe(0)
+    expect(clampPickQty("abc")).toBe(0)
+    expect(clampPickQty(NaN)).toBe(0)
   })
 })
 

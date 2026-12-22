@@ -1,8 +1,10 @@
 ---
 import logo from "@assets/brand/horizontal_w-bg.webp"
+
+const year = new Date().getFullYear()
 ---
 
-<footer class="bg-brown mt-16 text-white print:hidden">
+<footer class="bg-brown mt-16 pb-24 text-white sm:pb-0 print:hidden">
   <div class="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between">
     <img
       src={logo.src}
@@ -12,8 +14,19 @@ import logo from "@assets/brand/horizontal_w-bg.webp"
       class="h-16 w-auto"
       loading="lazy"
     />
-    <p class="max-w-md text-base">
-      Valores estimados. A Kapital confirma o pedido pelo WhatsApp.
+    <div class="flex max-w-md flex-col gap-3 text-base">
+      <p>Valores estimados. A Kapital confirma o pedido pelo WhatsApp.</p>
+      <a
+        href="/catalogo/imprimir"
+        class="w-fit font-bold underline underline-offset-4 hover:no-underline"
+      >
+        Baixar catálogo em PDF
+      </a>
+    </div>
+  </div>
+  <div class="border-t border-white/20">
+    <p class="mx-auto max-w-6xl px-4 py-4 text-sm">
+      &copy; {year} Kapital dos Doces. Todos os direitos reservados.
     </p>
   </div>
 </footer>
