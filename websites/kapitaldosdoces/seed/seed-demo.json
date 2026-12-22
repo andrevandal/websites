@@ -136,6 +136,7 @@
         "status": "published",
         "data": {
           "title": "Molecão (pote)",
+          "preco": 33.5,
           "marca": "$ref:marca-macedo",
           "embalagem": "pote",
           "unidades": 25,
@@ -211,6 +212,7 @@
         "status": "published",
         "data": {
           "title": "Geleia de Fruta",
+          "preco": 36.9,
           "marca": "$ref:marca-manamel",
           "embalagem": "pote",
           "unidades": 20,

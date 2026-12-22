@@ -12,10 +12,10 @@ build a list and send it to the company's WhatsApp.
   The customer domain is not defined yet; change both (and add the site to
   `CUSTOM_DOMAINS` in `scripts/deploy.ts` and to the zones in
   `scripts/edge-waf-rules.ts`) when it is.
-- `WHATSAPP_NUMBER` (digits with country code, e.g. `5511999999999`) is a
-  public build-time value, empty by default: with no number the cart's
-  "Enviar pedido" button stays disabled. Set it in `.env` for local work and in
-  the build environment for deploys, once the customer supplies the number.
+- `WHATSAPP_NUMBER` (digits with country code) is a public build-time value,
+  `5511948731279` (+55 11 94873-1279) by default. Set it in `.env` or in the
+  build environment to override; an empty value disables the cart's "Enviar
+  pedido" button.
 
 ## Content model
 

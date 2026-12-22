@@ -79,13 +79,14 @@ export default defineConfig({
   ],
 
   // The company's WhatsApp, digits with country code. Public: it ends up in
-  // the order link. Empty disables "Enviar pedido" instead of guessing a number.
+  // the order link. Set WHATSAPP_NUMBER to override; empty disables "Enviar
+  // pedido".
   env: {
     schema: {
       WHATSAPP_NUMBER: envField.string({
         context: "server",
         access: "public",
-        default: "",
+        default: "5511948731279",
       }),
     },
   },
