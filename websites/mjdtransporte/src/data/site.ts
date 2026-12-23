@@ -71,6 +71,9 @@ export const hero = {
 export const about = {
   label: "Nosso manifesto",
   title: "Por que fazemos essa estrada",
+  // Bucket key of the 1600x1400 photo (`images/manifesto.jpg`); placeholder while null.
+  photo: null as string | null,
+  photoAlt: "Ponte estaiada de Guarulhos e, abaixo, vista aérea de Petrolina",
   // The first paragraph is the lead.
   paragraphs: [
     "São cerca de 2.100 km entre Guarulhos e Petrolina. Sabemos quais trechos costumam atrasar uma viagem e o que cada posto fiscal confere no caminho. É por ela que levamos as cargas de fábricas e usinas.",

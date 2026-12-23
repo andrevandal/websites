@@ -2,6 +2,7 @@
 import SectionHead from "#/components/SectionHead.astro"
 import PhotoSlot from "#/components/PhotoSlot.astro"
 import { about } from "#/data/site"
+import { fileUrl } from "#/utils/images"
 ---
 
 <section id="empresa" class="bg-platinum-100 section-y pb-8 sm:pb-6 lg:pb-8">
@@ -30,7 +31,8 @@ import { about } from "#/data/site"
       </div>
       <div data-animate style="--i: 3">
         <PhotoSlot
-          label="motorista, pátio ou detalhe"
+          label={about.photo ? about.photoAlt : "motorista, pátio ou detalhe"}
+          src={about.photo && fileUrl(about.photo)}
           class="aspect-[343/394] rounded-lg sm:aspect-[16/10] lg:aspect-[472/406] xl:aspect-auto xl:h-[512px]"
         />
       </div>
