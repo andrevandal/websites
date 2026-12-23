@@ -34,8 +34,8 @@ const company = {
   hoursShort: `Seg. a sex., ${hour(openingHours.opens)} às ${hour(openingHours.closes)}`,
   headquarters: {
     title: "Matriz em Guarulhos (SP)",
-    street: "Av. Patos, 148",
-    zip: "07222-010",
+    street: "Av. Diorama, 67",
+    zip: "07223-180",
   },
   branch: {
     title: "Filial em Petrolina (PE)",
