@@ -23,6 +23,7 @@ tasks:
       - "@globs(sources)"
       - "./astro.config.js"
       - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
       - "$S3_PUBLIC_URL"
       - "/packages/sun-ui/src/**/*"
     dependsOn:
@@ -37,6 +38,7 @@ tasks:
       - "/packages/sun-ui/src/**/*"
       - "./astro.config.js"
       - "./cloudflare.config.ts"
+      - "/scripts/cloudflare-defaults.ts"
       - "$CLOUDFLARE_PREVIEW_BUILD"
       - "$S3_PUBLIC_URL"
     outputs:

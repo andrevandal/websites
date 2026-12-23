@@ -18,8 +18,6 @@
     "typescript": "catalog:typescript"
   },
   "devDependencies": {
-    "@astrojs/svelte": "catalog:svelte",
-    "svelte": "catalog:svelte",
     "vite": "catalog:vite"
   }
 }

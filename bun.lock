@@ -279,7 +279,7 @@
     },
     "websites/mjdtransporte": {
       "name": "@vandal-websites/mjdtransporte",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@astrojs/check": "catalog:astro",
         "@astrojs/cloudflare": "catalog:astro",
@@ -294,8 +294,6 @@
         "typescript": "catalog:typescript",
       },
       "devDependencies": {
-        "@astrojs/svelte": "catalog:svelte",
-        "svelte": "catalog:svelte",
         "vite": "catalog:vite",
       },
     },

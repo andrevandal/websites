@@ -25,9 +25,7 @@ export default defineConfig({
     },
   ],
   integrations: [
-    sunUIAstroIntegration({
-      svelte: true,
-    }),
+    sunUIAstroIntegration(),
     robotsSitemap({ canonicalHost: CANONICAL_SITE_URL }),
   ],
   trailingSlash: "ignore",
