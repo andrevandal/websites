@@ -4,7 +4,7 @@ import { v } from "../utils/schemas"
 // Moon project selection ignores workspace-level task inputs, so a change to
 // the root code the rollout command runs must enqueue every CMS site
 // explicitly. Keep this list in sync with the root-script inputs of the
-// "build" task in both CMS sites' moon.yml files.
+// "build" task in every CMS site's moon.yml file.
 const ROLLOUT_SCRIPTS: Record<string, true> = {
   "scripts/cms-rollout.ts": true,
   "scripts/cms-rollout-data.ts": true,
@@ -13,7 +13,7 @@ const ROLLOUT_SCRIPTS: Record<string, true> = {
   "scripts/seed-content.ts": true,
   "scripts/utils/schemas.ts": true,
 }
-const ROLLOUT_APPS = ["brunabraz", "pedrohenridesign"]
+const ROLLOUT_APPS = ["brunabraz", "kapitaldosdoces", "pedrohenridesign"]
 
 const AppsSchema = v.array(v.string())
 const ChangedFilesSchema = v.object({ files: v.array(v.string()) })

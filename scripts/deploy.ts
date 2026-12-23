@@ -195,6 +195,7 @@ const readStagingHostname = async (
 const CI_MIGRATED_SITES: Record<string, true> = {
   pedrohenridesign: true,
   brunabraz: true,
+  kapitaldosdoces: true,
 }
 
 const migrationStatusSchema = v.object({
@@ -344,29 +345,27 @@ const deployPreview = async (
   }
   let databaseId: string | undefined
   let bucketName: string | undefined
-  if (worker === "pedrohenridesign" || worker === "brunabraz") {
+  if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
     const databaseName = `${worker}-pr-${prNumber}-cms`
     const database = await deps.d1.findOrCreate(databaseName)
-    if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
-      const accountId = process.env["CLOUDFLARE_ACCOUNT_ID"]
-      if (!accountId) {
-        throw new Error(
-          `CLOUDFLARE_ACCOUNT_ID is required to migrate ${databaseName}.`
-        )
-      }
-      const applied = await applyCoreMigrations(
-        {
-          cwd: siteDir,
-          targetArgs: ["--d1", database.id, "--account-id", accountId],
-        },
-        deps
-      )
-      consola.info(
-        applied.length > 0
-          ? `Applied ${applied.length} EmDash migrations to ${databaseName}: ${applied.join(", ")}`
-          : `No pending EmDash migrations for ${databaseName}`
+    const accountId = process.env["CLOUDFLARE_ACCOUNT_ID"]
+    if (!accountId) {
+      throw new Error(
+        `CLOUDFLARE_ACCOUNT_ID is required to migrate ${databaseName}.`
       )
     }
+    const applied = await applyCoreMigrations(
+      {
+        cwd: siteDir,
+        targetArgs: ["--d1", database.id, "--account-id", accountId],
+      },
+      deps
+    )
+    consola.info(
+      applied.length > 0
+        ? `Applied ${applied.length} EmDash migrations to ${databaseName}: ${applied.join(", ")}`
+        : `No pending EmDash migrations for ${databaseName}`
+    )
     const bucket = await deps.r2.findOrCreate(`${worker}-pr-${prNumber}-media`)
     databaseId = database.id
     bucketName = bucket.name
@@ -514,7 +513,7 @@ const cleanupPreview = async (
     { cwd: siteDir, reject: false }
   )
   const kvDeleted = await deps.kv.deleteByTitle(`${worker}-pr-${prNumber}`)
-  if (worker === "pedrohenridesign" || worker === "brunabraz") {
+  if (Object.hasOwn(CI_MIGRATED_SITES, worker)) {
     const d1Deleted = await deps.d1.deleteByName(`${worker}-pr-${prNumber}-cms`)
     const r2Deleted = await deps.r2.deleteByName(
       `${worker}-pr-${prNumber}-media`

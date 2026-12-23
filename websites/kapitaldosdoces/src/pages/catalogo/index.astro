@@ -1,0 +1,196 @@
+---
+import { WHATSAPP_NUMBER } from "astro:env/server"
+import Layout from "@/layouts/Layout.astro"
+import ProductCard from "@/components/ProductCard.astro"
+import CartPanel from "@/components/CartPanel.svelte"
+import { loadCatalog } from "@/cms/queries"
+import { groupByBrand } from "../../catalog/group"
+
+const url = new URL(Astro.request.url)
+// Prices come from the admin: never serve a stale page.
+Astro.response.headers.set("Cache-Control", "no-cache")
+
+const { brands, products } = await loadCatalog(Astro)
+const groups = groupByBrand(brands, products)
+// `<` is escaped so a product name cannot close the script element.
+const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
+---
+
+<Layout
+  title="Catálogo - Kapital dos Doces"
+  description="Catálogo de doces por marca, com preço e quantidade por embalagem. Monte seu pedido e envie pelo WhatsApp."
+  url={url}
+>
+  {groups.length > 0 && (
+    <nav
+      slot="header-filters"
+      aria-label="Marcas"
+      class="relative -mx-4 flex [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+    >
+      {groups.map(({ brand }) => (
+        <a
+          href={`#marca-${brand.id}`}
+          data-brand={brand.id}
+          class="ease-soft hover:text-honey aria-[current=location]:text-honey after:bg-honey relative grid h-12 shrink-0 place-items-center px-4 text-base font-bold whitespace-nowrap text-white transition-colors after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:transition-[scale] after:duration-300 aria-[current=location]:after:scale-x-100 motion-reduce:after:transition-none"
+        >
+          {brand.name}
+        </a>
+      ))}
+    </nav>
+  )}
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <h1 class="font-display text-caramel text-4xl sm:text-5xl">Catálogo</h1>
+    <p class="mt-2 max-w-2xl text-lg">
+      Escolha os produtos e as quantidades, monte seu pedido e envie pelo
+      WhatsApp. A Kapital confirma os valores com você.
+    </p>
+
+    {groups.length === 0 ? (
+      <p class="bg-orange/10 mt-10 rounded-2xl p-6 text-xl">
+        Catálogo em atualização. Volte em breve.
+      </p>
+    ) : (
+      <>
+        <p id="busca-vazio" class="mt-6 text-lg font-bold" hidden>
+          Nenhum produto encontrado.
+        </p>
+
+        {groups.map(({ brand, products: items }, groupIndex) => (
+          <section
+            data-brand-section
+            data-brand-id={brand.id}
+            class="mt-10"
+            aria-labelledby={`marca-${brand.id}`}
+          >
+            <h2
+              id={`marca-${brand.id}`}
+              class="font-display text-caramel text-3xl"
+            >
+              {brand.name}
+            </h2>
+            <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map((product, index) => (
+                <ProductCard
+                  product={product}
+                  enter={groupIndex === 0 && index < 8}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </>
+    )}
+  </div>
+
+  <script id="catalog-data" type="application/json" set:html={catalogJson} />
+  <CartPanel client:load whatsappNumber={WHATSAPP_NUMBER} />
+
+  <script>
+    import { clampPickQty } from "../../catalog/cart"
+
+    // The entrance of the first cards plays once: no replay when a search
+    // hides and shows them again.
+    document.addEventListener("animationend", event => {
+      if (event.target instanceof HTMLElement)
+        event.target.removeAttribute("data-enter")
+    })
+
+    // The - and + buttons on each card step the quantity box within 0..999.
+    document.addEventListener("click", event => {
+      const button =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>("[data-step]")
+          : null
+      if (!button?.dataset.for) return
+      const input = document.querySelector<HTMLInputElement>(
+        `[data-qty="${CSS.escape(button.dataset.for)}"]`
+      )
+      if (input) {
+        input.value = String(
+          clampPickQty(clampPickQty(input.value) + Number(button.dataset.step))
+        )
+        input.removeAttribute("aria-invalid")
+      }
+    })
+
+    // Typing a quantity clears the red "fill me" state.
+    document.addEventListener("input", event => {
+      if (event.target instanceof Element && event.target.matches("[data-qty]"))
+        event.target.removeAttribute("aria-invalid")
+    })
+
+    // Filters the server-rendered cards by product or brand name, ignoring
+    // case and accents. Every word typed must match. The box is in the header.
+    const input = document.querySelector<HTMLInputElement>("#busca")
+    const empty = document.querySelector<HTMLElement>("#busca-vazio")
+    const normalize = (text: string) =>
+      text
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase()
+        .trim()
+
+    const filter = () => {
+      if (!input) return
+      const terms = normalize(input.value).split(/\s+/).filter(Boolean)
+      let visible = 0
+      for (const section of document.querySelectorAll<HTMLElement>(
+        "[data-brand-section]"
+      )) {
+        let inSection = 0
+        for (const item of section.querySelectorAll<HTMLElement>(
+          "[data-product]"
+        )) {
+          const match = terms.every(term =>
+            (item.dataset.search ?? "").includes(term)
+          )
+          item.hidden = !match
+          if (match) inSection += 1
+        }
+        section.hidden = inSection === 0
+        visible += inSection
+      }
+      if (empty) empty.hidden = visible > 0
+    }
+
+    input?.addEventListener("input", filter)
+    // Searching is live: submitting only closes the phone keyboard.
+    input?.form?.addEventListener("submit", event => {
+      event.preventDefault()
+      input.blur()
+    })
+    const initial = new URLSearchParams(location.search).get("q")
+    if (input && initial) {
+      input.value = initial
+      filter()
+    }
+
+    // The header menu marks the brand whose section is in view, and keeps
+    // that link on screen when the menu scrolls sideways (phones).
+    const menu = document.querySelector<HTMLElement>("nav[aria-label=Marcas]")
+    if (menu) {
+      const links = [...menu.querySelectorAll<HTMLAnchorElement>("a")]
+      const spy = new IntersectionObserver(
+        entries => {
+          const section = entries.find(entry => entry.isIntersecting)?.target
+          const link = links.find(
+            item =>
+              item.dataset.brand === (section as HTMLElement)?.dataset.brandId
+          )
+          if (!link) return
+          for (const item of links) item.removeAttribute("aria-current")
+          link.setAttribute("aria-current", "location")
+          // Only the menu scrolls: scrollIntoView would cancel the page's own
+          // smooth scroll after an anchor click.
+          menu.scrollTo({
+            left: link.offsetLeft - (menu.clientWidth - link.offsetWidth) / 2,
+            behavior: "smooth",
+          })
+        },
+        { rootMargin: "-30% 0px -60% 0px" }
+      )
+      for (const section of document.querySelectorAll("[data-brand-section]"))
+        spy.observe(section)
+    }
+  </script>
+</Layout>

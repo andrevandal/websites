@@ -16,10 +16,11 @@ test.each([
   "scripts/deploy.ts",
   "scripts/seed-content.ts",
   "scripts/utils/schemas.ts",
-])("a change to %s enqueues both CMS sites", file => {
+])("a change to %s enqueues every CMS site", file => {
   expect(includeRolloutApps(["vandallabs"], [file])).toEqual([
     "vandallabs",
     "brunabraz",
+    "kapitaldosdoces",
     "pedrohenridesign",
   ])
 })
@@ -43,7 +44,13 @@ test("unrelated scripts and rollout test files add no sites", () => {
 test("keeps unrelated and container apps in their existing order", () => {
   expect(
     includeRolloutApps(["images", "vandallabs"], ["scripts/cms-rollout.ts"])
-  ).toEqual(["images", "vandallabs", "brunabraz", "pedrohenridesign"])
+  ).toEqual([
+    "images",
+    "vandallabs",
+    "brunabraz",
+    "kapitaldosdoces",
+    "pedrohenridesign",
+  ])
 })
 
 test("does not duplicate CMS sites that are already affected", () => {
@@ -52,7 +59,7 @@ test("does not duplicate CMS sites that are already affected", () => {
       ["pedrohenridesign", "vandallabs", "brunabraz"],
       ["scripts/cms-rollout-data.ts"]
     )
-  ).toEqual(["pedrohenridesign", "vandallabs", "brunabraz"])
+  ).toEqual(["pedrohenridesign", "vandallabs", "brunabraz", "kapitaldosdoces"])
 })
 
 test("a site migration change keeps only its owning site", () => {
@@ -76,6 +83,7 @@ test("CLI prints the affected apps for Moon changed files", () => {
     "images",
     "vandallabs",
     "brunabraz",
+    "kapitaldosdoces",
     "pedrohenridesign",
   ])
 })

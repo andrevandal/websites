@@ -41,7 +41,7 @@ runs:
     # wrong checkout then fails in seconds, long before the first production
     # database change.
     - name: Verify checkout is the promoted commit
-      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz' || inputs.target == 'kapitaldosdoces'
       shell: bash
       env:
         PROMOTED_SHA: ${{ inputs.sha }}
@@ -54,7 +54,7 @@ runs:
         fi
 
     - name: Fetch production secrets from Infisical
-      if: inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign'
+      if: inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign' || inputs.target == 'kapitaldosdoces'
       uses: Infisical/secrets-action@v1.0.18
       with:
         method: oidc
@@ -120,14 +120,14 @@ runs:
     # builds. It is a tool of the job, not of the artifact, and fails here
     # rather than after the core migrations.
     - name: Build rollout storage client
-      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz' || inputs.target == 'kapitaldosdoces'
       shell: bash
       run: moon run sun-ui-emdash:build
 
     # Core migrations run before the new Version exists, so a Worker that only
     # checks (migrations.runtime: "check") never meets an unmigrated database.
     - name: Apply EmDash migrations (production)
-      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz' || inputs.target == 'kapitaldosdoces'
       shell: bash
       run: >-
         bun scripts/deploy.ts migrate ${{ inputs.target }}
@@ -137,7 +137,7 @@ runs:
     # Rollouts follow the core migrations they build on and, like them, finish
     # before the new Version exists. No rebuild: the artifact is untouched.
     - name: Apply CMS rollouts (production)
-      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz'
+      if: inputs.target == 'pedrohenridesign' || inputs.target == 'brunabraz' || inputs.target == 'kapitaldosdoces'
       shell: bash
       run: bun scripts/deploy.ts rollout --site ${{ inputs.target }} --stage production
 

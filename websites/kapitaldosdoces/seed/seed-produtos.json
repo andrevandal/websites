@@ -1,0 +1,3014 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "defaultLocale": "pt-BR",
+  "meta": {
+    "name": "Kapital dos Doces produtos",
+    "description": "Initial products from the distributor's catalogue list",
+    "author": "websites"
+  },
+  "content": {
+    "marcas": [
+      {
+        "id": "marca-amendolandia",
+        "slug": "amendolandia",
+        "status": "published",
+        "data": {
+          "title": "Amendolândia",
+          "ordem": 1
+        }
+      },
+      {
+        "id": "marca-macedo",
+        "slug": "macedo",
+        "status": "published",
+        "data": {
+          "title": "Macedo",
+          "ordem": 2
+        }
+      },
+      {
+        "id": "marca-manamel",
+        "slug": "manamel",
+        "status": "published",
+        "data": {
+          "title": "Manamel",
+          "ordem": 3
+        }
+      }
+    ],
+    "produtos": [
+      {
+        "id": "produto-001",
+        "slug": "macedo-molecao-pote",
+        "status": "published",
+        "data": {
+          "title": "Molecão (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_molecao-pote-25un.png",
+              "filename": "macedo_molecao-pote-25un.png",
+              "alt": "Molecão (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 25,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-002",
+        "slug": "macedo-chocope-pote",
+        "status": "published",
+        "data": {
+          "title": "Chocopé (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_chocope-pote-25un.png",
+              "filename": "macedo_chocope-pote-25un.png",
+              "alt": "Chocopé (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 25,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-003",
+        "slug": "macedo-pacoca-caseira-pote-25un",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira (pote 25un)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoca-caseira-pote-25un.png",
+              "filename": "macedo_pacoca-caseira-pote-25un.png",
+              "alt": "Paçoca Caseira (pote 25un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 25,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-004",
+        "slug": "macedo-negobom-600g",
+        "status": "published",
+        "data": {
+          "title": "Negobom 600g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_negobom-50un-600g.png",
+              "filename": "macedo_negobom-50un-600g.png",
+              "alt": "Negobom 600g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 600,
+          "caixa": "Fardo com 20 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-005",
+        "slug": "macedo-negobom-1kg",
+        "status": "published",
+        "data": {
+          "title": "Negobom 1kg",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_negobom-35un-1000g.png",
+              "filename": "macedo_negobom-35un-1000g.png",
+              "alt": "Negobom 1kg"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 35,
+          "peso_total_g": 1000,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-006",
+        "slug": "macedo-pe-de-moleque-crocante-pote",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque Crocante (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moleque-crocante-pote-35un.png",
+              "filename": "macedo_pe-de-moleque-crocante-pote-35un.png",
+              "alt": "Pé de Moleque Crocante (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 35,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-007",
+        "slug": "macedo-fondant-de-leite-pote",
+        "status": "published",
+        "data": {
+          "title": "Fondant de Leite (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_fondant-de-leite-pote-25un-1250g.png",
+              "filename": "macedo_fondant-de-leite-pote-25un-1250g.png",
+              "alt": "Fondant de Leite (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 25,
+          "peso_total_g": 1250,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-008",
+        "slug": "macedo-pacoca-caseira-pote-20un",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira (pote 20un)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoca-caseira-pote-20un-1100g.png",
+              "filename": "macedo_pacoca-caseira-pote-20un-1100g.png",
+              "alt": "Paçoca Caseira (pote 20un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-009",
+        "slug": "macedo-bananada-lisa-pote",
+        "status": "published",
+        "data": {
+          "title": "Bananada Lisa (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-lisa-pote-40un-1500g.png",
+              "filename": "macedo_bananada-lisa-pote-40un-1500g.png",
+              "alt": "Bananada Lisa (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 40,
+          "peso_total_g": 1500,
+          "caixa": "caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-010",
+        "slug": "macedo-bananada-cristalizada-pote",
+        "status": "published",
+        "data": {
+          "title": "Bananada Cristalizada (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-cristalizada-pote-40un-1600g.png",
+              "filename": "macedo_bananada-cristalizada-pote-40un-1600g.png",
+              "alt": "Bananada Cristalizada (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 40,
+          "peso_total_g": 1600,
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-011",
+        "slug": "macedo-bananada-cristalizada-900g",
+        "status": "published",
+        "data": {
+          "title": "Bananada Cristalizada 900g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-cristalizada-50un-900g.png",
+              "filename": "macedo_bananada-cristalizada-50un-900g.png",
+              "alt": "Bananada Cristalizada 900g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-012",
+        "slug": "macedo-bananada-com-acai-900g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Açaí 900g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-acai-50un-900g.png",
+              "filename": "macedo_bananada-com-acai-50un-900g.png",
+              "alt": "Bananada com Açaí 900g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-013",
+        "slug": "macedo-bananada-com-abacaxi-900g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Abacaxi 900g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-abacaxi-50un-900g.png",
+              "filename": "macedo_bananada-com-abacaxi-50un-900g.png",
+              "alt": "Bananada com Abacaxi 900g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-014",
+        "slug": "macedo-pe-de-moca-pote-alto",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça (pote alto)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moca-pote-alto-20un-1100g.png",
+              "filename": "macedo_pe-de-moca-pote-alto-20un-1100g.png",
+              "alt": "Pé de Moça (pote alto)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-015",
+        "slug": "macedo-molecao-2kg-barra",
+        "status": "published",
+        "data": {
+          "title": "Molecão 2kg (barra)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_molecao-barra-50un-2000g.png",
+              "filename": "macedo_molecao-barra-50un-2000g.png",
+              "alt": "Molecão 2kg (barra)"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 50,
+          "peso_total_g": 2000,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-016",
+        "slug": "macedo-pe-de-moca-pote-baixo",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça (pote baixo)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moca-pote-baixo-20un-1100g.png",
+              "filename": "macedo_pe-de-moca-pote-baixo-20un-1100g.png",
+              "alt": "Pé de Moça (pote baixo)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-017",
+        "slug": "macedo-bananada-com-morango-900g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Morango 900g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-morango-50un-900g.png",
+              "filename": "macedo_bananada-com-morango-50un-900g.png",
+              "alt": "Bananada com Morango 900g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-018",
+        "slug": "macedo-bananada-com-goiaba-900g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Goiaba 900g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-goiaba-50un-900g.png",
+              "filename": "macedo_bananada-com-goiaba-50un-900g.png",
+              "alt": "Bananada com Goiaba 900g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-019",
+        "slug": "macedo-pacoquinha-900g-display",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha 900g (display)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-display-50un-900g.png",
+              "filename": "macedo_pacoquinha-display-50un-900g.png",
+              "alt": "Paçoquinha 900g (display)"
+            }
+          },
+          "embalagem": "display",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Caixa c/ 12 Display",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-020",
+        "slug": "macedo-pacoquinha-900g-pote",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha 900g (pote)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-pote-50un-900g.png",
+              "filename": "macedo_pacoquinha-pote-50un-900g.png",
+              "alt": "Paçoquinha 900g (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 50,
+          "peso_total_g": 900,
+          "caixa": "Caixa com 06 potes",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-021",
+        "slug": "macedo-pacoquinha-1-800kg-caixa-fechada",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha 1,800kg (caixa fechada)",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-caixa-100un-1800g.png",
+              "filename": "macedo_pacoquinha-caixa-100un-1800g.png",
+              "alt": "Paçoquinha 1,800kg (caixa fechada)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 100,
+          "peso_total_g": 1800,
+          "caixa": "Caixa fechada",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-022",
+        "slug": "macedo-bananada-800g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 800g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-800g.png",
+              "filename": "macedo_bananada-50un-800g.png",
+              "alt": "Bananada 800g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 800,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-023",
+        "slug": "macedo-goiabada-800g",
+        "status": "published",
+        "data": {
+          "title": "Goiabada 800g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_goiabada-50un-800g.png",
+              "filename": "macedo_goiabada-50un-800g.png",
+              "alt": "Goiabada 800g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 800,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-024",
+        "slug": "macedo-bananada-1-500g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 1,500g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-1500g.png",
+              "filename": "macedo_bananada-50un-1500g.png",
+              "alt": "Bananada 1,500g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 1500,
+          "caixa": "Fardo com 8 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-025",
+        "slug": "macedo-geleia-1kg",
+        "status": "published",
+        "data": {
+          "title": "Geleia 1kg",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_geleia-50un-1000g.png",
+              "filename": "macedo_geleia-50un-1000g.png",
+              "alt": "Geleia 1kg"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 1000,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-026",
+        "slug": "macedo-geleia-920g",
+        "status": "published",
+        "data": {
+          "title": "Geleia 920g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_geleia-50un-920g.png",
+              "filename": "macedo_geleia-50un-920g.png",
+              "alt": "Geleia 920g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 920,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-027",
+        "slug": "macedo-bananada-2-800g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 2,800g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-2800g.png",
+              "filename": "macedo_bananada-50un-2800g.png",
+              "alt": "Bananada 2,800g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 2800,
+          "caixa": "Fardo com 5pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-028",
+        "slug": "macedo-bananada-2-500g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 2,500g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-2500g.png",
+              "filename": "macedo_bananada-50un-2500g.png",
+              "alt": "Bananada 2,500g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 2500,
+          "caixa": "Fardo com 6 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-029",
+        "slug": "macedo-bananada-1-150g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 1,150g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-20un-1150g.png",
+              "filename": "macedo_bananada-20un-1150g.png",
+              "alt": "Bananada 1,150g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 1150,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-030",
+        "slug": "macedo-bananada-com-abacaxi-1-150g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Abacaxi 1,150g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-abacaxi-20un-1150g.png",
+              "filename": "macedo_bananada-com-abacaxi-20un-1150g.png",
+              "alt": "Bananada com Abacaxi 1,150g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 1150,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-031",
+        "slug": "macedo-bananada-com-goiaba-1-150g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Goiaba 1,150g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-goiaba-20un-1150g.png",
+              "filename": "macedo_bananada-com-goiaba-20un-1150g.png",
+              "alt": "Bananada com Goiaba 1,150g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 1150,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-032",
+        "slug": "macedo-bananada-zero-550g",
+        "status": "published",
+        "data": {
+          "title": "Bananada Zero 550g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-zero-20un-550g.png",
+              "filename": "macedo_bananada-zero-20un-550g.png",
+              "alt": "Bananada Zero 550g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 550,
+          "caixa": "Fardo com 20 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-033",
+        "slug": "macedo-bananada-com-acai-1-150g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Açaí 1,150g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-acai-20un-1150g.png",
+              "filename": "macedo_bananada-com-acai-20un-1150g.png",
+              "alt": "Bananada com Açaí 1,150g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 1150,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-034",
+        "slug": "macedo-bananada-com-morango-1-150g",
+        "status": "published",
+        "data": {
+          "title": "Bananada com Morango 1,150g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-morango-20un-1150g.png",
+              "filename": "macedo_bananada-com-morango-20un-1150g.png",
+              "alt": "Bananada com Morango 1,150g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 20,
+          "peso_total_g": 1150,
+          "caixa": "Fardo com 12 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-035",
+        "slug": "macedo-bananada-zero-300g",
+        "status": "published",
+        "data": {
+          "title": "Bananada Zero 300g",
+          "marca": "$ref:marca-macedo",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-zero-12un-300g.png",
+              "filename": "macedo_bananada-zero-12un-300g.png",
+              "alt": "Bananada Zero 300g"
+            }
+          },
+          "embalagem": "pacote",
+          "unidades": 12,
+          "peso_total_g": 300,
+          "caixa": "Fardo com 30 pcts",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-036",
+        "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate-branco",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça c/ cobertura de chocolate branco",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-branco-20un-1060g.png",
+              "filename": "manamel_pe-de-moca-cobertura-chocolate-branco-20un-1060g.png",
+              "alt": "Pé de Moça c/ cobertura de chocolate branco"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1060,
+          "caixa": "Cx. 6x1",
+          "codigo": "1209",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-037",
+        "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça c/ cobertura de chocolate",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-20un-1060g.png",
+              "filename": "manamel_pe-de-moca-cobertura-chocolate-20un-1060g.png",
+              "alt": "Pé de Moça c/ cobertura de chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1060,
+          "caixa": "Cx. 6x1",
+          "codigo": "1207",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-038",
+        "slug": "manamel-pe-de-moca",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-20un-1040g.png",
+              "filename": "manamel_pe-de-moca-20un-1040g.png",
+              "alt": "Pé de Moça"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1040,
+          "caixa": "Cx. 6x1",
+          "codigo": "001",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-039",
+        "slug": "manamel-pacocao-c-cobertura-de-chocolate-branco",
+        "status": "published",
+        "data": {
+          "title": "Paçocão c/ cobertura de chocolate branco",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-cobertura-chocolate-branco-20un-1100g.png",
+              "filename": "manamel_pacocao-cobertura-chocolate-branco-20un-1100g.png",
+              "alt": "Paçocão c/ cobertura de chocolate branco"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "785",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-040",
+        "slug": "manamel-pacocao-c-cobertura-de-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Paçocão c/ cobertura de chocolate",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-cobertura-chocolate-20un-1100g.png",
+              "filename": "manamel_pacocao-cobertura-chocolate-20un-1100g.png",
+              "alt": "Paçocão c/ cobertura de chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "330",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-041",
+        "slug": "manamel-pacocao",
+        "status": "published",
+        "data": {
+          "title": "Paçocão",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-20un-1060g.png",
+              "filename": "manamel_pacocao-20un-1060g.png",
+              "alt": "Paçocão"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1060,
+          "caixa": "Cx. 6x1",
+          "codigo": "002",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-042",
+        "slug": "manamel-rolhao-c-cobertura-de-chocolate-branco",
+        "status": "published",
+        "data": {
+          "title": "Rolhão c/ cobertura de chocolate branco",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_rolhao-cobertura-chocolate-branco-20un-1100g.png",
+              "filename": "manamel_rolhao-cobertura-chocolate-branco-20un-1100g.png",
+              "alt": "Rolhão c/ cobertura de chocolate branco"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "788",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-043",
+        "slug": "manamel-big-rolha",
+        "status": "published",
+        "data": {
+          "title": "Big Rolha",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_big-rolha-20un-1020g.png",
+              "filename": "manamel_big-rolha-20un-1020g.png",
+              "alt": "Big Rolha"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Cx. 6x1",
+          "codigo": "003",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-044",
+        "slug": "manamel-rolhao-c-cobertura-de-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Rolhão c/ cobertura de chocolate",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_rolhao-cobertura-chocolate-20un-1100g.png",
+              "filename": "manamel_rolhao-cobertura-chocolate-20un-1100g.png",
+              "alt": "Rolhão c/ cobertura de chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "327",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-045",
+        "slug": "manamel-rolhinha-c-cobertura-de-chocolate-branco",
+        "status": "published",
+        "data": {
+          "title": "Rolhinha c/ cobertura de chocolate branco",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_rolhinha-cobertura-chocolate-branco-54un-1020g.png",
+              "filename": "manamel_rolhinha-cobertura-chocolate-branco-54un-1020g.png",
+              "alt": "Rolhinha c/ cobertura de chocolate branco"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 54,
+          "peso_total_g": 1020,
+          "caixa": "Cx. 6x1",
+          "codigo": "787",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-046",
+        "slug": "manamel-rolhinha-c-cobertura-de-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Rolhinha c/ cobertura de chocolate",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_rolhinha-cobertura-chocolate-54un-1020g.png",
+              "filename": "manamel_rolhinha-cobertura-chocolate-54un-1020g.png",
+              "alt": "Rolhinha c/ cobertura de chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 54,
+          "peso_total_g": 1020,
+          "caixa": "Cx. 6x1",
+          "codigo": "325",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-047",
+        "slug": "manamel-pacoca-rolhinha",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Rolhinha",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoca-rolhinha-65un-1040g.png",
+              "filename": "manamel_pacoca-rolhinha-65un-1040g.png",
+              "alt": "Paçoca Rolhinha"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 65,
+          "peso_total_g": 1040,
+          "caixa": "Cx. 6x1",
+          "codigo": "329",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-048",
+        "slug": "manamel-maria-mole-c-cobertura-de-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Maria Mole c/ cobertura de chocolate",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_maria-mole-cobertura-chocolate-20un-740g.png",
+              "filename": "manamel_maria-mole-cobertura-chocolate-20un-740g.png",
+              "alt": "Maria Mole c/ cobertura de chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 740,
+          "caixa": "Cx. 6x1",
+          "codigo": "605",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-049",
+        "slug": "manamel-maria-mole-c-cobertura-de-chocolate-e-aroma-de-morango",
+        "status": "published",
+        "data": {
+          "title": "Maria Mole c/ cobertura de chocolate e aroma de morango",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_maria-mole-cobertura-chocolate-aroma-morango-20un-740g.png",
+              "filename": "manamel_maria-mole-cobertura-chocolate-aroma-morango-20un-740g.png",
+              "alt": "Maria Mole c/ cobertura de chocolate e aroma de morango"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 740,
+          "caixa": "Cx. 6x1",
+          "codigo": "659",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-050",
+        "slug": "manamel-chococreme",
+        "status": "published",
+        "data": {
+          "title": "Chococreme",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_chococreme-50un-1020g.png",
+              "filename": "manamel_chococreme-50un-1020g.png",
+              "alt": "Chococreme"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 50,
+          "peso_total_g": 1020,
+          "caixa": "Cx. 6x1",
+          "codigo": "682",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-051",
+        "slug": "manamel-pacoquinha-display",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Display",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoquinha-display-50un-1100g.png",
+              "filename": "manamel_pacoquinha-display-50un-1100g.png",
+              "alt": "Paçoquinha Display"
+            }
+          },
+          "embalagem": "display",
+          "unidades": 50,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "729",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-052",
+        "slug": "manamel-rolhinha-pura-caixa",
+        "status": "published",
+        "data": {
+          "title": "Rolhinha Pura (caixa)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "alt": "Rolhinha Pura (caixa)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 100,
+          "caixa": "Caixa c/ 100 unidades",
+          "codigo": "512",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-053",
+        "slug": "manamel-rolhinha-c-cobertura-de-chocolate-caixa",
+        "status": "published",
+        "data": {
+          "title": "Rolhinha c/ cobertura de chocolate (caixa)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "alt": "Rolhinha c/ cobertura de chocolate (caixa)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 100,
+          "caixa": "Caixa c/ 100 unidades",
+          "codigo": "650",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-054",
+        "slug": "manamel-rolhinha-c-cobertura-de-chocolate-branco-caixa",
+        "status": "published",
+        "data": {
+          "title": "Rolhinha c/ cobertura de chocolate branco (caixa)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "alt": "Rolhinha c/ cobertura de chocolate branco (caixa)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 100,
+          "caixa": "Caixa c/ 100 unidades",
+          "codigo": "835",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-055",
+        "slug": "manamel-pacoquinha-embrulhada-caixa-102un",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Embrulhada (caixa 102un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "alt": "Paçoquinha Embrulhada (caixa 102un)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 102,
+          "caixa": "Caixa c/ 102 unidades",
+          "codigo": "491",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-056",
+        "slug": "manamel-pacoquinha-embrulhada-caixa-204un",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Embrulhada (caixa 204un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
+              "alt": "Paçoquinha Embrulhada (caixa 204un)"
+            }
+          },
+          "embalagem": "caixa",
+          "unidades": 204,
+          "caixa": "Caixa c/ 204 unidades",
+          "codigo": "681",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-057",
+        "slug": "manamel-pacoquinha-pote",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha (pote)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoquinha-pote-50un-1100g.png",
+              "filename": "manamel_pacoquinha-pote-50un-1100g.png",
+              "alt": "Paçoquinha (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 50,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "238",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-058",
+        "slug": "manamel-pacocao-caseiro",
+        "status": "published",
+        "data": {
+          "title": "Paçocão Caseiro",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-caseiro-20un-1400g.png",
+              "filename": "manamel_pacocao-caseiro-20un-1400g.png",
+              "alt": "Paçocão Caseiro"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1400,
+          "caixa": "Cx. 6x1",
+          "codigo": "057",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-059",
+        "slug": "manamel-molecao",
+        "status": "published",
+        "data": {
+          "title": "Molecão",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_molecao-20un-1400g.png",
+              "filename": "manamel_molecao-20un-1400g.png",
+              "alt": "Molecão"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1400,
+          "caixa": "Cx. 6x1",
+          "codigo": "280",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-060",
+        "slug": "manamel-molecao-pote-baixo",
+        "status": "published",
+        "data": {
+          "title": "Molecão (pote baixo)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_molecao-pote-baixo-20un-1060g.png",
+              "filename": "manamel_molecao-pote-baixo-20un-1060g.png",
+              "alt": "Molecão (pote baixo)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1060,
+          "caixa": "Cx. 6x1",
+          "codigo": "1370",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-061",
+        "slug": "manamel-geleia-de-mocoto",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Mocotó",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_geleia-de-mocoto-20un-700g.png",
+              "filename": "manamel_geleia-de-mocoto-20un-700g.png",
+              "alt": "Geleia de Mocotó"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 700,
+          "caixa": "Cx. 6x1",
+          "codigo": "015",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-062",
+        "slug": "manamel-pe-de-moleque",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moleque-20un-1100g.png",
+              "filename": "manamel_pe-de-moleque-20un-1100g.png",
+              "alt": "Pé de Moleque"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "046",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-063",
+        "slug": "manamel-pe-de-moleque-800g",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque (800g)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moleque-20un-800g.png",
+              "filename": "manamel_pe-de-moleque-20un-800g.png",
+              "alt": "Pé de Moleque (800g)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 800,
+          "caixa": "Cx. 6x1",
+          "codigo": "1346",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-064",
+        "slug": "manamel-pacocao-caseiro-60un",
+        "status": "published",
+        "data": {
+          "title": "Paçocão Caseiro (60un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-caseiro-60un-1900g.png",
+              "filename": "manamel_pacocao-caseiro-60un-1900g.png",
+              "alt": "Paçocão Caseiro (60un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 60,
+          "peso_total_g": 1900,
+          "caixa": "Cx. 8x1",
+          "codigo": "097",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-065",
+        "slug": "manamel-barra-amendoim-crocante",
+        "status": "published",
+        "data": {
+          "title": "Barra Amendoim Crocante",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_barra-amendoim-crocante-1un-100g.png",
+              "filename": "manamel_barra-amendoim-crocante-1un-100g.png",
+              "alt": "Barra Amendoim Crocante"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 1,
+          "peso_unidade_g": 100,
+          "caixa": "Cx. 30x1",
+          "codigo": "1019",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-066",
+        "slug": "manamel-pacoca-caseira-no-espeto",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira no Espeto",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoca-caseira-espeto-35un-90g.png",
+              "filename": "manamel_pacoca-caseira-espeto-35un-90g.png",
+              "alt": "Paçoca Caseira no Espeto"
+            }
+          },
+          "embalagem": "espeto",
+          "unidades": 35,
+          "peso_unidade_g": 90,
+          "caixa": "Cx. 2x1",
+          "codigo": "1313",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-067",
+        "slug": "manamel-barra-pacoca-caseira",
+        "status": "published",
+        "data": {
+          "title": "Barra Paçoca Caseira",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_barra-pacoca-caseira-1un-130g.png",
+              "filename": "manamel_barra-pacoca-caseira-1un-130g.png",
+              "alt": "Barra Paçoca Caseira"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 1,
+          "peso_unidade_g": 130,
+          "caixa": "Cx. 30x1",
+          "codigo": "1018",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-068",
+        "slug": "manamel-barra-pe-de-moleque",
+        "status": "published",
+        "data": {
+          "title": "Barra Pé de Moleque",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_barra-pe-de-moleque-1un-130g.png",
+              "filename": "manamel_barra-pe-de-moleque-1un-130g.png",
+              "alt": "Barra Pé de Moleque"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 1,
+          "peso_unidade_g": 130,
+          "caixa": "Cx. 30x1",
+          "codigo": "1017",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-069",
+        "slug": "manamel-ab-misto-e-ab-vermelho",
+        "status": "published",
+        "data": {
+          "title": "AB Misto e AB Vermelho",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_ab-misto-e-vermelho-20un.png",
+              "filename": "manamel_ab-misto-e-vermelho-20un.png",
+              "alt": "AB Misto e AB Vermelho"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "122 / 145",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-070",
+        "slug": "manamel-geleia-de-banana",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Banana",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_geleia-de-banana-20un-1200g.png",
+              "filename": "manamel_geleia-de-banana-20un-1200g.png",
+              "alt": "Geleia de Banana"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "014",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-071",
+        "slug": "manamel-geleia-de-fruta",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Fruta",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_geleia-de-fruta-20un.png",
+              "filename": "manamel_geleia-de-fruta-20un.png",
+              "alt": "Geleia de Fruta"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "008",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-072",
+        "slug": "manamel-torrone",
+        "status": "published",
+        "data": {
+          "title": "Torrone",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_torrone-20un.png",
+              "filename": "manamel_torrone-20un.png",
+              "alt": "Torrone"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "016",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-073",
+        "slug": "manamel-bolacha-manamel-sortidas",
+        "status": "published",
+        "data": {
+          "title": "Bolacha Manamel Sortidas",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_bolacha-sortidas-pote-400g.png",
+              "filename": "manamel_bolacha-sortidas-pote-400g.png",
+              "alt": "Bolacha Manamel Sortidas"
+            }
+          },
+          "embalagem": "pote",
+          "peso_total_g": 400,
+          "caixa": "Cx. 12x1",
+          "codigo": "720",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-074",
+        "slug": "manamel-ab-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "AB (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "AB (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 550,
+          "caixa": "Cx. 12x1",
+          "codigo": "125",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-075",
+        "slug": "manamel-geleia-de-banana-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Banana (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Geleia de Banana (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 600,
+          "caixa": "Cx. 12x1",
+          "codigo": "224",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-076",
+        "slug": "manamel-geleia-de-fruta-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Fruta (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Geleia de Fruta (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 600,
+          "caixa": "Cx. 12x1",
+          "codigo": "130",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-077",
+        "slug": "manamel-geleia-de-mocoto-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Mocotó (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Geleia de Mocotó (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 350,
+          "caixa": "Cx. 12x1",
+          "codigo": "126",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-078",
+        "slug": "manamel-molecao-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Molecão (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Molecão (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 530,
+          "caixa": "Cx. 12x1",
+          "codigo": "1469",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-079",
+        "slug": "manamel-pacocao-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Paçocão (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Paçocão (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 530,
+          "caixa": "Cx. 12x1",
+          "codigo": "144",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-080",
+        "slug": "manamel-pe-de-moca-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Pé de Moça (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 520,
+          "caixa": "Cx. 12x1",
+          "codigo": "143",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-081",
+        "slug": "manamel-pe-de-moleque-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Pé de Moleque (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 400,
+          "caixa": "Cx. 12x1",
+          "codigo": "1342",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-082",
+        "slug": "manamel-pe-de-moleque-pote-10un-2",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Pé de Moleque (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 550,
+          "caixa": "Cx. 12x1",
+          "codigo": "359",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-083",
+        "slug": "manamel-big-rolha-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Big Rolha (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Big Rolha (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 510,
+          "caixa": "Cx. 12x1",
+          "codigo": "1096",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-084",
+        "slug": "manamel-torrone-pote-10un",
+        "status": "published",
+        "data": {
+          "title": "Torrone (pote 10un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
+              "filename": "manamel_potes-10un-sortidos.png",
+              "alt": "Torrone (pote 10un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 10,
+          "peso_total_g": 480,
+          "caixa": "Cx. 12x1",
+          "codigo": "139",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-085",
+        "slug": "manamel-molecao-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Molecão (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_molecao-30un-1200g.png",
+              "filename": "manamel_molecao-30un-1200g.png",
+              "alt": "Molecão (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1512",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-086",
+        "slug": "manamel-pacocao-caseiro-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Paçocão Caseiro (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-caseiro-30un-1200g.png",
+              "filename": "manamel_pacocao-caseiro-30un-1200g.png",
+              "alt": "Paçocão Caseiro (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1454",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-087",
+        "slug": "manamel-pe-de-moleque-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moleque-30un-1200g.png",
+              "filename": "manamel_pe-de-moleque-30un-1200g.png",
+              "alt": "Pé de Moleque (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1453",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-088",
+        "slug": "manamel-pe-de-moca-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-30un-1200g.png",
+              "filename": "manamel_pe-de-moca-30un-1200g.png",
+              "alt": "Pé de Moça (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1452",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-089",
+        "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça c/ cobertura de chocolate (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-30un-1200g.png",
+              "filename": "manamel_pe-de-moca-cobertura-chocolate-30un-1200g.png",
+              "alt": "Pé de Moça c/ cobertura de chocolate (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1501",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-090",
+        "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate-branco-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça c/ cobertura de chocolate branco (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-branco-30un-1200g.png",
+              "filename": "manamel_pe-de-moca-cobertura-chocolate-branco-30un-1200g.png",
+              "alt": "Pé de Moça c/ cobertura de chocolate branco (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "1540",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-091",
+        "slug": "manamel-doce-de-leite-em-po-brigadeiro-beijinho",
+        "status": "published",
+        "data": {
+          "title": "Doce de Leite em Pó Brigadeiro/Beijinho",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-de-leite-em-po-brigadeiro-beijinho-19un.png",
+              "filename": "manamel_doce-de-leite-em-po-brigadeiro-beijinho-19un.png",
+              "alt": "Doce de Leite em Pó Brigadeiro/Beijinho"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 19,
+          "caixa": "Cx. 6x1",
+          "codigo": "1268",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-092",
+        "slug": "manamel-doce-de-leite-em-po-frutikas",
+        "status": "published",
+        "data": {
+          "title": "Doce de Leite em Pó Frutikas",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-de-leite-em-po-frutikas-40un.png",
+              "filename": "manamel_doce-de-leite-em-po-frutikas-40un.png",
+              "alt": "Doce de Leite em Pó Frutikas"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 40,
+          "caixa": "Cx. 6x1",
+          "codigo": "1261",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-093",
+        "slug": "manamel-doce-de-leite-em-po-recheado-com-brigadeiro",
+        "status": "published",
+        "data": {
+          "title": "Doce de Leite em Pó Recheado com Brigadeiro",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-de-leite-em-po-recheado-brigadeiro-20un.png",
+              "filename": "manamel_doce-de-leite-em-po-recheado-brigadeiro-20un.png",
+              "alt": "Doce de Leite em Pó Recheado com Brigadeiro"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "1266",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-094",
+        "slug": "manamel-doce-de-leite-em-po-recheado-com-goiabada",
+        "status": "published",
+        "data": {
+          "title": "Doce de Leite em Pó Recheado com Goiabada",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-de-leite-em-po-recheado-goiabada-20un.png",
+              "filename": "manamel_doce-de-leite-em-po-recheado-goiabada-20un.png",
+              "alt": "Doce de Leite em Pó Recheado com Goiabada"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "1267",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-095",
+        "slug": "manamel-foundant-de-leite-puro",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Leite Puro",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_foundant-de-leite-puro-20un-1100g.png",
+              "filename": "manamel_foundant-de-leite-puro-20un-1100g.png",
+              "alt": "Foundant de Leite Puro"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "796",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-096",
+        "slug": "manamel-foundant-de-leite-com-coco",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Leite com Coco",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_foundant-de-leite-coco-20un-1100g.png",
+              "filename": "manamel_foundant-de-leite-coco-20un-1100g.png",
+              "alt": "Foundant de Leite com Coco"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "795",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-097",
+        "slug": "manamel-foundant-de-leite-pingo",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Leite Pingo",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_foundant-de-leite-pingo-20un.png",
+              "filename": "manamel_foundant-de-leite-pingo-20un.png",
+              "alt": "Foundant de Leite Pingo"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "794",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-098",
+        "slug": "manamel-doce-de-leite-em-po-leitinho",
+        "status": "published",
+        "data": {
+          "title": "Doce de Leite em Pó Leitinho",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-de-leite-em-po-leitinho-20un.png",
+              "filename": "manamel_doce-de-leite-em-po-leitinho-20un.png",
+              "alt": "Doce de Leite em Pó Leitinho"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "1284",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-099",
+        "slug": "manamel-foundant-pingo-de-leite-pote-500g",
+        "status": "published",
+        "data": {
+          "title": "Foundant Pingo de Leite (pote 500g)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_foundant-pingo-de-leite-pote-500g.png",
+              "filename": "manamel_foundant-pingo-de-leite-pote-500g.png",
+              "alt": "Foundant Pingo de Leite (pote 500g)"
+            }
+          },
+          "embalagem": "pote",
+          "peso_total_g": 500,
+          "caixa": "Cx. 12x1",
+          "codigo": "1259",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-100",
+        "slug": "manamel-cocada-branca",
+        "status": "published",
+        "data": {
+          "title": "Cocada Branca",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-branca-20un.png",
+              "filename": "manamel_cocada-branca-20un.png",
+              "alt": "Cocada Branca"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "1211",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-101",
+        "slug": "manamel-cocada-mista-pote-20un",
+        "status": "published",
+        "data": {
+          "title": "Cocada Mista (pote 20un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-mista-20un.png",
+              "filename": "manamel_cocada-mista-20un.png",
+              "alt": "Cocada Mista (pote 20un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "1214",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-102",
+        "slug": "manamel-cocada-mista-pote-30un",
+        "status": "published",
+        "data": {
+          "title": "Cocada Mista (pote 30un)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-mista-30un-1200g.png",
+              "filename": "manamel_cocada-mista-30un-1200g.png",
+              "alt": "Cocada Mista (pote 30un)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1200,
+          "caixa": "Cx. 6x1",
+          "codigo": "547",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-103",
+        "slug": "manamel-cocada-caseira-assada",
+        "status": "published",
+        "data": {
+          "title": "Cocada Caseira Assada",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-caseira-assada-20un.png",
+              "filename": "manamel_cocada-caseira-assada-20un.png",
+              "alt": "Cocada Caseira Assada"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "885",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-104",
+        "slug": "manamel-biriba-palito",
+        "status": "published",
+        "data": {
+          "title": "Biriba Palito",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_biriba-palito-40un.png",
+              "filename": "manamel_biriba-palito-40un.png",
+              "alt": "Biriba Palito"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 40,
+          "caixa": "Cx. 6x1",
+          "codigo": "1264",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-105",
+        "slug": "manamel-doce-com-massa-de-batata-sabor-milho-verde",
+        "status": "published",
+        "data": {
+          "title": "Doce com Massa de Batata Sabor Milho Verde",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_doce-massa-de-batata-milho-verde-20un-1020g.png",
+              "filename": "manamel_doce-massa-de-batata-milho-verde-20un-1020g.png",
+              "alt": "Doce com Massa de Batata Sabor Milho Verde"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Cx. 6x1",
+          "codigo": "1139",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-106",
+        "slug": "manamel-bombocado-display",
+        "status": "published",
+        "data": {
+          "title": "Bombocado (display)",
+          "marca": "$ref:marca-manamel",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_bombocado-display-18un.png",
+              "filename": "manamel_bombocado-display-18un.png",
+              "alt": "Bombocado (display)"
+            }
+          },
+          "embalagem": "display",
+          "unidades": 18,
+          "caixa": "Cx. 8x1",
+          "codigo": "459",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-107",
+        "slug": "amendolandia-pe-de-moca",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pe-de-moca-20un-1020g.png",
+              "filename": "amendolandia_pe-de-moca-20un-1020g.png",
+              "alt": "Pé de Moça"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "2",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-108",
+        "slug": "amendolandia-pe-de-moca-oitavado",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça Oitavado",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pe-de-moca-oitavado-20un-1020g.png",
+              "filename": "amendolandia_pe-de-moca-oitavado-20un-1020g.png",
+              "alt": "Pé de Moça Oitavado"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "1",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-109",
+        "slug": "amendolandia-choco-moca-premium",
+        "status": "published",
+        "data": {
+          "title": "Choco Moça Premium",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_choco-moca-premium-20un-1020g.png",
+              "filename": "amendolandia_choco-moca-premium-20un-1020g.png",
+              "alt": "Choco Moça Premium"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "505",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-110",
+        "slug": "amendolandia-pe-de-moleque-crocante",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque Crocante",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pe-de-moleque-crocante-30un-1050g.png",
+              "filename": "amendolandia_pe-de-moleque-crocante-30un-1050g.png",
+              "alt": "Pé de Moleque Crocante"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "6",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-111",
+        "slug": "amendolandia-pe-de-moleque-crocante-2",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque Crocante",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pe-de-moleque-crocante-20un-700g.png",
+              "filename": "amendolandia_pe-de-moleque-crocante-20un-700g.png",
+              "alt": "Pé de Moleque Crocante"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 700,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "561",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-112",
+        "slug": "amendolandia-choco-pe-crocante",
+        "status": "published",
+        "data": {
+          "title": "Choco Pé Crocante",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_choco-pe-crocante-30un-1050g.png",
+              "filename": "amendolandia_choco-pe-crocante-30un-1050g.png",
+              "alt": "Choco Pé Crocante"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "503",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-113",
+        "slug": "amendolandia-pacoca-caseira",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-caseira-30un-1500g.png",
+              "filename": "amendolandia_pacoca-caseira-30un-1500g.png",
+              "alt": "Paçoca Caseira"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "4",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-114",
+        "slug": "amendolandia-pacoca-caseira-2",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-caseira-20un-1000g.png",
+              "filename": "amendolandia_pacoca-caseira-20un-1000g.png",
+              "alt": "Paçoca Caseira"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1000,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "556",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-115",
+        "slug": "amendolandia-pacoca-lisa-gibi",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Lisa Gibi",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-lisa-gibi-30un-1500g.png",
+              "filename": "amendolandia_pacoca-lisa-gibi-30un-1500g.png",
+              "alt": "Paçoca Lisa Gibi"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "120",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-116",
+        "slug": "amendolandia-pacoca-molecao",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Molecão",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-molecao-30un-1500g.png",
+              "filename": "amendolandia_pacoca-molecao-30un-1500g.png",
+              "alt": "Paçoca Molecão"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "118",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-117",
+        "slug": "amendolandia-pacoca-caseira-palito",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira Palito",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-caseira-palito-30un-1500g.png",
+              "filename": "amendolandia_pacoca-caseira-palito-30un-1500g.png",
+              "alt": "Paçoca Caseira Palito"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "435",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-118",
+        "slug": "amendolandia-biriba",
+        "status": "published",
+        "data": {
+          "title": "Biriba",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_biriba-20un-1300g.png",
+              "filename": "amendolandia_biriba-20un-1300g.png",
+              "alt": "Biriba"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1300,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "7",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-119",
+        "slug": "amendolandia-barra-pacoca-caseira-2kg",
+        "status": "published",
+        "data": {
+          "title": "Barra Paçoca Caseira 2kg",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-caseira-50un-2000g.png",
+              "filename": "amendolandia_barra-pacoca-caseira-50un-2000g.png",
+              "alt": "Barra Paçoca Caseira 2kg"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 50,
+          "peso_total_g": 2000,
+          "caixa": "Caixa Com 6 Pacotes",
+          "codigo": "156",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-120",
+        "slug": "amendolandia-barra-pacoca-lisa-gibi-2kg",
+        "status": "published",
+        "data": {
+          "title": "Barra Paçoca Lisa Gibi 2kg",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-lisa-gibi-50un-2000g.png",
+              "filename": "amendolandia_barra-pacoca-lisa-gibi-50un-2000g.png",
+              "alt": "Barra Paçoca Lisa Gibi 2kg"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 50,
+          "peso_total_g": 2000,
+          "caixa": "Caixa Com 6 Pacotes",
+          "codigo": "153",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-121",
+        "slug": "amendolandia-barra-pacoca-molecao-2kg",
+        "status": "published",
+        "data": {
+          "title": "Barra Paçoca Molecão 2kg",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-molecao-50un-2000g.png",
+              "filename": "amendolandia_barra-pacoca-molecao-50un-2000g.png",
+              "alt": "Barra Paçoca Molecão 2kg"
+            }
+          },
+          "embalagem": "barra",
+          "unidades": 50,
+          "peso_total_g": 2000,
+          "caixa": "Caixa Com 6 Pacotes",
+          "codigo": "152",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-122",
+        "slug": "amendolandia-pacoca-espeto",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Espeto",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-espeto-35un.png",
+              "filename": "amendolandia_pacoca-espeto-35un.png",
+              "alt": "Paçoca Espeto"
+            }
+          },
+          "embalagem": "espeto",
+          "unidades": 35,
+          "caixa": "Caixa Com 2 Espetos",
+          "codigo": "439",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-123",
+        "slug": "amendolandia-pacoca-big-rolha",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Big Rolha",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoca-big-rolha-20un-1005g.png",
+              "filename": "amendolandia_pacoca-big-rolha-20un-1005g.png",
+              "alt": "Paçoca Big Rolha"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1005,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "341",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-124",
+        "slug": "amendolandia-pacoquinha-rolha-pote",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Rolha (pote)",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoquinha-rolha-pote-50un-800g.png",
+              "filename": "amendolandia_pacoquinha-rolha-pote-50un-800g.png",
+              "alt": "Paçoquinha Rolha (pote)"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 50,
+          "peso_total_g": 800,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "508",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-125",
+        "slug": "amendolandia-pacoquinha-rolha-display",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Rolha (display)",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoquinha-rolha-display-100un-1600g.png",
+              "filename": "amendolandia_pacoquinha-rolha-display-100un-1600g.png",
+              "alt": "Paçoquinha Rolha (display)"
+            }
+          },
+          "embalagem": "display",
+          "unidades": 100,
+          "peso_total_g": 1600,
+          "caixa": "Caixa Com 9 Displays",
+          "codigo": "418",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-126",
+        "slug": "amendolandia-doce-de-banana",
+        "status": "published",
+        "data": {
+          "title": "Doce de Banana",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_doce-de-banana-20un-1100g.png",
+              "filename": "amendolandia_doce-de-banana-20un-1100g.png",
+              "alt": "Doce de Banana"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "90",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-127",
+        "slug": "amendolandia-geleia-de-morango-e-laranja",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Morango e Laranja",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_geleia-de-morango-e-laranja-20un-1100g.png",
+              "filename": "amendolandia_geleia-de-morango-e-laranja-20un-1100g.png",
+              "alt": "Geleia de Morango e Laranja"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "114",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-128",
+        "slug": "amendolandia-doce-ab",
+        "status": "published",
+        "data": {
+          "title": "Doce AB",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_doce-ab-20un-1010g.png",
+              "filename": "amendolandia_doce-ab-20un-1010g.png",
+              "alt": "Doce AB"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1010,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "111",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-129",
+        "slug": "amendolandia-doce-ab-coracao-display",
+        "status": "published",
+        "data": {
+          "title": "Doce AB Coração (display)",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_doce-ab-coracao-display-50un-1400g.png",
+              "filename": "amendolandia_doce-ab-coracao-display-50un-1400g.png",
+              "alt": "Doce AB Coração (display)"
+            }
+          },
+          "embalagem": "display",
+          "unidades": 50,
+          "peso_total_g": 1400,
+          "caixa": "Caixa Com 12 Displays",
+          "codigo": "366",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-130",
+        "slug": "amendolandia-amendoim-salgado-com-pele",
+        "status": "published",
+        "data": {
+          "title": "Amendoim Salgado com Pele",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_amendoim-salgado-com-pele-1050g.png",
+              "filename": "amendolandia_amendoim-salgado-com-pele-1050g.png",
+              "alt": "Amendoim Salgado com Pele"
+            }
+          },
+          "embalagem": "pote",
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "392",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-131",
+        "slug": "amendolandia-amendoim-salgado-sem-pele",
+        "status": "published",
+        "data": {
+          "title": "Amendoim Salgado sem Pele",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_amendoim-salgado-sem-pele-1050g.png",
+              "filename": "amendolandia_amendoim-salgado-sem-pele-1050g.png",
+              "alt": "Amendoim Salgado sem Pele"
+            }
+          },
+          "embalagem": "pote",
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "393",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-132",
+        "slug": "amendolandia-pasta-integral-de-amendoim",
+        "status": "published",
+        "data": {
+          "title": "Pasta Integral de Amendoim",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pasta-integral-de-amendoim-1050g.png",
+              "filename": "amendolandia_pasta-integral-de-amendoim-1050g.png",
+              "alt": "Pasta Integral de Amendoim"
+            }
+          },
+          "embalagem": "pote",
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "299",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-133",
+        "slug": "amendolandia-foundant-de-beijinho",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Beijinho",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_foundant-de-beijinho-45un-1170g.png",
+              "filename": "amendolandia_foundant-de-beijinho-45un-1170g.png",
+              "alt": "Foundant de Beijinho"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 45,
+          "peso_total_g": 1170,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "495",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-134",
+        "slug": "amendolandia-foundant-de-leite",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Leite",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_foundant-de-leite-45un-1170g.png",
+              "filename": "amendolandia_foundant-de-leite-45un-1170g.png",
+              "alt": "Foundant de Leite"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 45,
+          "peso_total_g": 1170,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "373",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-135",
+        "slug": "amendolandia-foundant-de-leite-com-chocolate",
+        "status": "published",
+        "data": {
+          "title": "Foundant de Leite com Chocolate",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_foundant-de-leite-com-chocolate-45un-1170g.png",
+              "filename": "amendolandia_foundant-de-leite-com-chocolate-45un-1170g.png",
+              "alt": "Foundant de Leite com Chocolate"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 45,
+          "peso_total_g": 1170,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "497",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-136",
+        "slug": "amendolandia-pingo-de-leite",
+        "status": "published",
+        "data": {
+          "title": "Pingo de Leite",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pingo-de-leite-20un-900g.png",
+              "filename": "amendolandia_pingo-de-leite-20un-900g.png",
+              "alt": "Pingo de Leite"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 900,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "322",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-137",
+        "slug": "amendolandia-cocada-mista",
+        "status": "published",
+        "data": {
+          "title": "Cocada Mista",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_cocada-mista-20un-900g.png",
+              "filename": "amendolandia_cocada-mista-20un-900g.png",
+              "alt": "Cocada Mista"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 900,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "378",
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-138",
+        "slug": "amendolandia-quebra-queixo",
+        "status": "published",
+        "data": {
+          "title": "Quebra-Queixo",
+          "marca": "$ref:marca-amendolandia",
+          "imagem": {
+            "$media": {
+              "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_quebra-queixo-20un-900g.png",
+              "filename": "amendolandia_quebra-queixo-20un-900g.png",
+              "alt": "Quebra-Queixo"
+            }
+          },
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 900,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "332",
+          "ativo": false
+        }
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@ Installation synchronizes Moon projects. Local checks and standard builds do not
 - **`websites/brunabraz`** - Bruna Braz editorial website with EmDash.
 - **`websites/clinicamauricioaraujo`** - Clínica Maurício Araujo website.
 - **`websites/gruice`** - Gru Ice ice factory website.
+- **`websites/kapitaldosdoces`** - Kapital dos Doces product catalogue with EmDash.
 - **`websites/mjdtransporte`** - MJD Transporte placeholder website.
 - **`websites/pedrohenridesign`** - Pedro Henri Design portfolio with EmDash.
 - **`websites/transportugal`** - Transportugal logistics website.
@@ -38,7 +39,7 @@ Installation synchronizes Moon projects. Local checks and standard builds do not
 | [scripts](scripts)                                                   | Development, validation and deployment tools        |
 | [docs/guides](docs/guides)                                           | Local CMS, runtime configuration and preview guides |
 
-The website keys are `bellypao`, `brunabraz`, `clinicamauricioaraujo`, `gruice`, `mjdtransporte`, `pedrohenridesign`, `transportugal` and `vandallabs`. Bruna Braz and Pedro Henri Design use EmDash; the other six do not use a CMS. "Static site" here means non-CMS content, not Astro static output.
+The website keys are `bellypao`, `brunabraz`, `clinicamauricioaraujo`, `gruice`, `kapitaldosdoces`, `mjdtransporte`, `pedrohenridesign`, `transportugal` and `vandallabs`. Bruna Braz, Kapital dos Doces and Pedro Henri Design use EmDash; the other six do not use a CMS. "Static site" here means non-CMS content, not Astro static output.
 
 ## Develop and verify
 

@@ -1,0 +1,156 @@
+---
+import logo from "@assets/brand/horizontal_w-bg.webp"
+import seal from "@assets/brand/selo.svg"
+
+// Pages fill this slot with their own menu row (the catalogue's brands). It
+// is the last 3rem of the header and stays pinned when the rest slides
+// away. A forwarded empty slot still counts as present, so render it.
+const filters = (await Astro.slots.render("filters")).trim()
+---
+
+<header
+  data-site-header
+  class:list={[
+    "bg-brown ease-soft [&_:focus-visible]:outline-honey sticky top-0 z-20 text-white transition-transform duration-300 motion-reduce:transition-none print:hidden",
+    filters
+      ? "data-[hidden]:-translate-y-[calc(100%-3rem)]"
+      : "data-[hidden]:-translate-y-full",
+  ]}
+>
+  <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
+    <a
+      href="/catalogo"
+      aria-label="Kapital dos Doces, ir para o catálogo"
+      class="shrink-0 hover:opacity-80"
+    >
+      <!-- Phones get the compact seal so the search fits beside it. -->
+      <img
+        src={seal.src}
+        width={seal.width}
+        height={seal.height}
+        alt="Kapital dos Doces"
+        class="h-[50px] w-auto sm:hidden"
+      />
+      <img
+        src={logo.src}
+        width={logo.width}
+        height={logo.height}
+        alt="Kapital dos Doces"
+        class="hidden h-14 w-auto sm:block"
+      />
+    </a>
+    <!-- Outside the catalogue the form opens it with the search applied. -->
+    <form
+      action="/catalogo"
+      role="search"
+      class="relative min-w-0 flex-1 sm:mx-auto sm:max-w-xl"
+    >
+      <input
+        id="busca"
+        name="q"
+        type="search"
+        autocomplete="off"
+        aria-label="Buscar na Kapital dos Doces"
+        placeholder="Buscar na Kapital dos Doces"
+        class="text-brown placeholder:text-brown/70 h-12 w-full rounded-full border-2 border-white bg-white pr-12 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
+      />
+      <button
+        type="submit"
+        aria-label="Buscar"
+        class="text-brown hover:bg-brown/10 absolute inset-y-0 right-0 grid w-12 place-items-center rounded-full"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </button>
+    </form>
+    <!-- On phones the cart lives in the bar at the bottom of the screen. -->
+    <button
+      type="button"
+      data-cart-toggle
+      class="hover:text-honey relative hidden size-12 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/15 sm:grid"
+    >
+      <svg
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="21" r="1"></circle>
+        <circle cx="19" cy="21" r="1"></circle>
+        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+      </svg>
+      <span class="sr-only">Carrinho,</span>
+      <span
+        data-cart-count
+        class="bg-orange ring-brown absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold text-white ring-2"
+      >
+        0
+      </span>
+      <span class="sr-only">itens</span>
+    </button>
+  </div>
+  {filters && (
+    <div class="mx-auto max-w-6xl px-4">
+      <Fragment set:html={filters} />
+    </div>
+  )}
+</header>
+
+<script>
+  // Slides the header away while scrolling down and back on any scroll up.
+  const header = document.querySelector<HTMLElement>("[data-site-header]")
+  if (header) {
+    const STEP = 6 // px of movement that counts as a direction
+    let last = Math.max(scrollY, 0)
+    let queued = false
+
+    const update = () => {
+      queued = false
+      const y = Math.max(scrollY, 0)
+      // Near the top, or while typing in the search box, it stays. A clicked
+      // filter button keeps focus, so only an input pins the header.
+      const typing =
+        document.activeElement instanceof HTMLInputElement &&
+        header.contains(document.activeElement)
+      if (y <= header.offsetHeight || typing) {
+        header.removeAttribute("data-hidden")
+        last = y
+      } else if (y - last > STEP) {
+        header.setAttribute("data-hidden", "")
+        last = y
+      } else if (last - y > STEP) {
+        header.removeAttribute("data-hidden")
+        last = y
+      }
+    }
+
+    addEventListener(
+      "scroll",
+      () => {
+        if (queued) return
+        queued = true
+        requestAnimationFrame(update)
+      },
+      { passive: true }
+    )
+    // Tabbing into the header brings it back.
+    header.addEventListener("focusin", () =>
+      header.removeAttribute("data-hidden")
+    )
+  }
+</script>

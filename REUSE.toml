@@ -518,3 +518,40 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2026 André Vandal", "2026 Vandal Labs Ltda."]
 SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
+
+[[annotations]]
+path = [
+  "websites/kapitaldosdoces/CONTENT-LICENSE.md",
+  "websites/kapitaldosdoces/public/**",
+  "websites/kapitaldosdoces/seed/*.json",
+  "websites/kapitaldosdoces/src/assets/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 Kapital dos Doces"]
+SPDX-License-Identifier = "LicenseRef-Site-Content"
+
+[[annotations]]
+path = [
+  "websites/kapitaldosdoces/.env.example",
+  "websites/kapitaldosdoces/.gitignore",
+  "websites/kapitaldosdoces/CHANGELOG.md",
+  "websites/kapitaldosdoces/README.md",
+  "websites/kapitaldosdoces/astro.config.js",
+  "websites/kapitaldosdoces/bunfig.toml",
+  "websites/kapitaldosdoces/cloudflare.config.ts",
+  "websites/kapitaldosdoces/emdash-env.d.ts",
+  "websites/kapitaldosdoces/moon.yml",
+  "websites/kapitaldosdoces/package.json",
+  "websites/kapitaldosdoces/tsconfig.json",
+  "websites/kapitaldosdoces/seed/*.ts",
+  "websites/kapitaldosdoces/src/catalog/**",
+  "websites/kapitaldosdoces/src/cms/**",
+  "websites/kapitaldosdoces/src/components/**",
+  "websites/kapitaldosdoces/src/layouts/**",
+  "websites/kapitaldosdoces/src/live.config.ts",
+  "websites/kapitaldosdoces/src/pages/**",
+  "websites/kapitaldosdoces/src/styles/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 André Vandal", "2026 Kapital dos Doces"]
+SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"

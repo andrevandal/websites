@@ -1,0 +1,150 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "defaultLocale": "pt-BR",
+  "meta": {
+    "name": "Kapital dos Doces",
+    "description": "Catálogo de produtos da Kapital dos Doces",
+    "author": "websites"
+  },
+  "settings": {
+    "title": "Kapital dos Doces",
+    "tagline": "Distribuidora de doces para o seu comércio. Veja o catálogo e monte seu pedido pelo WhatsApp."
+  },
+  "relations": [
+    {
+      "slug": "produtos_marca",
+      "parentCollection": "produtos",
+      "childCollection": "marcas",
+      "parentLabel": "Produtos",
+      "parentLabelSingular": "Produto",
+      "childLabel": "Marca",
+      "childLabelSingular": "Marca",
+      "maxChildrenPerParent": 1,
+      "maxParentsPerChild": null
+    }
+  ],
+  "taxonomies": [],
+  "collections": [
+    {
+      "slug": "marcas",
+      "label": "Marcas",
+      "labelSingular": "Marca",
+      "supports": ["drafts", "revisions"],
+      "sortOrder": 1,
+      "titleField": "title",
+      "description": "Marcas dos fabricantes. O catálogo mostra uma seção por marca, na ordem do campo Ordem.",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Nome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "ordem",
+          "label": "Ordem no catálogo (o menor número aparece primeiro)",
+          "type": "integer",
+          "required": true,
+          "defaultValue": 0
+        },
+        {
+          "slug": "produtos",
+          "label": "Produtos",
+          "type": "reference",
+          "validation": {
+            "relation": "produtos_marca",
+            "relationSide": "child",
+            "targetCollection": "produtos"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "produtos",
+      "label": "Produtos",
+      "labelSingular": "Produto",
+      "supports": ["drafts", "revisions"],
+      "sortOrder": 2,
+      "titleField": "title",
+      "description": "Produtos do catálogo. Desmarque Ativo para ocultar um produto do catálogo, do carrinho e do PDF.",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Nome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "marca",
+          "label": "Marca",
+          "type": "reference",
+          "required": true,
+          "validation": {
+            "relation": "produtos_marca",
+            "relationSide": "parent",
+            "targetCollection": "marcas"
+          }
+        },
+        {
+          "slug": "imagem",
+          "label": "Foto",
+          "type": "image"
+        },
+        {
+          "slug": "preco",
+          "label": "Preço da embalagem (R$). Vazio mostra Consultar",
+          "type": "number"
+        },
+        {
+          "slug": "embalagem",
+          "label": "Tipo de embalagem",
+          "type": "select",
+          "validation": {
+            "options": [
+              "pote",
+              "pacote",
+              "fardo",
+              "display",
+              "caixa",
+              "barra",
+              "espeto"
+            ]
+          }
+        },
+        {
+          "slug": "unidades",
+          "label": "Unidades por embalagem",
+          "type": "integer"
+        },
+        {
+          "slug": "peso_total_g",
+          "label": "Peso da embalagem (g)",
+          "type": "integer"
+        },
+        {
+          "slug": "peso_unidade_g",
+          "label": "Peso de cada unidade (g). Vazio calcula pelo peso total",
+          "type": "integer"
+        },
+        {
+          "slug": "caixa",
+          "label": "Caixa do fabricante (ex.: Caixa com 6 potes)",
+          "type": "string"
+        },
+        {
+          "slug": "codigo",
+          "label": "Código do fabricante",
+          "type": "string",
+          "searchable": true
+        },
+        {
+          "slug": "ativo",
+          "label": "Ativo (aparece no catálogo)",
+          "type": "boolean",
+          "defaultValue": true
+        }
+      ]
+    }
+  ]
+}

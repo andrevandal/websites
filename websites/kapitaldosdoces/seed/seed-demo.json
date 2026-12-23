@@ -1,0 +1,226 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "defaultLocale": "pt-BR",
+  "meta": {
+    "name": "Kapital dos Doces demo",
+    "description": "Sample catalogue for local development and reviewed previews: real product names, illustrative prices, no photos",
+    "author": "websites"
+  },
+  "content": {
+    "marcas": [
+      {
+        "id": "marca-amendolandia",
+        "slug": "amendolandia",
+        "status": "published",
+        "data": {
+          "title": "Amendolândia",
+          "ordem": 1
+        }
+      },
+      {
+        "id": "marca-macedo",
+        "slug": "macedo",
+        "status": "published",
+        "data": {
+          "title": "Macedo",
+          "ordem": 2
+        }
+      },
+      {
+        "id": "marca-manamel",
+        "slug": "manamel",
+        "status": "published",
+        "data": {
+          "title": "Manamel",
+          "ordem": 3
+        }
+      }
+    ],
+    "produtos": [
+      {
+        "id": "produto-a1",
+        "slug": "amendolandia-pe-de-moca",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça",
+          "marca": "$ref:marca-amendolandia",
+          "preco": 38.9,
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1020,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "2",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-a2",
+        "slug": "amendolandia-pacoca-caseira",
+        "status": "published",
+        "data": {
+          "title": "Paçoca Caseira",
+          "marca": "$ref:marca-amendolandia",
+          "preco": 44.5,
+          "embalagem": "pote",
+          "unidades": 30,
+          "peso_total_g": 1500,
+          "caixa": "Caixa Com 6 Potes",
+          "codigo": "4",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-a3",
+        "slug": "amendolandia-pacoquinha-rolha-display",
+        "status": "published",
+        "data": {
+          "title": "Paçoquinha Rolha (display)",
+          "marca": "$ref:marca-amendolandia",
+          "preco": 61.0,
+          "embalagem": "display",
+          "unidades": 100,
+          "peso_total_g": 1600,
+          "caixa": "Caixa Com 9 Displays",
+          "codigo": "418",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-a4",
+        "slug": "amendolandia-amendoim-salgado-com-pele",
+        "status": "published",
+        "data": {
+          "title": "Amendoim Salgado com Pele",
+          "marca": "$ref:marca-amendolandia",
+          "preco": 27.8,
+          "embalagem": "pote",
+          "peso_total_g": 1050,
+          "caixa": "Caixa Com 12 Potes",
+          "codigo": "392",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-m1",
+        "slug": "macedo-negobom-600g",
+        "status": "published",
+        "data": {
+          "title": "Negobom 600g",
+          "marca": "$ref:marca-macedo",
+          "preco": 29.9,
+          "unidades": 50,
+          "peso_total_g": 600,
+          "caixa": "Fardo com 20 pcts",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-m2",
+        "slug": "macedo-bananada-800g",
+        "status": "published",
+        "data": {
+          "title": "Bananada 800g",
+          "marca": "$ref:marca-macedo",
+          "preco": 24.0,
+          "embalagem": "pacote",
+          "unidades": 50,
+          "peso_total_g": 800,
+          "caixa": "Fardo com 15 pcts",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-m3",
+        "slug": "macedo-molecao-pote",
+        "status": "published",
+        "data": {
+          "title": "Molecão (pote)",
+          "preco": 33.5,
+          "marca": "$ref:marca-macedo",
+          "embalagem": "pote",
+          "unidades": 25,
+          "caixa": "Caixa com 06 pcts",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-m4",
+        "slug": "macedo-fondant-de-leite-pote",
+        "status": "published",
+        "data": {
+          "title": "Fondant de Leite (pote)",
+          "marca": "$ref:marca-macedo",
+          "preco": 35.0,
+          "embalagem": "pote",
+          "unidades": 25,
+          "peso_total_g": 1250,
+          "ativo": false
+        }
+      },
+      {
+        "id": "produto-n1",
+        "slug": "manamel-pe-de-moca",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moça",
+          "marca": "$ref:marca-manamel",
+          "preco": 41.5,
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1040,
+          "caixa": "Cx. 6x1",
+          "codigo": "001",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-n2",
+        "slug": "manamel-pe-de-moleque",
+        "status": "published",
+        "data": {
+          "title": "Pé de Moleque",
+          "marca": "$ref:marca-manamel",
+          "preco": 43.2,
+          "embalagem": "pote",
+          "unidades": 20,
+          "peso_total_g": 1100,
+          "caixa": "Cx. 6x1",
+          "codigo": "046",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-n3",
+        "slug": "manamel-barra-pacoca-caseira",
+        "status": "published",
+        "data": {
+          "title": "Barra Paçoca Caseira",
+          "marca": "$ref:marca-manamel",
+          "preco": 3.9,
+          "embalagem": "barra",
+          "unidades": 1,
+          "peso_unidade_g": 130,
+          "caixa": "Cx. 30x1",
+          "codigo": "1018",
+          "ativo": true
+        }
+      },
+      {
+        "id": "produto-n4",
+        "slug": "manamel-geleia-de-fruta",
+        "status": "published",
+        "data": {
+          "title": "Geleia de Fruta",
+          "preco": 36.9,
+          "marca": "$ref:marca-manamel",
+          "embalagem": "pote",
+          "unidades": 20,
+          "caixa": "Cx. 6x1",
+          "codigo": "008",
+          "ativo": true
+        }
+      }
+    ]
+  }
+}

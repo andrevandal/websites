@@ -1,0 +1,17 @@
+---
+import Layout from "@/layouts/Layout.astro"
+
+const url = new URL(Astro.request.url)
+Astro.response.status = 404
+---
+
+<Layout
+  title="Página não encontrada - Kapital dos Doces"
+  description="A página que você procura não foi encontrada."
+  url={url}
+>
+  <h1>Página não encontrada</h1>
+  <p>
+    <a href="/catalogo">Ver o catálogo</a>
+  </p>
+</Layout>
