@@ -13,8 +13,9 @@ const BLOCKED_PATH_PATTERNS: RegExp[] = [
   /(?:^|\/)\.git(?:\/|$)/i,
   /(?:^|\/)\.svn(?:\/|$)/i,
   /(?:^|\/)\.hg(?:\/|$)/i,
-  // .env plus its variants (.env.production, .env.local, .env-backup).
-  /(?:^|\/)\.env(?:[.-][\w.-]*)?(?:\/|$)/i,
+  // .env plus its variants (.env.production, .env.local, .env-backup). The
+  // lookahead lets image filenames like .env.png through.
+  /(?:^|\/)\.env(?![^/]*\.(?:png|jpe?g|webp|avif|gif|svg)$)(?:[.-][\w.-]*)?(?:\/|$)/i,
   /(?:^|\/)\.aws(?:\/|$)/i,
   /(?:^|\/)\.ssh(?:\/|$)/i,
   /(?:^|\/)\.docker(?:\/|$)/i,

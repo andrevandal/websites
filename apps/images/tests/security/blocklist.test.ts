@@ -43,6 +43,8 @@ describe("isBlockedPath", () => {
     "/robots.txt",
     "/.well-known/appspecific/com.chrome.devtools.json",
     "/f_webp,w_100/https://example.com/.environment-map.jpg",
+    "/f_webp/https://example.com/.env.png",
+    "/f_webp/https://example.com/.env-map.jpg",
     "/f_webp/https://example.com/php/photo.jpg",
     "/f_webp/https://example.com/photo.php.jpg",
   ])("allows legitimate path %s", path => {
