@@ -2,7 +2,7 @@
 
 ## Checks and affected projects
 
-Main CI runs on pushes and pull requests to `main`, and on manual dispatch. Its check job has read-only repository permissions. It installs the pinned toolchain/dependencies, validates release configuration, checks root scripts/config/docs, runs root tests and documentation checks, then executes affected Moon lint, format, typecheck, test and coverage tasks. Moon's dependency graph includes all six websites, five packages and the image application; image deployment is routed separately from websites.
+Main CI runs on pushes and pull requests to `main`, and on manual dispatch. Its check job has read-only repository permissions. It installs the pinned toolchain/dependencies, validates release configuration, checks root scripts/config/docs, runs root tests and documentation checks, then executes affected Moon lint, format, typecheck, test and coverage tasks. Moon's dependency graph includes all eight websites, five packages and the image application; image deployment is routed separately from websites.
 
 Local equivalents are `bun run check` and `moon run :build`. Standard builds and checks require no runtime secrets or optional registry skills. CI affected scoping is an optimization, not permission to omit local coverage of affected callers.
 
