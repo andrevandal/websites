@@ -18,11 +18,11 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
     <div class="container flex h-full items-center justify-between">
       <p id="open-status" class="flex items-center gap-2">
         <span
-          id="open-dot"
+          data-status-dot
           class="size-2 rounded-full bg-[#34c759] shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)] transition-colors"
           aria-hidden="true"
         ></span>
-        <span id="open-text">
+        <span data-status-text>
           Atendendo agora, <strong class="font-bold">até as 17h45</strong>
         </span>
       </p>
@@ -133,7 +133,13 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
         </nav>
         <div class="mt-8 text-base">
           <p class="text-overline text-sun-400">Atendimento</p>
-          <p id="menu-status" class="text-platinum-100 mt-4"></p>
+          <p class="text-platinum-100 mt-4 flex items-center gap-2">
+            <span
+              data-status-dot
+              class="size-2 shrink-0 rounded-full bg-[#34c759] shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)] transition-colors"
+              aria-hidden="true"></span>
+            <span data-status-text></span>
+          </p>
           <a
             href={quoteUrl}
             class="text-platinum-100 mt-4 block font-bold underline underline-offset-4"
@@ -201,25 +207,27 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
       texto: "Fora do horário. Respondemos segunda a partir das 8h.",
     }
   }
-  const dot = document.getElementById("open-dot")!
-  const text = document.getElementById("open-text")!
-  const menuStatus = document.getElementById("menu-status")!
+  const dots = document.querySelectorAll<HTMLElement>("[data-status-dot]")
+  const texts = document.querySelectorAll<HTMLElement>("[data-status-text]")
   const updateStatus = () => {
     const { aberto, texto } = statusAtendimento()
-    dot.classList.toggle("bg-[#34c759]", aberto)
-    dot.classList.toggle(
-      "shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)]",
-      aberto
-    )
-    dot.classList.toggle("bg-platinum-400", !aberto)
-    if (aberto) {
-      const [antes, depois] = texto.split(", ")
-      const strong = document.createElement("strong")
-      strong.className = "font-bold"
-      strong.textContent = depois ?? ""
-      text.replaceChildren(`${antes}, `, strong)
-    } else text.textContent = texto
-    menuStatus.textContent = texto
+    for (const dot of dots) {
+      dot.classList.toggle("bg-[#34c759]", aberto)
+      dot.classList.toggle(
+        "shadow-[0_0_4px_#34c759,0_0_12px_6px_rgb(52_199_89/0.15)]",
+        aberto
+      )
+      dot.classList.toggle("bg-platinum-400", !aberto)
+    }
+    for (const text of texts) {
+      if (aberto) {
+        const [antes, depois] = texto.split(", ")
+        const strong = document.createElement("strong")
+        strong.className = "font-bold"
+        strong.textContent = depois ?? ""
+        text.replaceChildren(`${antes}, `, strong)
+      } else text.textContent = texto
+    }
   }
   updateStatus()
   setInterval(updateStatus, 60_000)
