@@ -65,14 +65,12 @@
 
   --shadow-card:
     0 1px 0 rgb(26 26 26 / 0.04), 0 12px 32px -16px rgb(26 26 26 / 0.18);
-  --shadow-sun: 0 10px 30px -10px rgb(244 185 66 / 0.55);
 }
 
-/* Strong curves: the built-in ones are too weak. `ease-out` for everything
-   that enters or responds, `ease-in-out` for movement already on screen. */
+/* Strong curve: the built-in ones are too weak. `ease-out` for everything
+   that enters or responds. */
 @theme static {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* Page container: 16px gutters below LG, 32px from LG up, capped at the XL
@@ -175,9 +173,12 @@
 }
 
 @layer base {
-  /* Mobile menu open: the page behind it does not scroll. */
-  html[data-menu-open] {
-    overflow: hidden;
+  /* Mobile menu open: the page behind it does not scroll. Only below LG, where
+     the menu exists; a rotation past LG must not leave the page locked. */
+  @media (width < 64rem) {
+    html[data-menu-open] {
+      overflow: hidden;
+    }
   }
 
   html {
@@ -185,12 +186,6 @@
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 5.5rem;
     font-feature-settings: "ss01" 1;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
   }
 
   body {
@@ -212,6 +207,11 @@
     outline: 2px solid var(--color-sun-400);
     outline-offset: 3px;
     border-radius: 2px;
+  }
+
+  /* Sun-400 is 1.57:1 on the light sections; a dark ring passes 3:1. */
+  .bg-platinum-100 :focus-visible {
+    outline-color: var(--color-carbon-900);
   }
 }
 
@@ -418,9 +418,15 @@
   .map-sub {
     font-size: 14.5px;
   }
+  .map-km {
+    font-size: 18px;
+  }
+  .map-note {
+    font-size: 15px;
+  }
 }
 
-/* Served states stay yellow without JavaScript. */
+/* Served states are the lighter fills on the map. */
 @layer base {
   .map-state {
     fill: var(--color-carbon-800);
@@ -438,14 +444,6 @@
   from {
     opacity: 0;
     translate: 0 10px;
-  }
-}
-.panel-in {
-  animation: panel-in 380ms var(--ease-out) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel-in {
-    animation: none;
   }
 }
 

@@ -4,6 +4,7 @@
 // pings when the route gets there. Drawn in the Figma frame's pixels (568 x
 // 647), so the XL layout is 1:1 and smaller screens scale down together.
 import { states } from "#/data/brazil-map"
+import { regions } from "#/data/site"
 
 type Props = { class?: string }
 const { class: className } = Astro.props
@@ -18,54 +19,40 @@ const main =
   "M295.11 550.75C332.98 493.95 407.07 413.38 422.84 313.98C429.15 271.38 451.33 216.67 467.11 186.69"
 const tail = "M467.11 185.19C476.58 155.22 482.07 137.4 493.11 102.69"
 
+// Geometry of each point, keyed by state name. The label text (state, days,
+// unit) comes from `regions.items`, so a copy edit there reaches the map.
 // `t` is when the route reaches the point, in ms (main line draws 700 to 3300).
-// `box` is the label pill: x, y, width, height.
-const points = [
+// `state` is when its state lights up. `box` is the label pill: x, y, width,
+// height.
+const geometry: Record<
+  string,
   {
-    id: "sp",
-    x: 231,
-    y: 526,
-    t: 300,
-    state: 100,
-    name: "São Paulo",
-    days: null,
-    sub: "Matriz em Guarulhos",
-    box: [40, 498, 167, 56.8],
-  },
-  {
-    id: "ba",
-    x: 361,
-    y: 278,
-    t: 2570,
-    state: 2400,
-    name: "Bahia",
-    days: "2 a 5 dias",
-    sub: null,
-    box: [173, 257, 164, 37.9],
-  },
-  {
-    id: "pe",
-    x: 404,
-    y: 158,
-    t: 3300,
-    state: 3150,
-    name: "Pernambuco",
-    days: "2 a 5 dias",
-    sub: "Filial em Petrolina",
-    box: [163, 127, 217, 56.8],
-  },
-  {
-    id: "ce",
-    x: 431,
-    y: 75,
-    t: 4000,
-    state: 3850,
-    name: "Ceará",
-    days: "5 a 10 dias",
-    sub: null,
-    box: [231, 55, 176, 37.9],
-  },
-] as const
+    id: string
+    x: number
+    y: number
+    t: number
+    state: number
+    box: [number, number, number, number]
+  }
+> = {
+  "São Paulo": { id: "sp", x: 231, y: 526, t: 300, state: 100, box: [40, 498, 167, 56.8] },
+  Bahia: { id: "ba", x: 361, y: 278, t: 2570, state: 2400, box: [173, 257, 164, 37.9] },
+  Pernambuco: { id: "pe", x: 404, y: 158, t: 3300, state: 3150, box: [163, 127, 217, 56.8] },
+  Ceará: { id: "ce", x: 431, y: 75, t: 4000, state: 3850, box: [231, 55, 176, 37.9] },
+}
+const points = regions.items.flatMap(r => {
+  const g = geometry[r.state]
+  return g
+    ? [
+        {
+          ...g,
+          name: r.state,
+          days: r.days,
+          sub: r.unit && r.city ? `${r.unit} em ${r.city}` : null,
+        },
+      ]
+    : []
+})
 const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
 ---
 
@@ -74,7 +61,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
   class={className}
   role="img"
   shape-rendering="geometricPrecision"
-  aria-label="Mapa com o trajeto de São Paulo (Guarulhos), a cerca de 2.100 km, passando pela Bahia até Pernambuco (Petrolina) e o Ceará. Os estados atendidos aparecem destacados. Ilustração fora de escala."
+  aria-label="Mapa com o trajeto de São Paulo (Guarulhos), a cerca de 2.100 km, passando pela Bahia até Pernambuco (Petrolina) e o Ceará. Ilustração fora de escala."
   data-animate="group"
 >
   <defs>
@@ -99,7 +86,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
     </mask>
   </defs>
 
-  <rect width={W} height={H} fill="#1a1a1a"></rect>
+  <rect width={W} height={H} fill="var(--color-carbon-900)"></rect>
   <rect
     x="0.79"
     y="0.79"
@@ -107,7 +94,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
     height={H - 1.58}
     rx="11.8"
     fill="none"
-    stroke="#f8fbfa"
+    stroke="var(--color-platinum-50)"
     stroke-opacity="0.1"
     stroke-width="1.58"
   ></rect>
@@ -131,13 +118,13 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
   <g transform={routeTransform} fill="none" stroke-linecap="round">
     <path
       d={main}
-      stroke="#9d9f9e"
+      stroke="var(--color-platinum-400)"
       stroke-opacity="0.55"
       stroke-width="2"
     ></path>
     <path
       d={tail}
-      stroke="#9d9f9e"
+      stroke="var(--color-platinum-400)"
       stroke-opacity="0.8"
       stroke-width="2"
       stroke-dasharray="0.1 4"
@@ -146,7 +133,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
       d={main}
       class="route-path"
       pathLength="1"
-      stroke="#f4b942"
+      stroke="var(--color-sun-400)"
       stroke-width="2"
     ></path>
   </g>
@@ -155,7 +142,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
       d={tail}
       transform={routeTransform}
       fill="none"
-      stroke="#f4b942"
+      stroke="var(--color-sun-400)"
       stroke-width="2"
       stroke-linecap="round"
       stroke-dasharray="0.1 4"
@@ -173,7 +160,7 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
           cy={p.y}
           r="8"
           fill="none"
-          stroke="#eff2f1"
+          stroke="var(--color-platinum-100)"
           stroke-width="2"
         />
         <circle
@@ -181,30 +168,30 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
           cx={p.x}
           cy={p.y}
           r="7"
-          fill="#f4b942"
-          stroke="#eff2f1"
+          fill="var(--color-sun-400)"
+          stroke="var(--color-platinum-100)"
           stroke-width="2"
         />
         <g class="map-label" font-family="inherit">
-          <rect x={bx} y={by} width={bw} height={bh} rx="8" fill="#f4b942" />
+          <rect x={bx} y={by} width={bw} height={bh} rx="8" fill="var(--color-sun-400)" />
           <text
             class="map-name"
             x={cx}
             y={by + 24.3}
-            fill="#1a1a1a"
+            fill="var(--color-carbon-900)"
             font-size="16"
             font-weight="700"
             text-anchor="middle"
           >
             {p.name}
-            {p.days && <tspan font-weight="500">({p.days})</tspan>}
+            {p.days && <tspan font-weight="500"> ({p.days})</tspan>}
           </text>
           {p.sub && (
             <text
               class="map-sub"
               x={cx}
               y={by + 45.1}
-              fill="#1a1a1a"
+              fill="var(--color-carbon-900)"
               fill-opacity="0.75"
               font-size="13.4"
               font-weight="600"
@@ -225,12 +212,13 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
       width="160"
       height="35.6"
       rx="17.8"
-      fill="#1a1a1a"
+      fill="var(--color-carbon-900)"
     ></rect>
     <text
+      class="map-km"
       x="337"
       y="433.1"
-      fill="#f4b942"
+      fill="var(--color-sun-400)"
       font-size="15.8"
       font-weight="700"
       text-anchor="middle"
@@ -240,12 +228,14 @@ const stateDelay = Object.fromEntries(points.map(p => [p.id, p.state]))
   </g>
 
   <text
-    x="316"
+    class="map-note"
+    x="533"
     y="633.6"
-    fill="#857e7b"
+    fill="var(--color-platinum-400)"
     font-size="10"
     font-weight="600"
     letter-spacing="1.2"
+    text-anchor="end"
   >
     ROTA ILUSTRATIVA, FORA DE ESCALA
   </text>

@@ -8,10 +8,19 @@ import Fleet from "#/components/sections/Fleet.astro"
 import Safety from "#/components/sections/Safety.astro"
 import Regions from "#/components/sections/Regions.astro"
 import Faq from "#/components/sections/Faq.astro"
-import { company, faq, meta } from "#/data/site"
+import { company, faq, meta, regions } from "#/data/site"
 
 const origin = Astro.site?.origin ?? company.url
 const hq = company.headquarters
+const weekdays = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+]
 
 const schema = {
   "@context": "https://schema.org",
@@ -22,7 +31,7 @@ const schema = {
       name: company.name,
       legalName: company.legalName,
       description: meta.description,
-      url: origin,
+      url: `${origin}/`,
       logo: `${origin}/brand/horizontal_dark.svg`,
       image: `${origin}/brand/Simbol_dark.svg`,
       telephone: company.phoneTel,
@@ -38,15 +47,15 @@ const schema = {
         postalCode: hq.zip,
         addressCountry: "BR",
       },
-      areaServed: ["São Paulo", "Bahia", "Pernambuco", "Ceará"].map(name => ({
+      areaServed: regions.items.map(({ state }) => ({
         "@type": "AdministrativeArea",
-        name,
+        name: state,
       })),
       openingHoursSpecification: {
         "@type": "OpeningHoursSpecification",
-        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        opens: "08:00",
-        closes: "17:45",
+        dayOfWeek: company.openingHours.days.map(d => weekdays[d]),
+        opens: company.openingHours.opens,
+        closes: company.openingHours.closes,
       },
     },
     {

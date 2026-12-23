@@ -2,22 +2,17 @@
 import SectionHead from "#/components/SectionHead.astro"
 import RouteMap from "#/components/RouteMap.astro"
 import Button from "#/components/Button.astro"
-import { company, regions } from "#/data/site"
-import { waLink } from "@vandal-websites/sun-ui"
+import { regions, regionsUrl } from "#/data/site"
 ---
 
 <section id="regioes" class="bg-carbon-900 text-platinum-100 section-y">
   <div class="container">
-    <SectionHead n="07" label="Regiões atendidas" tone="dark" />
+    <SectionHead n="06" label="Regiões atendidas" tone="dark" />
     {/* Mobile and SM: title, map, units, call to action, in that order. From
         LG the title and units share the right column; the call to action sits
         under the map (LG) or at the bottom of the right column (XL). */}
     <div class="mt-8 grid gap-8 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-14 xl:grid-cols-[596fr_580fr] xl:gap-x-10">
-      <div class="order-2 w-full self-start overflow-hidden rounded-xl lg:order-none lg:col-start-1 lg:row-start-1 xl:row-span-2">
-        <RouteMap class="block h-auto w-full" />
-      </div>
-
-      <div class="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block xl:row-span-1">
+      <div class="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block xl:row-span-1 xl:row-start-1">
         <h2 class="text-h2 order-1" data-animate style="--i: 1">
           {regions.title}
         </h2>
@@ -55,16 +50,17 @@ import { waLink } from "@vandal-websites/sun-ui"
         </dl>
       </div>
 
+      <div class="order-2 w-full self-start lg:order-none lg:col-start-1 lg:row-start-1 xl:row-span-2 xl:row-start-1">
+        <RouteMap class="block h-auto w-full" />
+      </div>
+
       <div
         class="order-4 flex flex-col items-center gap-4 sm:flex-row sm:gap-5 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start xl:col-start-2 xl:self-end"
         data-animate
       >
         <Button
           class="w-full sm:w-auto"
-          href={waLink(
-            company.whatsapp,
-            "Olá, MJD Cometa! Preciso de uma rota que não está no site."
-          )}
+          href={regionsUrl}
           variant="ghost"
         >Consultar rota</Button>
         <p class="text-platinum-300 text-center text-base sm:text-left">

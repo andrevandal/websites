@@ -2,7 +2,8 @@
 import { SunIcon } from "@vandal-websites/sun-ui/astro"
 import SectionHead from "#/components/SectionHead.astro"
 import PhotoSlot from "#/components/PhotoSlot.astro"
-import { cargo } from "#/data/site"
+import Button from "#/components/Button.astro"
+import { cargo, cargoUrl } from "#/data/site"
 import { fileUrl } from "#/utils/images"
 
 const nav =
@@ -60,7 +61,7 @@ const nav =
             style={`--i:${i}`}
           >
             <article class="hoverable:h-[calc(75cqw+var(--p)+8px)] flex h-full flex-col gap-2 [--p:196px] sm:[--p:176px] lg:[--p:160px] xl:[--p:128px]">
-              <div class="bg-carbon-900 text-platinum-50 hoverable:h-(--p) hoverable:group-hover:h-[max(var(--p),calc((75cqw+var(--p))/2))] hoverable:overflow-hidden hoverable:transition-[height] hoverable:duration-500 hoverable:ease-out hoverable:grow-0 hoverable:min-h-(--p) grow rounded-lg p-5">
+              <div class="bg-carbon-900 text-platinum-50 hoverable:h-(--p) hoverable:group-hover:h-[max(var(--p),calc((75cqw+var(--p))/2))] hoverable:overflow-hidden hoverable:transition-[height] hoverable:duration-500 hoverable:ease-out motion-reduce:transition-none hoverable:grow-0 hoverable:min-h-(--p) grow rounded-lg p-5">
                 <h3 class="text-2xl leading-8 font-bold tracking-[-0.01em]">
                   {it.name}
                 </h3>
@@ -70,7 +71,13 @@ const nav =
               </div>
               <PhotoSlot
                 label={it.name.toLowerCase()}
-                src={it.photo && fileUrl(`images/cargas/${it.photo}.jpg`)}
+                src={it.photo && fileUrl(it.photo)}
+                width={291}
+                height={218}
+                breakpoints={[
+                  { minWidth: 640, width: 483 },
+                  { minWidth: 1024, width: 389 },
+                ]}
                 class="hoverable:min-h-0 hoverable:flex-1 hoverable:aspect-auto hoverable:shrink aspect-[4/3] shrink-0 rounded-lg"
               />
             </article>
@@ -80,7 +87,7 @@ const nav =
     </div>
     <div
       data-cargo-dots
-      class="mt-8 flex min-h-3 items-center justify-center gap-2"
+      class="mt-6 flex min-h-6 items-center justify-center"
     ></div>
 
     <div class="mt-14 xl:mt-10" data-animate>
@@ -88,6 +95,11 @@ const nav =
       <p class="text-lead text-grey-700 text-pretty lg:text-balance">
         {cargo.footer.text}
       </p>
+      <Button
+        class="mt-6"
+        href={cargoUrl}
+        variant="dark"
+      >Falar no WhatsApp</Button>
     </div>
   </div>
 </section>
@@ -122,8 +134,12 @@ const nav =
     // One dot per reachable position: the last card cannot sit at the left
     // edge, so there are fewer dots than cards.
     const dots = document.querySelector<HTMLElement>("[data-cargo-dots]")!
+    // A 24px target around each 8px dot. The idle dot is carbon-900 at 50%
+    // (3.25:1 on the section).
+    const buttonClass =
+      "group/dot flex size-6 items-center justify-center rounded-full"
     const dotClass =
-      "bg-carbon-900/25 hover:bg-carbon-900/50 aria-[current=true]:bg-carbon-900 h-2 w-2 rounded-full transition-[width,background-color] duration-300 ease-out aria-[current=true]:w-6"
+      "bg-carbon-900/50 group-hover/dot:bg-carbon-900/75 group-aria-[current=true]/dot:bg-carbon-900 h-2 w-2 rounded-full transition-[width,background-color] duration-300 ease-out group-aria-[current=true]/dot:w-6 motion-reduce:transition-none"
     const maxScroll = () => track.scrollWidth - track.clientWidth
     const positions = () => Math.max(1, Math.round(maxScroll() / step()) + 1)
     const current = () =>
@@ -133,7 +149,10 @@ const nav =
         ...Array.from({ length: positions() }, (_, i) => {
           const b = document.createElement("button")
           b.type = "button"
-          b.className = dotClass
+          b.className = buttonClass
+          const dot = document.createElement("span")
+          dot.className = dotClass
+          b.append(dot)
           b.setAttribute("aria-label", `Ir para a posição ${i + 1}`)
           b.addEventListener("click", () =>
             track.scrollTo({
@@ -146,10 +165,23 @@ const nav =
       )
       dots.hidden = positions() < 2
     }
+    // Disabling the focused button would drop focus on <body>: hand it to the
+    // other button first.
+    const setDisabled = (
+      btn: HTMLButtonElement,
+      other: HTMLButtonElement,
+      off: boolean
+    ) => {
+      if (off && document.activeElement === btn) other.focus()
+      btn.disabled = off
+    }
     const update = () => {
-      prev.disabled = track.scrollLeft <= 1
-      next.disabled =
+      setDisabled(prev, next, track.scrollLeft <= 1)
+      setDisabled(
+        next,
+        prev,
         track.scrollLeft + track.clientWidth >= track.scrollWidth - 1
+      )
       const at = current()
       if (dots.children.length !== positions()) buildDots()
       ;[...dots.children].forEach((d, i) =>
@@ -181,8 +213,11 @@ const nav =
     let startX = 0
     let startLeft = 0
     let dragging = false
+    // The browser's own image drag would cancel the pointer events.
+    track.addEventListener("dragstart", e => e.preventDefault())
     track.addEventListener("pointerdown", e => {
       if (e.pointerType !== "mouse" || e.button !== 0) return
+      e.preventDefault()
       dragging = true
       startX = e.clientX
       startLeft = track.scrollLeft

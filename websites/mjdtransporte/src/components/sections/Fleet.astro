@@ -135,11 +135,6 @@ import { fileUrl } from "#/utils/images"
   .fleet .panel {
     display: none;
   }
-  .fleet:has(#fleet-carreta:checked) [data-panel="carreta"],
-  .fleet:has(#fleet-bau:checked) [data-panel="bau"] {
-    display: flex;
-    animation: panel-in 380ms var(--ease-out) both;
-  }
   .fleet [data-panel] > svg {
     display: block;
   }
@@ -149,3 +144,10 @@ import { fileUrl } from "#/utils/images"
     }
   }
 </style>
+{/* One rule per vehicle, so a new entry in `fleet.vehicles` shows its panel. */}
+<style
+  is:inline
+  set:html={`${fleet.vehicles
+    .map(v => `.fleet:has(#fleet-${v.id}:checked) [data-panel="${v.id}"]`)
+    .join(",")} { display: flex; animation: panel-in 380ms var(--ease-out) both; }`}
+></style>

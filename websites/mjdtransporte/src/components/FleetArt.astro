@@ -1,6 +1,8 @@
 ---
 // Line-art side profiles used as the vehicle placeholder. Swap for photos later.
-type Props = { kind: "carreta" | "bau"; class?: string }
+import type { FleetKind } from "#/data/site"
+
+type Props = { kind: FleetKind; class?: string }
 const { kind, class: className } = Astro.props
 
 const wheels: Record<typeof kind, number[]> = {
@@ -29,7 +31,7 @@ const wheels: Record<typeof kind, number[]> = {
       <path d="M358 102h34q6 0 10 5l14 17h-58Z" />
       <path
         d="M60 130 104 80M92 130l44-50"
-        stroke="#f4b942"
+        stroke="var(--color-sun-400)"
         stroke-width="12"
       />
     </>
@@ -41,7 +43,7 @@ const wheels: Record<typeof kind, number[]> = {
       <path d="M312 96h36q6 0 10 5l16 18h-62Z" />
       <path
         d="M70 130 116 80M102 130l46-50"
-        stroke="#f4b942"
+        stroke="var(--color-sun-400)"
         stroke-width="12"
       />
     </>
@@ -49,8 +51,8 @@ const wheels: Record<typeof kind, number[]> = {
 
   {wheels[kind].map(x => (
     <>
-      <circle cx={x} cy="158" r="18" fill="#1a1a1a" />
-      <circle cx={x} cy="158" r="5" fill="#f4b942" stroke="none" />
+      <circle cx={x} cy="158" r="18" fill="var(--color-carbon-900)" />
+      <circle cx={x} cy="158" r="5" fill="var(--color-sun-400)" stroke="none" />
     </>
   ))}
 </svg>

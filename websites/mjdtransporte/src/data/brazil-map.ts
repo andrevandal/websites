@@ -1,8 +1,8 @@
 // Brazil state shapes from the client map (brazil.svg), cropped to the served region.
 // Coordinates use the original 425 x 425 viewBox; paths are rounded to 0.1.
-export type StateShape = { id: string | null; d: string; served: boolean }
+type StateShape = { id: string | null; d: string; served: boolean }
 
-export const states: StateShape[] = [
+const states: StateShape[] = [
   {
     id: null,
     d: "M331.2 136.6L331 135.8L329.6 135.1L329.1 135.1L328.1 134.9L327.5 133.5L328.9 132.4L329.5 131.3L331.7 130.5L334.1 127.2L334.1 126.6L335 126L336 127.2L337.6 127.5L338.7 127.4L341.3 129.4L343.2 131.5L344.9 132.5L346.9 133L349.4 132.4L352.5 132.7L353.7 132.6L355.5 131.5L356.7 131.5L358.5 130.4L360.7 128.1L360.8 127.7L362.3 126.5L364.3 126.2L366.6 127.1L369.1 125.8L370.6 125.6L372.5 126.4L375.4 126.7L375.7 126.9L372.9 131.8L368.4 137L364.8 140.5L361.8 145.1L358.4 148L357.4 150L356.1 151.8L355.5 150.5L351.9 148.3L351.5 148.3L349.8 147.5L348 146L346.7 143.6L341.3 140.5L337.6 139.5L331.2 136.6Z",
@@ -89,3 +89,6 @@ export const states: StateShape[] = [
     served: true,
   },
 ]
+
+export { states }
+export type { StateShape }

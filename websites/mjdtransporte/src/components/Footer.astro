@@ -1,6 +1,5 @@
 ---
-import { company, footer, nav, quoteMessage } from "#/data/site"
-import { waLink } from "@vandal-websites/sun-ui"
+import { company, footer, nav, quoteUrl } from "#/data/site"
 
 const year = new Date().getFullYear()
 const hq = company.headquarters
@@ -59,8 +58,13 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
           <address class="flex flex-col gap-1 not-italic">
             <p class="text-base leading-6 font-bold">{company.branch.title}</p>
             <p class="text-carbon-400 text-base leading-6">
-              {company.branch.street}, {company.branch.district}
-              {company.branch.zip && `, CEP ${company.branch.zip}`}
+              {[
+                company.branch.street,
+                company.branch.district,
+                company.branch.zip && `CEP ${company.branch.zip}`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
             <a
               href={`tel:${company.phoneTel}`}
@@ -85,7 +89,12 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
           </div>
           <ul class="space-y-1 text-base leading-6">
             <li>
-              <a href={waLink(company.whatsapp, quoteMessage)} class={link}>
+              <a
+                href={quoteUrl}
+                target="_blank"
+                rel="noopener"
+                class={link}
+              >
                 WhatsApp
               </a>
             </li>
@@ -104,8 +113,9 @@ const link = "text-platinum-100/65 transition-colors hover:text-white"
         {`© ${year} ${company.name}.`}
         <span class="max-sm:hidden"> </span>
         <span class="max-sm:block">
-          CNPJ {company.cnpj}
-          {company.rntrc && `. RNTRC ${company.rntrc}`}
+          {[`CNPJ ${company.cnpj}`, company.rntrc && `RNTRC ${company.rntrc}`]
+            .filter(Boolean)
+            .join(". ")}
         </span>
       </p>
       <p>

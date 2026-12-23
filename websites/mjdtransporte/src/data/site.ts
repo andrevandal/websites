@@ -1,16 +1,28 @@
 // Single source for the site's facts and copy (copy v2, adjusted).
 // `null` means "not supplied yet": the UI omits the field instead of faking it.
 
+import { waLink } from "@vandal-websites/sun-ui"
+
 // Keeps "São Paulo" on one line in headlines.
 const nb = (s: string) => s.replaceAll("São Paulo", "São\u00A0Paulo")
 
-export const company = {
+// "08:00" -> "8h", "17:45" -> "17h45".
+const hour = (t: string) => {
+  const [h, m] = t.split(":")
+  return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`
+}
+
+// Days use `Date.getDay()` numbers (0 = Sunday). Single source for the header
+// status, the JSON-LD and the texts below.
+// shortcut: the labels below assume Monday to Friday; reword them if the days change.
+const openingHours = { days: [1, 2, 3, 4, 5], opens: "08:00", closes: "17:45" }
+
+const company = {
   name: "MJD Cometa Transporte",
-  legalName: "MJD Cometa Transporte LTDA",
+  legalName: "MJD Transporte Cometa LTDA",
   cnpj: "49.877.146/0001-09",
   rntrc: null as string | null,
   foundedYear: 2023,
-  clients: 30,
   url: "https://mjdtransporte.log.br",
   whatsapp: "551123030021",
   phoneDisplay: "(11) 2303-0021",
@@ -18,8 +30,8 @@ export const company = {
   // From the IDV business card; replace when the real domain mailbox exists.
   email: "contato@mjdtransporte.log.br",
   instagram: "https://www.instagram.com/mjdcometa.transporte",
-  hours: "Segunda a sexta, das 8h às 17h45",
-  hoursShort: "Seg. a sex., 8h às 17h45",
+  openingHours,
+  hoursShort: `Seg. a sex., ${hour(openingHours.opens)} às ${hour(openingHours.closes)}`,
   headquarters: {
     title: "Matriz em Guarulhos (SP)",
     street: "Av. Patos, 148",
@@ -34,7 +46,7 @@ export const company = {
   },
 }
 
-export const nav = [
+const nav = [
   { href: "#empresa", label: "A empresa" },
   { href: "#cargas", label: "Cargas" },
   { href: "#frota", label: "Frota" },
@@ -43,18 +55,34 @@ export const nav = [
   { href: "#duvidas", label: "Dúvidas" },
 ]
 
-export const meta = {
+const meta = {
   title: "Transportadora de São Paulo para o Nordeste | MJD Cometa",
   description:
     "Transportadora com matriz em Guarulhos (SP) e cargas para Bahia, Pernambuco e Ceará. Orçamento no mesmo dia, carga segurada e viagem rastreada.",
 }
 
-export const quoteMessage =
+// One WhatsApp link per place a visitor can start a chat from, each with its
+// own message so the team sees what the visitor wants.
+const quoteUrl = waLink(
+  company.whatsapp,
   "Olá, MJD Cometa! Vim pelo site e gostaria de fazer uma cotação de frete."
+)
+const faqUrl = waLink(
+  company.whatsapp,
+  "Olá, MJD Cometa! Vim pelo site e tenho uma dúvida."
+)
+const cargoUrl = waLink(
+  company.whatsapp,
+  "Olá, MJD Cometa! Quero transportar uma carga que não está na lista do site."
+)
+const regionsUrl = waLink(
+  company.whatsapp,
+  "Olá, MJD Cometa! Preciso de uma rota que não está no site."
+)
 
-export const hero = {
-  // Bucket key of the 2880x968 hero photo (`images/hero.jpg`); no photo while null.
-  photo: null as string | null,
+const hero = {
+  // Photos are full bucket keys; no photo while null. Hero: 2880x968.
+  photo: "images/hero.jpg" as string | null,
   // Odd entries are highlighted.
   title: [
     "Entre ",
@@ -68,11 +96,11 @@ export const hero = {
   secondary: "Como atendemos",
 }
 
-export const about = {
+const about = {
   label: "Nosso manifesto",
   title: "Por que fazemos essa estrada",
-  // Bucket key of the 1600x1400 photo (`images/manifesto.jpg`); placeholder while null.
-  photo: null as string | null,
+  // 1600x1400, shown cropped to the frame.
+  photo: "images/manifesto.jpg" as string | null,
   photoAlt: "Ponte estaiada de Guarulhos e, abaixo, vista aérea de Petrolina",
   // The first paragraph is the lead.
   paragraphs: [
@@ -90,7 +118,7 @@ export const about = {
   ],
 }
 
-export const why = {
+const why = {
   title: "Quem cota a sua carga acompanha até a entrega",
   text: "Em muitas transportadoras, o pedido passa por vários setores até alguém responder. Aqui, você fala direto com quem conhece a operação.",
   cta: "Pedir orçamento pelo WhatsApp",
@@ -118,42 +146,43 @@ export const why = {
   ] as { from: "client" | "mjd"; text: string }[],
 }
 
-export const cargo = {
+const cargo = {
   title: nb("O que circula entre a indústria de São Paulo e o Nordeste"),
+  // Photos: 1000x750 (4:3).
   items: [
     {
       name: "Produto acabado",
-      photo: null as string | null, // images/cargas/produto-acabado.jpg
+      photo: "images/cargas/produto-acabado.jpg" as string | null,
       text: "Da fábrica para o distribuidor ou o cliente final.",
     },
     {
       name: "Sacaria e ensacados",
-      photo: null as string | null, // images/cargas/sacaria-ensacados.jpg
+      photo: "images/cargas/sacaria-ensacados.jpg" as string | null,
       text: "Produtos em sacos e big bags, paletizados ou a granel embalado.",
     },
     {
       name: "Insumos industriais",
-      photo: null as string | null, // images/cargas/insumos-industriais.jpg
+      photo: "images/cargas/insumos-industriais.jpg" as string | null,
       text: "Matérias-primas e materiais de produção, coletados direto no fornecedor.",
     },
     {
       name: "Peças e componentes",
-      photo: null as string | null, // images/cargas/pecas-componentes.jpg
+      photo: "images/cargas/pecas-componentes.jpg" as string | null,
       text: "Peças de reposição para máquinas industriais, agrícolas e de usinas.",
     },
     {
       name: "Máquinas e equipamentos",
-      photo: null as string | null, // images/cargas/maquinas-equipamentos.jpg
+      photo: "images/cargas/maquinas-equipamentos.jpg" as string | null,
       text: "Transportados em veículo compatível com o peso e as dimensões de cada peça.",
     },
     {
       name: "Químicos classificados",
-      photo: null as string | null, // images/cargas/quimicos.jpg
+      photo: "images/cargas/quimicos.jpg" as string | null,
       text: "Com a documentação de transporte exigida para cada produto.",
     },
     {
       name: "Encomendas e fracionadas",
-      photo: null as string | null, // images/cargas/encomendas-fracionadas.jpg
+      photo: "images/cargas/encomendas-fracionadas.jpg" as string | null,
       text: "Volumes que não ocupam um veículo inteiro e viajam junto com outras cargas.",
     },
   ],
@@ -163,10 +192,11 @@ export const cargo = {
   },
 }
 
-export type FleetKind = "carreta" | "bau"
-export const fleet = {
+type FleetKind = "carreta" | "bau"
+const fleet = {
   title: "Veículo escolhido de acordo com a necessidade",
   // `capacity` and `pallets` stay null until the company confirms them.
+  // Photos: 1600x1200 (4:3).
   vehicles: [
     {
       id: "carreta" as FleetKind,
@@ -176,7 +206,7 @@ export const fleet = {
       capacity: null as string | null,
       pallets: null as string | null,
       ideal: "Transferência entre São Paulo e o Nordeste",
-      photo: null as string | null, // images/frota/carreta.jpg, 4:3
+      photo: "images/frota/carreta.jpg" as string | null,
     },
     {
       id: "bau" as FleetKind,
@@ -186,12 +216,12 @@ export const fleet = {
       capacity: null as string | null,
       pallets: null as string | null,
       ideal: "Coletas, entregas e cargas menores",
-      photo: null as string | null, // images/frota/bau.jpg, 4:3
+      photo: "images/frota/bau.jpg" as string | null,
     },
   ],
 }
 
-export const safety = {
+const safety = {
   title: "Seguro, registro e documentação em dia, em todas as viagens",
   text: "A lei exige seguro e registro na ANTT de toda transportadora, e estamos em dia com os dois.",
   checklist: [
@@ -214,12 +244,13 @@ export const safety = {
   ],
 }
 
-export const regions = {
+const regions = {
   title: nb("Conectar São Paulo ao Nordeste é a nossa especialidade"),
   items: [
     {
       state: "São Paulo",
       city: "Guarulhos" as string | null,
+      unit: "Matriz" as string | null,
       name: "Nossa matriz",
       text: "Coletamos na sua empresa ou recebemos a carga na nossa matriz.",
       days: null as string | null,
@@ -227,6 +258,7 @@ export const regions = {
     {
       state: "Bahia",
       city: null as string | null,
+      unit: null as string | null,
       name: "Entrega direta",
       text: "A carga segue direto ao destinatário.",
       days: "2 a 5 dias",
@@ -234,6 +266,7 @@ export const regions = {
     {
       state: "Pernambuco",
       city: "Petrolina" as string | null,
+      unit: "Filial" as string | null,
       name: "Nossa filial",
       text: "Recebe e despacha as cargas de Pernambuco.",
       days: "2 a 5 dias",
@@ -241,6 +274,7 @@ export const regions = {
     {
       state: "Ceará",
       city: null as string | null,
+      unit: null as string | null,
       name: "Direta ou com parceiro local",
       text: "A carga vai direto ao destinatário ou segue com uma transportadora parceira na região.",
       days: "5 a 10 dias",
@@ -252,7 +286,7 @@ export const regions = {
   },
 }
 
-export const faq = {
+const faq = {
   title: "Perguntas frequentes",
   items: [
     {
@@ -277,7 +311,7 @@ export const faq = {
     },
     {
       q: "Qual o horário de atendimento?",
-      a: "Segunda a sexta, das 8h às 17h45. As mensagens enviadas no fim de semana são respondidas na segunda.",
+      a: `Segunda a sexta, das ${hour(openingHours.opens)} às ${hour(openingHours.closes)}. As mensagens enviadas no fim de semana são respondidas na segunda.`,
     },
     {
       q: "Vocês levam carga fracionada?",
@@ -286,7 +320,27 @@ export const faq = {
   ],
 }
 
-export const footer = {
+const footer = {
   tagline:
     "Transporte rodoviário de cargas entre São Paulo e a Bahia, Pernambuco e Ceará.",
 }
+
+export {
+  company,
+  nav,
+  meta,
+  quoteUrl,
+  faqUrl,
+  cargoUrl,
+  regionsUrl,
+  hero,
+  about,
+  why,
+  cargo,
+  fleet,
+  safety,
+  regions,
+  faq,
+  footer,
+}
+export type { FleetKind }

@@ -2,8 +2,7 @@
 import Button from "#/components/Button.astro"
 import SectionHead from "#/components/SectionHead.astro"
 import { SunIcon } from "@vandal-websites/sun-ui/astro"
-import { company, quoteMessage, why } from "#/data/site"
-import { waLink } from "@vandal-websites/sun-ui"
+import { quoteUrl, why } from "#/data/site"
 ---
 
 <section
@@ -25,14 +24,16 @@ import { waLink } from "@vandal-websites/sun-ui"
           {why.text}
         </p>
         <div class="mt-9" data-animate style="--i: 3">
-          <Button href={waLink(company.whatsapp, quoteMessage)}>
+          <Button href={quoteUrl}>
             {why.cta}
           </Button>
         </div>
       </div>
 
-      <figure class="mx-auto w-full max-w-md xl:mx-0" data-animate="group">
-        <div class="bg-carbon-800 border-platinum-50/10 overflow-hidden rounded-2xl border shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)]">
+      <figure
+        class="bg-carbon-800 border-platinum-50/10 mx-auto w-full max-w-md overflow-hidden rounded-2xl border shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] xl:mx-0"
+        data-animate="group"
+      >
           <figcaption class="bg-carbon-700/60 border-platinum-50/10 flex items-center gap-3 border-b p-5">
             <img
               src="/brand/Simbol_light.svg"
@@ -43,7 +44,7 @@ import { waLink } from "@vandal-websites/sun-ui"
             />
             <div class="leading-tight">
               <p class="text-sm font-bold text-white">MJD Cometa</p>
-              <p class="text-platinum-400 text-xs">
+              <p class="text-platinum-300 text-xs">
                 Pedido de cotação pelo WhatsApp
               </p>
             </div>
@@ -84,7 +85,6 @@ import { waLink } from "@vandal-websites/sun-ui"
           <p class="text-platinum-400 border-platinum-50/10 border-t px-5 py-2 text-center text-xs">
             Conversa ilustrativa
           </p>
-        </div>
       </figure>
     </div>
   </div>

@@ -3,8 +3,7 @@ import SectionHead from "#/components/SectionHead.astro"
 import { SunIcon } from "@vandal-websites/sun-ui/astro"
 import Button from "#/components/Button.astro"
 import faqIcon from "#/assets/faq.svg"
-import { company, faq, quoteMessage } from "#/data/site"
-import { waLink } from "@vandal-websites/sun-ui"
+import { faq, faqUrl } from "#/data/site"
 ---
 
 <section id="duvidas" class="bg-platinum-100 section-y">
@@ -16,7 +15,7 @@ import { waLink } from "@vandal-websites/sun-ui"
     <div class="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-x-4 xl:gap-x-6">
       <div class="contents lg:flex lg:flex-col lg:gap-10 lg:[grid-area:1/1]">
         <div class="order-1 flex flex-col gap-8 lg:gap-10">
-          <SectionHead n="08" label="Dúvidas" />
+          <SectionHead n="07" label="Dúvidas" />
           <div>
             {/* The "!" of the illustration is filled with platinum 100, the section colour. */}
             <div class="flex flex-col-reverse items-start gap-6" data-animate>
@@ -48,7 +47,7 @@ import { waLink } from "@vandal-websites/sun-ui"
         >
           <Button
             class="sm:flex-1"
-            href={waLink(company.whatsapp, quoteMessage)}
+            href={faqUrl}
             variant="dark"
           >Falar no WhatsApp</Button>
           <p class="text-grey-700 text-center text-base sm:text-left lg:hidden">

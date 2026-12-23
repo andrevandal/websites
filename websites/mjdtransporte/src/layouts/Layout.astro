@@ -1,12 +1,8 @@
 ---
 import "#/styles/global.css"
 import { Font } from "astro:assets"
-import { getSecret, S3_PUBLIC_URL } from "astro:env/server"
-import {
-  assetUrl,
-  SunAnimateOnScroll,
-  SunLayout,
-} from "@vandal-websites/sun-ui/astro"
+import { SunAnimateOnScroll, SunLayout } from "@vandal-websites/sun-ui/astro"
+import { fileUrl } from "#/utils/images"
 import Header from "#/components/Header.astro"
 import Footer from "#/components/Footer.astro"
 import WhatsAppFloat from "#/components/WhatsAppFloat.astro"
@@ -22,7 +18,7 @@ const {
   title,
   description,
   schema,
-  image = assetUrl(getSecret, "og-image.png", S3_PUBLIC_URL),
+  image = fileUrl("og-image.png"),
 } = Astro.props
 ---
 
@@ -33,13 +29,20 @@ const {
   url={Astro.url}
   schema={schema}
   themeColor="#1a1a1a"
-  class="bg-carbon-900 antialiased"
+  class="bg-carbon-900 antialiased scroll-auto motion-safe:scroll-smooth"
 >
   <Fragment slot="close-head">
     <Font cssVariable="--font-figtree" preload />
-    {/* Hides `data-animate` content until the observer reveals it. */}
+    {/* Hides `data-animate` content until the observer reveals it. The body
+        script below sets `data-reveal`; without it after 3s, show everything. */}
     <script is:inline>
-      document.documentElement.classList.add("js")
+      {
+        const root = document.documentElement
+        root.classList.add("js")
+        setTimeout(() => {
+          if (!root.hasAttribute("data-reveal")) root.classList.remove("js")
+        }, 3000)
+      }
     </script>
   </Fragment>
   <a
@@ -48,14 +51,15 @@ const {
   >
     Pular para o conteúdo
   </a>
-  {/* The body is `h-full`, so sticky needs a taller parent. */}
-  <div>
-    <Header />
-    <main id="conteudo">
-      <slot />
-    </main>
-    <Footer />
-  </div>
+  <Header />
+  <main id="conteudo">
+    <slot />
+  </main>
+  <Footer />
   <WhatsAppFloat />
   <SunAnimateOnScroll slot="close-body" />
+  <script slot="close-body">
+    if ("IntersectionObserver" in window)
+      document.documentElement.setAttribute("data-reveal", "")
+  </script>
 </SunLayout>
