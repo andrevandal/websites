@@ -52,7 +52,7 @@ const sizes = {
     sizes[size],
     className,
   ]}
-  {...external ? { target: "_blank", rel: "noopener" } : {}}
+  {...(external ? { target: "_blank", rel: "noopener" } : {})}
   {...props}
 >
   <slot />

@@ -61,7 +61,7 @@ const nav =
             style={`--i:${i}`}
           >
             <article class="hoverable:h-[calc(75cqw+var(--p)+8px)] flex h-full flex-col gap-2 [--p:196px] sm:[--p:176px] lg:[--p:160px] xl:[--p:128px]">
-              <div class="bg-carbon-900 text-platinum-50 hoverable:h-(--p) hoverable:group-hover:h-[max(var(--p),calc((75cqw+var(--p))/2))] hoverable:overflow-hidden hoverable:transition-[height] hoverable:duration-500 hoverable:ease-out motion-reduce:transition-none hoverable:grow-0 hoverable:min-h-(--p) grow rounded-lg p-5">
+              <div class="bg-carbon-900 text-platinum-50 hoverable:h-(--p) hoverable:group-hover:h-[max(var(--p),calc((75cqw+var(--p))/2))] hoverable:overflow-hidden hoverable:transition-[height] hoverable:duration-500 hoverable:ease-out hoverable:grow-0 hoverable:min-h-(--p) grow rounded-lg p-5 motion-reduce:transition-none">
                 <h3 class="text-2xl leading-8 font-bold tracking-[-0.01em]">
                   {it.name}
                 </h3>
@@ -95,11 +95,7 @@ const nav =
       <p class="text-lead text-grey-700 text-pretty lg:text-balance">
         {cargo.footer.text}
       </p>
-      <Button
-        class="mt-6"
-        href={cargoUrl}
-        variant="dark"
-      >Falar no WhatsApp</Button>
+      <Button class="mt-6" href={cargoUrl} variant="dark">Falar no WhatsApp</Button>
     </div>
   </div>
 </section>

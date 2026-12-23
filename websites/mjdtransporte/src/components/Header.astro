@@ -137,7 +137,8 @@ import { company, nav, quoteUrl } from "#/data/site"
             <span
               data-status-dot
               class="bg-platinum-400 size-2 shrink-0 rounded-full transition-colors"
-              aria-hidden="true"></span>
+              aria-hidden="true"
+            ></span>
             <span data-status-text>{company.hoursShort}</span>
           </p>
           <a
@@ -187,7 +188,15 @@ import { company, nav, quoteUrl } from "#/data/site"
   const abre = abreH! * 60 + abreM!
   const fecha = fechaH! * 60 + fechaM!
   const hora = (h: number, m: number) => (m ? `${h}h${m}` : `${h}h`)
-  const nomes = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
+  const nomes = [
+    "domingo",
+    "segunda",
+    "terça",
+    "quarta",
+    "quinta",
+    "sexta",
+    "sábado",
+  ]
   const statusAtendimento = () => {
     const agora = new Date(
       new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })
@@ -197,7 +206,10 @@ import { company, nav, quoteUrl } from "#/data/site"
     const util = days.includes(dia)
 
     if (util && min >= abre && min < fecha) {
-      return { aberto: true, texto: `Atendendo agora, até as ${hora(fechaH!, fechaM!)}` }
+      return {
+        aberto: true,
+        texto: `Atendendo agora, até as ${hora(fechaH!, fechaM!)}`,
+      }
     }
     if (util && min < abre) {
       return {

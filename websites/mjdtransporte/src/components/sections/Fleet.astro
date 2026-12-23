@@ -149,5 +149,7 @@ import { fileUrl } from "#/utils/images"
   is:inline
   set:html={`${fleet.vehicles
     .map(v => `.fleet:has(#fleet-${v.id}:checked) [data-panel="${v.id}"]`)
-    .join(",")} { display: flex; animation: panel-in 380ms var(--ease-out) both; }`}
+    .join(
+      ","
+    )} { display: flex; animation: panel-in 380ms var(--ease-out) both; }`}
 ></style>
