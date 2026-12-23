@@ -60,7 +60,7 @@ path = [
   "websites/mjdtransporte/src/icons/**",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 MJD Cometa Transporte LTDA"]
+SPDX-FileCopyrightText = ["2026 MJD Transporte Cometa LTDA"]
 SPDX-License-Identifier = "LicenseRef-Site-Content"
 
 [[annotations]]
@@ -437,7 +437,7 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = [
   "2026 André Vandal",
-  "2026 MJD Cometa Transporte LTDA",
+  "2026 MJD Transporte Cometa LTDA",
 ]
 SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
 
