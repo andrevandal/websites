@@ -1,11 +1,8 @@
 ---
 import { SunPicture } from "@vandal-websites/sun-ui/astro"
-import { waLink } from "@vandal-websites/sun-ui"
 import Button from "#/components/Button.astro"
-import { company, hero, quoteMessage } from "#/data/site"
+import { hero, quoteUrl } from "#/data/site"
 import { fileUrl } from "#/utils/images"
-
-const quoteUrl = waLink(company.whatsapp, quoteMessage)
 ---
 
 {/* The photo fills the whole hero, header included, at 20% opacity. */}
@@ -19,10 +16,8 @@ const quoteUrl = waLink(company.whatsapp, quoteMessage)
       alt=""
       width={1280}
       height={430}
-      breakpoints={[
-        { minWidth: 1024, width: 1920 },
-        { minWidth: 1536, width: 2880 },
-      ]}
+      breakpoints={[{ minWidth: 1024, width: 1920 }]}
+      densities={[1, 1.5]}
       loading="eager"
       fetchpriority="high"
       wrapperClass="pointer-events-none absolute inset-0 -z-10 opacity-20"

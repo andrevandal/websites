@@ -31,8 +31,16 @@ import { fileUrl } from "#/utils/images"
       </div>
       <div data-animate style="--i: 3">
         <PhotoSlot
-          label={about.photo ? about.photoAlt : "motorista, pátio ou detalhe"}
+          label="motorista, pátio ou detalhe"
+          alt={about.photoAlt}
           src={about.photo && fileUrl(about.photo)}
+          width={343}
+          height={394}
+          breakpoints={[
+            { minWidth: 640, width: 608 },
+            { minWidth: 1024, width: 472 },
+            { minWidth: 1280, width: 596 },
+          ]}
           class="aspect-[343/394] rounded-lg sm:aspect-[16/10] lg:aspect-[472/406] xl:aspect-auto xl:h-[512px]"
         />
       </div>

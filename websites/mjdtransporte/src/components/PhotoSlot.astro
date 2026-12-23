@@ -1,10 +1,28 @@
 ---
-// A photo frame. Without `src` it is a placeholder: the label shows only in
-// dev, so a deploy never ships "photo missing" text.
+// A photo frame. Without `src` it is a placeholder, hidden from screen readers:
+// `label` shows only in dev, so a deploy never ships "photo missing" text.
+// With `src`, `alt` is the image text; leave it empty when the photo only
+// repeats a heading next to it.
 import { SunPicture } from "@vandal-websites/sun-ui/astro"
 
-type Props = { label: string; src?: string | null; class?: string }
-const { label, src, class: className } = Astro.props
+type Props = {
+  label: string
+  alt?: string
+  src?: string | null
+  width?: number
+  height?: number
+  breakpoints?: { minWidth: number; width: number }[]
+  class?: string
+}
+const {
+  label,
+  alt = "",
+  src,
+  width = 389,
+  height = 292,
+  breakpoints,
+  class: className,
+} = Astro.props
 ---
 
 <div
@@ -12,15 +30,15 @@ const { label, src, class: className } = Astro.props
     "bg-carbon-800 ring-platinum-50/10 relative isolate overflow-hidden ring-1",
     className,
   ]}
-  role={src ? undefined : "img"}
-  aria-label={src ? undefined : label}
+  aria-hidden={src ? undefined : "true"}
 >
   {src ? (
     <SunPicture
       src={src}
-      alt={label}
-      width={389}
-      height={292}
+      alt={alt}
+      width={width}
+      height={height}
+      breakpoints={breakpoints}
       densities={[1, 1.5, 2]}
       loading="lazy"
       wrapperClass="absolute inset-0"
