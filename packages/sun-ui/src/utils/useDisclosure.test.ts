@@ -61,12 +61,17 @@ describe("useDisclosure", () => {
     expect(panel().hasAttribute("data-open")).toBe(false)
   })
 
-  it("closes on an outside click", () => {
+  it("closes on an outside click once, and ignores outside clicks while closed", () => {
     mount()
     click("#t")
     click("#outside")
 
     expect(panel().hasAttribute("data-open")).toBe(false)
+    expect(changes).toEqual([false, true, false])
+
+    click("#outside")
+
+    expect(changes).toEqual([false, true, false])
   })
 
   it("closes on Escape, returns focus to the button and ignores other keys", () => {
@@ -86,6 +91,36 @@ describe("useDisclosure", () => {
     expect(window.document.activeElement).toBe(button())
   })
 
+  it("ignores Escape while closed and leaves focus alone", () => {
+    mount()
+    window.document.querySelector<HTMLElement>("#outside")!.tabIndex = 0
+    window.document.querySelector<HTMLElement>("#outside")!.focus()
+    window.document.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape" })
+    )
+
+    expect(window.document.activeElement?.id).toBe("outside")
+    expect(changes).toEqual([false])
+  })
+
+  it("closes when the closeWhen media query starts to match", () => {
+    window.happyDOM.setViewport({ width: 600, height: 800 })
+    cleanup = useDisclosure({
+      toggle: "#t",
+      panel: "#p",
+      closeWhen: "(min-width: 1024px)",
+      onChange: open => changes.push(open),
+    })
+    click("#t")
+
+    expect(panel().hasAttribute("data-open")).toBe(true)
+
+    window.happyDOM.setViewport({ width: 1200, height: 800 })
+
+    expect(panel().hasAttribute("data-open")).toBe(false)
+    expect(changes).toEqual([false, true, false])
+  })
+
   it("syncs aria-expanded with a panel that starts open", () => {
     panel().setAttribute("data-open", "")
     mount()
@@ -94,13 +129,28 @@ describe("useDisclosure", () => {
     expect(changes).toEqual([true])
   })
 
-  it("removes its listeners on cleanup and is a no-op for missing elements", () => {
+  it("removes every listener on cleanup", () => {
     mount()
+    click("#t")
     cleanup?.()
     cleanup = undefined
-    click("#t")
+    const open = () => expect(panel().hasAttribute("data-open")).toBe(true)
 
-    expect(panel().hasAttribute("data-open")).toBe(false)
+    window.document.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape" })
+    )
+    open()
+    click("#outside")
+    open()
+    click("a")
+    open()
+    click("#t")
+    open()
+
+    expect(changes).toEqual([false, true])
+  })
+
+  it("is a no-op for missing elements", () => {
     expect(() =>
       useDisclosure({ toggle: "#none", panel: "#nothing" })()
     ).not.toThrow()

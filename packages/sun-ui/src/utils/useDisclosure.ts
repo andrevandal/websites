@@ -5,19 +5,28 @@ type DisclosureOptions = {
   panel: string
   /** Runs after every state change, for site-specific markup (labels, icons). */
   onChange?: (open: boolean) => void
+  /**
+   * Media query that closes the panel when it starts to match, for a panel that
+   * does not exist at that width (for example `"(min-width: 1024px)"` for a
+   * mobile menu), so a rotation or resize cannot leave it open and hidden.
+   */
+  closeWhen?: string
 }
 
 /**
  * Wires a toggle button to a panel, normally a `SunCollapse`. It sets
  * `data-open` on the panel and `aria-expanded` on the button. A click on a
  * link inside the panel, a click outside both, or Escape closes it; Escape
- * returns focus to the button. Returns a function that removes the listeners.
- * Missing elements make it a no-op.
+ * returns focus to the button. `closeWhen` closes it on a width change.
+ * Returns a function that removes the listeners. Missing elements make it a
+ * no-op. It does not re-attach after `astro:after-swap`; no site uses the
+ * client router.
  */
 const useDisclosure = ({
   toggle: toggleSelector,
   panel: panelSelector,
   onChange,
+  closeWhen,
 }: DisclosureOptions): (() => void) => {
   const toggle = document.querySelector<HTMLElement>(toggleSelector)
   const panel = document.querySelector<HTMLElement>(panelSelector)
@@ -44,13 +53,20 @@ const useDisclosure = ({
     toggle.focus()
   }
 
+  const media = closeWhen ? window.matchMedia(closeWhen) : undefined
+  const onMedia = (event: MediaQueryListEvent) => {
+    if (event.matches && isOpen()) setOpen(false)
+  }
+
   setOpen(isOpen())
+  media?.addEventListener("change", onMedia)
   toggle.addEventListener("click", onToggle)
   panel.addEventListener("click", onPanelClick)
   document.addEventListener("click", onDocumentClick)
   document.addEventListener("keydown", onKeydown)
 
   return () => {
+    media?.removeEventListener("change", onMedia)
     toggle.removeEventListener("click", onToggle)
     panel.removeEventListener("click", onPanelClick)
     document.removeEventListener("click", onDocumentClick)
