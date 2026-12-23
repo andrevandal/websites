@@ -196,8 +196,9 @@ import { company, nav, quoteUrl } from "#/data/site"
     const min = agora.getHours() * 60 + agora.getMinutes()
     const util = days.includes(dia)
 
-    if (util && min >= abre && min < fecha)
+    if (util && min >= abre && min < fecha) {
       return { aberto: true, texto: `Atendendo agora, até as ${hora(fechaH!, fechaM!)}` }
+    }
     if (util && min < abre) {
       return {
         aberto: false,
