@@ -1,12 +1,12 @@
 {
-  ".": "1.12.0",
-  "apps/images": "1.4.0",
+  ".": "1.13.0",
+  "apps/images": "1.4.1",
   "websites/bellypao": "0.4.0",
   "websites/brunabraz": "1.8.0",
   "websites/clinicamauricioaraujo": "1.6.0",
   "websites/gruice": "0.3.0",
-  "websites/mjdtransporte": "0.2.0",
-  "websites/pedrohenridesign": "0.6.0",
+  "websites/mjdtransporte": "0.3.0",
+  "websites/pedrohenridesign": "0.7.0",
   "websites/transportugal": "0.6.0",
   "websites/vandallabs": "1.7.0"
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1](https://github.com/andrevandal/websites/compare/images-app-v1.4.0...images-app-v1.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **images:** block .env variants, VCS metadata and any .php probe ([d7ab7d3](https://github.com/andrevandal/websites/commit/d7ab7d376b1de827775037112a1f3fdf8ace1b72))
+  * **images:** let image filenames starting with .env through ([d248f68](https://github.com/andrevandal/websites/commit/d248f68fd3b8213da76f8cd231c4466c0cafdf88))
+
 ## [1.4.0](https://github.com/andrevandal/websites/compare/images-app-v1.3.0...images-app-v1.4.0) (2026-12-12)
 
 
