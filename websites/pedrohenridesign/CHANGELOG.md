@@ -6,7 +6,7 @@
 ### Features
 
 * **mjdtransporte:** build the institutional home page ([6599523](https://github.com/andrevandal/websites/commit/659952335d4e75d0d2e3b8b53928c7da75f0d67b))
-* **sun-ui:** close useDisclosure on a media query ([9ce5fe7](https://github.com/andrevandal/websites/commit/9ce5fe7e80ced6da753525cda5ff05458db1ba73))
+  * **sun-ui:** close useDisclosure on a media query ([9ce5fe7](https://github.com/andrevandal/websites/commit/9ce5fe7e80ced6da753525cda5ff05458db1ba73))
 
 ## [0.6.0](https://github.com/andrevandal/websites/compare/pedrohenridesign-v0.5.0...pedrohenridesign-v0.6.0) (2026-12-16)
 
