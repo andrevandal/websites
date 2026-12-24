@@ -3,20 +3,511 @@
 @source "../../../../packages/sun-ui/src";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Figma breakpoints: Mobile (375, below 640), SM 640, LG 1024, XL 1280.
+     No md or 2xl: the design has no such frames. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  /* Figma variables, collection "Cores" (file MJD Cometa Transportes).
+     Same step numbers as Figma: sunflower-gold is "sun", grey is "grey",
+     carbon-black is "carbon". */
+  --color-sun-50: #fffaf0;
+  --color-sun-100: #fff1d2;
+  --color-sun-200: #fee2a0;
+  --color-sun-300: #fdce68;
+  --color-sun-400: #f4b942;
+  --color-sun-500: #e8a230;
+  --color-sun-600: #ca7f0d;
+  --color-sun-700: #a06207;
+  --color-sun-800: #824d02;
+  --color-sun-900: #6c4004;
+
+  --color-platinum-50: #f8fbfa;
+  --color-platinum-100: #eff2f1;
+  --color-platinum-200: #e0e2e1;
+  --color-platinum-300: #cfd2d1;
+  --color-platinum-400: #9d9f9e;
+  --color-platinum-500: #707272;
+  --color-platinum-600: #505251;
+  --color-platinum-700: #3e403f;
+  --color-platinum-800: #252626;
+  --color-platinum-900: #1a1b1a;
+
+  --color-grey-50: #fef9f7;
+  --color-grey-100: #faf4f2;
+  --color-grey-200: #ece6e3;
+  --color-grey-300: #ddd6d3;
+  --color-grey-400: #afa8a5;
+  --color-grey-500: #857e7b;
+  --color-grey-600: #5e5856;
+  --color-grey-700: #494441;
+  --color-grey-800: #2b2725;
+  --color-grey-900: #1d1a18;
+
+  --color-carbon-50: #fafafa;
+  --color-carbon-100: #f5f5f5;
+  --color-carbon-200: #e5e5e5;
+  --color-carbon-300: #d5d5d5;
+  --color-carbon-400: #a2a2a2;
+  --color-carbon-500: #757575;
+  --color-carbon-600: #555555;
+  --color-carbon-700: #434343;
+  --color-carbon-800: #292929;
+  --color-carbon-900: #1a1a1a;
+
+  /* Served states on the map. */
+  --color-map-served: var(--color-carbon-700);
+  --color-map-served-line: var(--color-carbon-600);
+
+  --shadow-card:
+    0 1px 0 rgb(26 26 26 / 0.04), 0 12px 32px -16px rgb(26 26 26 / 0.18);
 }
 
+/* Strong curve: the built-in ones are too weak. `ease-out` for everything
+   that enters or responds. */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Page container: 16px gutters below LG, 32px from LG up, capped at the XL
+   frame (1280 wide, 1216 of content). */
 @utility container {
   width: 100%;
+  max-width: 1280px;
   margin-inline: auto;
   padding-inline: --spacing(4);
 
   @variant lg {
-    max-width: 1024px;
     padding-inline: --spacing(8);
   }
+}
 
+/* Type scale per breakpoint (Mobile / SM / LG / XL), size/line-height in px:
+   h1 40, 48, 64, 64 (all 110%) · h2 28/120%, 36/44, 40/48, 48/110%
+   h3 24/32, 28/36, 28/36, 32/40 · lead 18/28, 18/28, 20/28, 20/28
+   Section padding 64, 64, 80, 80. */
+@utility text-h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @variant sm {
+    font-size: 48px;
+  }
+  @variant lg {
+    font-size: 64px;
+  }
   @variant xl {
-    max-width: 1280px;
+    letter-spacing: -0.03em;
   }
 }
+
+/* Figma "Site/Overline": 12/16 SemiBold, +14% tracking, uppercase. */
+@utility text-overline {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility text-h2 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @variant sm {
+    font-size: 36px;
+    line-height: 44px;
+  }
+  @variant lg {
+    font-size: 40px;
+    line-height: 48px;
+  }
+  @variant xl {
+    font-size: 48px;
+    line-height: 1.1;
+  }
+}
+
+@utility text-h3 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+
+  @variant sm {
+    font-size: 28px;
+    line-height: 36px;
+  }
+  @variant xl {
+    font-size: 32px;
+    line-height: 40px;
+  }
+}
+
+@utility text-lead {
+  font-size: 18px;
+  line-height: 28px;
+
+  @variant lg {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
+@utility section-y {
+  padding-block: 64px;
+
+  @variant lg {
+    padding-block: 80px;
+  }
+}
+
+@layer base {
+  /* Mobile menu open: the page behind it does not scroll. Only below LG, where
+     the menu exists; a rotation past LG must not leave the page locked. */
+  @media (width < 64rem) {
+    html[data-menu-open] {
+      overflow: hidden;
+    }
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+    font-feature-settings: "ss01" 1;
+  }
+
+  body {
+    background: var(--color-carbon-900);
+    color: var(--color-carbon-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a,
+  button,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sun-400);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* Sun-400 is 1.57:1 on the light sections; a dark ring passes 3:1. */
+  .bg-platinum-100 :focus-visible {
+    outline-color: var(--color-carbon-900);
+  }
+}
+
+/* ---- Entrance on load (hero) ------------------------------------------- */
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility intro {
+  animation: intro-up 800ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 120ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: intro-fade;
+  }
+}
+
+/* ---- Reveal on scroll, once -------------------------------------------- */
+/* `data-animate` gets `data-visible` from SunAnimateOnScroll. `html.js` is set
+   by a head script, so without JavaScript everything stays visible. `--i`
+   staggers siblings by 70ms. `data-animate="group"` only starts the rules of
+   its children. */
+@layer components {
+  html.js [data-animate]:not([data-animate="group"]) {
+    opacity: 0;
+    translate: 0 18px;
+    transition:
+      opacity 700ms var(--ease-out),
+      translate 700ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  html.js [data-animate][data-visible]:not([data-animate="group"]) {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* Eyebrow bar: from 16px left of the text to 16px right of it. It sits at
+     the end position without JavaScript. */
+  .sweep {
+    left: calc(100% + 16px);
+    opacity: 0.25;
+  }
+  html.js .sweep {
+    left: -16px;
+    opacity: 0;
+    transition:
+      left 1200ms var(--ease-out),
+      opacity 600ms ease-out;
+    transition-delay: 200ms;
+  }
+  html.js [data-visible] .sweep {
+    left: calc(100% + 16px);
+    opacity: 0.25;
+  }
+
+  /* WhatsApp demo: each bubble appears in turn. */
+  html.js .bubble {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.96;
+    transition:
+      opacity 400ms var(--ease-out),
+      translate 400ms var(--ease-out),
+      scale 400ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 900ms + 400ms);
+  }
+  html.js [data-visible] .bubble {
+    opacity: 1;
+    translate: none;
+    scale: 1;
+  }
+  /* Route map. `--t` (ms) is when the route reaches each point or state. */
+  html.js .map-state[data-served] {
+    fill: var(--color-carbon-800);
+    stroke: var(--color-carbon-700);
+    transition:
+      fill 700ms var(--ease-out),
+      stroke 700ms var(--ease-out);
+    transition-delay: var(--t, 0ms);
+  }
+  html.js [data-visible] .map-state[data-served] {
+    fill: var(--color-map-served);
+    stroke: var(--color-map-served-line);
+  }
+  html.js .route-path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 2600ms linear 700ms;
+  }
+  html.js .route-tail {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 700ms linear 3300ms;
+  }
+  html.js [data-visible] .route-path,
+  html.js [data-visible] .route-tail {
+    stroke-dashoffset: 0;
+  }
+  html.js .map-node {
+    opacity: 0;
+    scale: 0.3;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 300ms ease-out,
+      scale 500ms var(--ease-out);
+    transition-delay: var(--t, 0ms);
+  }
+  html.js [data-visible] .map-node {
+    opacity: 1;
+    scale: 1;
+  }
+  html.js .map-label {
+    opacity: 0;
+    translate: 8px 0;
+    transition:
+      opacity 500ms ease-out,
+      translate 500ms var(--ease-out);
+    transition-delay: calc(var(--t, 0ms) + 150ms);
+  }
+  html.js [data-visible] .map-label {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* Checklist ticks draw after the row appears. */
+  html.js .tick {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 450ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 70ms + 350ms);
+  }
+  html.js [data-visible] .tick {
+    stroke-dashoffset: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js [data-animate]:not([data-animate="group"]),
+    html.js .bubble,
+    html.js .map-label {
+      translate: none;
+      scale: none;
+      transition-duration: 400ms;
+      transition-delay: 0ms;
+    }
+    html.js .map-node {
+      scale: none;
+      transition: opacity 400ms ease-out;
+      transition-delay: 0ms;
+    }
+    html.js .sweep {
+      left: calc(100% + 16px);
+      transition: opacity 400ms ease-out;
+    }
+    html.js .route-path,
+    html.js .route-tail,
+    html.js .tick {
+      stroke-dashoffset: 0;
+    }
+    html.js .map-state[data-served] {
+      transition-delay: 0ms;
+    }
+  }
+}
+
+/* ---- Map points ping once the route reaches them ------------------------ */
+@keyframes map-ping {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3.4;
+  }
+}
+.map-ping {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-visible] .map-ping {
+    animation: map-ping 1800ms var(--ease-out) 2 forwards;
+    animation-delay: calc(var(--t, 0ms) + 250ms);
+  }
+}
+
+/* Small screens: the map shrinks well below 1:1, so enlarge the label text. */
+@media (max-width: 639px) {
+  .map-name {
+    font-size: 17.5px;
+    translate: 0 0.8px;
+  }
+  .map-sub {
+    font-size: 14.5px;
+  }
+  .map-km {
+    font-size: 18px;
+  }
+  .map-note {
+    font-size: 15px;
+  }
+}
+
+/* Served states are the lighter fills on the map. */
+@layer base {
+  .map-state {
+    fill: var(--color-carbon-800);
+    stroke: var(--color-carbon-700);
+    stroke-width: 0.5;
+  }
+  .map-state[data-served] {
+    fill: var(--color-map-served);
+    stroke: var(--color-map-served-line);
+  }
+}
+
+/* ---- Fleet tabs: panel cross-in ------------------------------------------ */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* ---- FAQ ------------------------------------------------------------------ */
+details.faq > summary {
+  list-style: none;
+}
+details.faq > summary::-webkit-details-marker {
+  display: none;
+}
+details.faq .faq-icon {
+  transition: rotate 250ms var(--ease-out);
+}
+details.faq[open] .faq-icon {
+  rotate: 45deg;
+}
+/* The answers open and close with a height transition, so the one that opens
+   and the one that closes (the group is exclusive) move together. Browsers
+   without ::details-content keep the plain fade-in. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    :root {
+      interpolate-size: allow-keywords;
+    }
+    details.faq::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        block-size 450ms var(--ease-out),
+        opacity 300ms ease-out,
+        content-visibility 450ms allow-discrete;
+    }
+    details.faq[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not selector(::details-content) {
+    details.faq[open] > .faq-body {
+      animation: panel-in 300ms var(--ease-out) both;
+    }
+  }
+}
+
+/* Figma dashed rules: 4px dash, 4px gap, carbon 900 at 25%. */
+.dash-b,
+.dash-t {
+  background-image: linear-gradient(
+    to right,
+    rgb(26 26 26 / 0.25) 50%,
+    transparent 0
+  );
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+}
+.dash-b {
+  border-bottom: 1px solid transparent;
+  background-position: bottom;
+}
+.dash-t {
+  border-top: 1px solid transparent;
+  background-position: top;
+}
+
+/* Devices with a real hover; touch screens get the static layout. */
+@custom-variant hoverable (@media (hover: hover) and (pointer: fine));

@@ -126,8 +126,9 @@ const menuClass = [
   </nav>
 </header>
 <script>
+  import { useDisclosure } from "@vandal-websites/sun-ui"
+
   const navbar = document.getElementById("navbar") as HTMLElement
-  const menuButton = document.getElementById("menu-button") as HTMLButtonElement
 
   // The bar is clear at the top and turns to glass once the page scrolls.
   const onScroll = () =>
@@ -161,31 +162,11 @@ const menuClass = [
   )
   sections.forEach((_, section) => spy.observe(section))
 
-  const isOpen = () => menuButton.getAttribute("aria-expanded") === "true"
-  const setOpen = (open: boolean) =>
-    menuButton.setAttribute("aria-expanded", String(open))
-
-  menuButton.addEventListener("click", () => setOpen(!isOpen()))
-
-  document
-    .querySelectorAll("#menu a")
-    .forEach(link => link.addEventListener("click", () => setOpen(false)))
-
-  document.addEventListener("click", event => {
-    const target = event.target as Element
-    if (isOpen() && !target.closest("#menu, #menu-button")) setOpen(false)
+  // Menu: links, outside click and Escape close it. The panel only exists
+  // below lg: do not leave it open behind the navbar.
+  useDisclosure({
+    toggle: "#menu-button",
+    panel: "#menu",
+    closeWhen: "(min-width: 1024px)",
   })
-
-  // Escape closes the panel and returns focus to the button.
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && isOpen()) {
-      setOpen(false)
-      menuButton.focus()
-    }
-  })
-
-  // The panel only exists below lg: do not leave it open behind the navbar.
-  window
-    .matchMedia("(min-width: 1024px)")
-    .addEventListener("change", ({ matches }) => matches && setOpen(false))
 </script>

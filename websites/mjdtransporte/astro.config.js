@@ -17,16 +17,15 @@ export default defineConfig({
   }),
   fonts: [
     {
-      name: "Inter",
+      name: "Figtree",
       provider: fontProviders.google(),
-      cssVariable: "--font-inter",
-      weights: ["400", "500", "600", "700"],
+      cssVariable: "--font-figtree",
+      weights: ["400", "500", "600", "700", "800"],
+      styles: ["normal"],
     },
   ],
   integrations: [
-    sunUIAstroIntegration({
-      svelte: true,
-    }),
+    sunUIAstroIntegration(),
     robotsSitemap({ canonicalHost: CANONICAL_SITE_URL }),
   ],
   trailingSlash: "ignore",

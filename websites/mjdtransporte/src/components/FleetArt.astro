@@ -1,0 +1,58 @@
+---
+// Line-art side profiles used as the vehicle placeholder. Swap for photos later.
+import type { FleetKind } from "#/data/site"
+
+type Props = { kind: FleetKind; class?: string }
+const { kind, class: className } = Astro.props
+
+const wheels: Record<typeof kind, number[]> = {
+  carreta: [72, 110, 148, 372, 414],
+  bau: [96, 134, 380],
+}
+---
+
+<svg
+  viewBox="0 0 480 200"
+  class={className}
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2.500"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <line x1="12" y1="178" x2="468" y2="178" stroke-opacity="0.25"></line>
+
+  {kind === "carreta" && (
+    <>
+      <rect x="28" y="56" width="304" height="98" rx="6" />
+      <path d="M332 130h12" />
+      <path d="M344 154V92h50q10 0 16 8l26 24q6 8 6 18v12Z" />
+      <path d="M358 102h34q6 0 10 5l14 17h-58Z" />
+      <path
+        d="M60 130 104 80M92 130l44-50"
+        stroke="var(--color-sun-400)"
+        stroke-width="12"
+      />
+    </>
+  )}
+  {kind === "bau" && (
+    <>
+      <rect x="36" y="58" width="262" height="96" rx="6" />
+      <path d="M298 84h54q10 0 16 8l30 26q8 8 8 18v18H298Z" />
+      <path d="M312 96h36q6 0 10 5l16 18h-62Z" />
+      <path
+        d="M70 130 116 80M102 130l46-50"
+        stroke="var(--color-sun-400)"
+        stroke-width="12"
+      />
+    </>
+  )}
+
+  {wheels[kind].map(x => (
+    <>
+      <circle cx={x} cy="158" r="18" fill="var(--color-carbon-900)" />
+      <circle cx={x} cy="158" r="5" fill="var(--color-sun-400)" stroke="none" />
+    </>
+  ))}
+</svg>

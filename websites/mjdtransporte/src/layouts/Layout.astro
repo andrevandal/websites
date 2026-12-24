@@ -1,19 +1,24 @@
 ---
-import "@/styles/global.css"
+import "#/styles/global.css"
 import { Font } from "astro:assets"
-import { getSecret, S3_PUBLIC_URL } from "astro:env/server"
-import { assetUrl, SunLayout } from "@vandal-websites/sun-ui/astro"
+import { SunAnimateOnScroll, SunLayout } from "@vandal-websites/sun-ui/astro"
+import { fileUrl } from "#/utils/images"
+import Header from "#/components/Header.astro"
+import Footer from "#/components/Footer.astro"
+import WhatsAppFloat from "#/components/WhatsAppFloat.astro"
 
 type Props = {
   title: string
   description?: string
   image?: string
+  schema?: Record<string, unknown>
 }
 
 const {
   title,
   description,
-  image = assetUrl(getSecret, "og-image.png", S3_PUBLIC_URL),
+  schema,
+  image = fileUrl("og-image.png"),
 } = Astro.props
 ---
 
@@ -22,7 +27,39 @@ const {
   description={description}
   image={new URL(image, Astro.url).toString()}
   url={Astro.url}
+  schema={schema}
+  themeColor="#1a1a1a"
+  class="bg-carbon-900 scroll-auto antialiased motion-safe:scroll-smooth"
 >
-  <Font cssVariable="--font-inter" preload slot="close-head" />
-  <slot />
+  <Fragment slot="close-head">
+    <Font cssVariable="--font-figtree" preload />
+    {/* Hides `data-animate` content until the observer reveals it. The body
+        script below sets `data-reveal`; without it after 3s, show everything. */}
+    <script is:inline>
+      {
+        const root = document.documentElement
+        root.classList.add("js")
+        setTimeout(() => {
+          if (!root.hasAttribute("data-reveal")) root.classList.remove("js")
+        }, 3000)
+      }
+    </script>
+  </Fragment>
+  <a
+    href="#conteudo"
+    class="focus:bg-sun-400 focus:text-carbon-900 sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-4 focus:py-3 focus:font-bold"
+  >
+    Pular para o conteúdo
+  </a>
+  <Header />
+  <main id="conteudo">
+    <slot />
+  </main>
+  <Footer />
+  <WhatsAppFloat />
+  <SunAnimateOnScroll slot="close-body" />
+  <script slot="close-body">
+    if ("IntersectionObserver" in window)
+      document.documentElement.setAttribute("data-reveal", "")
+  </script>
 </SunLayout>

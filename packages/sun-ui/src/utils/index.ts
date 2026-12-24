@@ -1,5 +1,7 @@
 export { cn } from "./cn"
 export { createImageUtils } from "./image"
+export { useDisclosure } from "./useDisclosure"
 export { useHeader } from "./useHeader"
 export { waLink } from "./waLink"
+export type { DisclosureOptions } from "./useDisclosure"
 export type { ImageConfig, Sizes } from "./image"
