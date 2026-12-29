@@ -1,0 +1,59 @@
+namespace images
+
+priv fn source_error(raw: str, config: Config) -> (u16, str, Option<str>) needs { std.sys.Fs, std.Log } {
+    try {
+        let _ = resolve_source(raw, config)?
+        (0, "", Option.None)
+    } catch {
+        SourceError { status, message, redirect_to } => (status, message.clone(), redirect_to.clone()),
+    }
+}
+
+test "source: http allowlist, invalid urls and redirect target" {
+    provide { std.sys.Host, std.Log.Null } {
+        let config = Config { http_domains: ["example.com", "*.cdn.example.com"] }
+        let ok = resolve_source("https://EXAMPLE.com/a b.jpg", config)?
+        assert ok.kind == .Http && ok.id == "https://EXAMPLE.com/a b.jpg"
+        assert ok.location == "https://example.com/a%20b.jpg"
+        assert resolve_source("http://x.cdn.example.com/i.png", config)?.kind == .Http
+        let (status, message, redirect) = source_error("https://not-allowed.com/x.jpg", config)
+        assert status == 400 && message == "domain not allowed: not-allowed.com"
+        assert redirect == .Some("https://not-allowed.com/x.jpg")
+        let (status, message, redirect) = source_error("http://exa mple.com/", config)
+        assert status == 400 && message == "invalid url: http://exa mple.com/" && redirect.is_none()
+        // The allowlisted name in front of a `\` or `@` does not decide what is fetched.
+        let (status, message, _) = source_error("http://example.com@evil.com/", config)
+        assert status == 400 && message == "domain not allowed: evil.com"
+        assert resolve_source("http://example.com\\@evil.com/", config)?.location == "http://example.com/@evil.com/"
+    }
+}
+
+test "source: fs confinement" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("src")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let root = dir.join("images")?
+        std.sys.Fs.make_dir_all("$root/sub")?
+        std.sys.write_text("$root/sub/a.jpg", "jpg")?
+        std.sys.write_text(dir.join("secret")?, "s")?
+        std.sys.Fs.symlink(dir.join("secret")?, "$root/leak")?
+        std.sys.Fs.symlink("$root/sub/a.jpg", "$root/inside")?
+        let config = Config { fs_dir: root.clone() }
+
+        let found = resolve_source("sub/a.jpg", config)?
+        assert found.kind == .Fs && found.id == "sub/a.jpg" && found.mtime_ms > 0
+        assert found.location.ends_with("/images/sub/a.jpg")
+        assert resolve_source("inside", config)?.location == found.location
+        assert resolve_source("$root/sub/a.jpg", config)?.kind == .Fs
+        for raw in ["../secret", "../../../etc/passwd", "/etc/passwd", "leak", "sub", "", "nope.jpg", "sub/a.jpg\0x"] {
+            let (status, message, _) = source_error(raw, config)
+            assert status == 404 && message == "not found"
+        }
+        let (status, message, _) = source_error("a.jpg", Config { fs_dir: dir.join("absent")? })
+        assert status == 404 && message == "fs source disabled: directory not found"
+
+        provide { CurlFfi, Fetch.Curl } {
+            assert std.bytes.to_str(read_source(found)?.view_of())? == "jpg"
+        }
+    }
+}

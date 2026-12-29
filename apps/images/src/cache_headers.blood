@@ -1,0 +1,63 @@
+namespace images
+
+priv fn push_padded(mut out: str, n: u64, width: u64) {
+    let text = "$n"
+    for _ in text.len()..width { out.push("0") }
+    out.push(text)
+}
+
+/// `Date.prototype.toUTCString` of a millisecond timestamp.
+pub fn http_date(ms: i64) -> str {
+    let day_ms: i64 = 86_400_000
+    let days = ms / day_ms
+    let rest = ms % day_ms
+    if rest < 0 {
+        days -= 1
+        rest += day_ms
+    }
+    // Any i64 millisecond count is well inside the calendar's day range.
+    assert days >= std.time.CIVIL_MIN_DAY && days <= std.time.CIVIL_MAX_DAY
+    let date = std.time.civil_from_days(days)
+    let out = ""
+    out.push(match std.time.weekday(date) { .Mon => "Mon", .Tue => "Tue", .Wed => "Wed", .Thu => "Thu", .Fri => "Fri", .Sat => "Sat", .Sun => "Sun" })
+    out.push(", ")
+    push_padded(mut out, date.day.to_u64(), 2)
+    let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    out.push(" ")
+    out.push(months[date.month.to_u64() - 1])
+    out.push(" ")
+    if date.year < 0 {
+        out.push("-")
+        push_padded(mut out, (0 - date.year.to_i64()).to_u64(), 6)
+    } else {
+        push_padded(mut out, date.year.to_i64().to_u64(), 4)
+    }
+    out.push(" ")
+    let seconds = (rest / 1000).to_u64()
+    push_padded(mut out, seconds / 3600, 2)
+    out.push(":")
+    push_padded(mut out, seconds / 60 % 60, 2)
+    out.push(":")
+    push_padded(mut out, seconds % 60, 2)
+    out.push(" GMT")
+    out
+}
+
+pub fn cache_control(max_age: u64) -> str {
+    "public, max-age=$max_age, s-maxage=$max_age"
+}
+
+priv fn parse_since(value: str) -> Option<std.time.Timestamp> {
+    if http.parse_date(value) is .Some(t) { return .Some(t) }
+    let t = std.time.parse_rfc3339(value) catch { std.Malformed { .. } => return .None }
+    .Some(t)
+}
+
+/// Whether a conditional request matches the cached entry, so the answer is 304.
+pub fn is_not_modified(if_none_match: Option<str>, if_modified_since: Option<str>, entry_etag: str, last_modified_ms: i64) -> bool {
+    if if_none_match is .Some(tag) && !tag.is_empty() && tag == entry_etag { return true }
+    let .Some(value) = if_modified_since else { return false }
+    let .Some(since) = parse_since(value) else { return false }
+    // Timestamps are whole seconds or finer and span 1677..2262, so this cannot overflow.
+    since.ns / 1_000_000 >= last_modified_ms
+}

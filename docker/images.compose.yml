@@ -5,14 +5,12 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     environment:
-      NODE_ENV: production
       PORT: 3000
       HTTP_DOMAINS: ${HTTP_DOMAINS:-}
       HTTP_MAX_AGE: ${HTTP_MAX_AGE:-0}
       FS_DIR: /data/images
       FS_MAX_AGE: ${FS_MAX_AGE:-0}
       LOCAL_CACHE_DIR: /data/cache
-      QUEUE_DB: /data/queue/queue.db
       MAX_CONCURRENT: ${MAX_CONCURRENT:-3}
       S3_ENDPOINT: ${S3_ENDPOINT:-https://s3.amazonaws.com}
       S3_PORT: ${S3_PORT:-9000}
@@ -32,7 +30,6 @@ services:
       TRUST_CLOUDFLARE_IPS: ${TRUST_CLOUDFLARE_IPS:-true}
     volumes:
       - images-cache:/data/cache
-      - images-queue:/data/queue
       - images-source:/data/images:ro
       - images-kv:/data/kv
     healthcheck:
@@ -44,6 +41,5 @@ services:
 
 volumes:
   images-cache:
-  images-queue:
   images-source:
   images-kv:

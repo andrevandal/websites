@@ -1,0 +1,41 @@
+namespace images
+
+test "cache: a hot entry answers without the backend, unless the source is newer" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("hc")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let root = dir.join("cache")?
+        let config = Config { local_cache_dir: root.clone(), kv_max_bytes: 1_000_000 }
+        provide { CurlFfi, Kv.Sqlite(dir.join("kv.db")?, 1_000_000), Cache.Tiered(move config) } {
+            assert Cache.get(.Fs, "k", "webp", .None).is_none()
+            local_put(root, "k", "webp", std.bytes.of_str("disk"))?
+            let .Some(cold) = Cache.get(.Fs, "k", "webp", .None) else { fail NotFound {} }
+            assert Kv.get("k.webp").is_some()
+            std.sys.Fs.remove("$root/k.webp")?
+            let .Some(hot) = Cache.get(.Fs, "k", "webp", .None) else { fail NotFound {} }
+            assert hot.etag == cold.etag && hot.bytes.view_of().eq(cold.bytes.view_of())
+            // Newer source: the hot entry is bypassed and the backend (now empty) is asked.
+            assert Cache.get(.Fs, "k", "webp", .Some(cold.last_modified_ms + 1000)).is_none()
+        }
+    }
+}
+
+test "cache: put writes through and skips the hot tier for large entries" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("hc")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let root = dir.join("cache")?
+        let config = Config { local_cache_dir: root.clone(), kv_max_bytes: 8 }
+        provide { CurlFfi, Kv.Sqlite(dir.join("kv.db")?, 1_000_000), Cache.Tiered(move config) } {
+            Cache.put(.Fs, "small", "webp", std.bytes.of_str("abcd"))?
+            let .Some(hot) = Kv.get("small.webp") else { fail NotFound {} }
+            assert hot.etag is .Some(tag) && tag.starts_with("\"4-")
+            Cache.put(.Fs, "big", "webp", std.bytes.of_str("way too big"))?
+            assert Kv.get("big.webp").is_none()
+            assert local_get(root, "big", "webp", .None).is_some()
+            // No bucket: the put is a no-op, the hot tier still serves it.
+            Cache.put(.Http, "h", "webp", std.bytes.of_str("ab"))?
+            assert Cache.get(.Http, "h", "webp", .None).is_some()
+        }
+    }
+}

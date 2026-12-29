@@ -1,0 +1,59 @@
+namespace images
+
+priv fn key_of(raw: str) -> str { cache_key("a.jpg", parse_modifiers(raw)) }
+
+test "numbers print as JavaScript prints them" {
+    assert key_of("br_1.5") == "a.jpg/brightness_1.5"
+    assert key_of("br_1") == "a.jpg/brightness_1"
+    assert key_of("br_0.1") == "a.jpg/brightness_0.1"
+    assert key_of("br_1.0") == "a.jpg/brightness_1"
+    assert key_of("br_-0") == "a.jpg/brightness_0"
+    assert key_of("br_-1.25") == "a.jpg/brightness_-1.25"
+    assert key_of("br_.5") == "a.jpg/brightness_0.5"
+    assert key_of("br_5.") == "a.jpg/brightness_5"
+    assert key_of("br_1e21") == "a.jpg/brightness_1e+21"
+    assert key_of("br_1e20") == "a.jpg/brightness_100000000000000000000"
+    assert key_of("br_1e-7") == "a.jpg/brightness_1e-7"
+    assert key_of("br_0.000001") == "a.jpg/brightness_0.000001"
+    assert key_of("br_123e-20") == "a.jpg/brightness_1.23e-18"
+    assert key_of("br_1e999") == "a.jpg/brightness_Infinity"
+    assert key_of("br_-Infinity") == "a.jpg/brightness_-Infinity"
+    assert key_of("br_123456789012345678901234567890") == "a.jpg/brightness_1.2345678901234568e+29"
+    assert key_of("br_100") == "a.jpg/brightness_100"
+    assert key_of("br_5e-324") == "a.jpg/brightness_5e-324"
+    assert key_of("br_1.7976931348623157e308") == "a.jpg/brightness_1.7976931348623157e+308"
+    assert key_of("br_1e") == "a.jpg/brightness_1"
+    assert key_of("br_  7") == "a.jpg/brightness_7"
+    assert key_of("br_0x10") == "a.jpg/brightness_0"
+}
+
+test "fields keep v1 order and skip defaults and the format" {
+    assert key_of("_") == "a.jpg/_"
+    assert key_of("mode_max,scale_down,flip_none,f_webp") == "a.jpg/_"
+    assert key_of("compression_9,filter_lanczos3,sat_0.8,br_1.2,flip_xy,rotate_90,q_85,f_webp,scale_both,mode_stretch,h_600,w_800") == "a.jpg/width_800,height_600,mode_stretch,scale_both,quality_85,rotate_90,flip_xy,brightness_1.2,saturation_0.8,filter_lanczos3,compression_9"
+    assert key_of("w_800,f_webp") == key_of("w_800,f_jpeg")
+    assert key_of("w_800") != key_of("w_1200")
+    assert key_of("h_600,w_800,q_80") == key_of("q_80,w_800,h_600")
+    assert cache_key("image1.jpg", parse_modifiers("w_800")) != cache_key("image2.jpg", parse_modifiers("w_800"))
+    assert key_of("rotate_-0") == "a.jpg/rotate_0" && key_of("rotate_-90") == "a.jpg/rotate_-90"
+}
+
+test "source keys match v1" {
+    assert source_key("image.jpg") == "image.jpg"
+    assert source_key("/abs/a.jpg") == "abs/a.jpg"
+    assert source_key("https://cdn.example.com/a/b/c.jpg") == "cdn-a/b/c.jpg"
+    assert source_key("https://example.com/a/c.jpg") == "example.com-a/c.jpg"
+    assert source_key("https://cdn.example.com/c.jpg") == "cdn.example.com/c.jpg"
+    assert source_key("http://h/a/") == "h/a/"
+    assert source_key("http://h//x") == "h//x"
+    assert source_key("https://h") == "https://h"
+    assert source_key("https://h/") == "https://h/"
+    assert source_key("HTTPS://a.b.c/d/e") == "HTTPS://a.b.c/d/e"
+    assert source_key("https://a.b.c/d/e\nf") == "https://a.b.c/d/e\nf"
+    assert source_key("https://a.b.c/d\ne/f") == "a-d\ne/f"
+    assert source_key("https:///x/y") == "https:///x/y"
+    assert source_key("http://a.b.c.d:8080/p/q?x=1/2") == "a-p/q?x=1/2"
+    assert source_key("/") == ""
+    assert source_key("") == ""
+    assert source_key("https://é.x.y/p/r") == "é-p/r"
+}

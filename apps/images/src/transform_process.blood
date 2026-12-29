@@ -1,0 +1,166 @@
+/// Image work in a child process: the service re-executes itself, so a trap or a codec crash
+/// ends only that child.
+namespace images
+
+/// Largest source the child reads from stdin.
+priv const MAX_SOURCE_BYTES: u64 = 268_435_456
+
+priv fn opt<T: std.Show>(v: Option<T>) -> str {
+    if v is .Some(x) { "$x" } else { "-" }
+}
+
+priv fn child_args(op: str, m: Modifiers, animated: bool) -> Vec<str> {
+    let filter = filter_of(m.filter)
+    let out: Vec<str> = []
+    out.push(op.clone())
+    out.push("$animated")
+    out.push("${m.format}")
+    out.push("${m.mode}")
+    out.push("${m.scale}")
+    out.push("${m.flip}")
+    out.push(opt(m.width))
+    out.push(opt(m.height))
+    out.push(opt(m.quality))
+    out.push(opt(m.rotate))
+    out.push(opt(m.brightness))
+    out.push(opt(m.saturation))
+    out.push(opt(m.compression))
+    // The parsed filter, so request text never reaches the command line.
+    out.push(if filter == .Nearest { "nearest" } else if filter == .Box { "box" } else if filter == .Bilinear { "bilinear" }
+        else if filter == .Hamming { "hamming" } else if filter == .Bicubic { "cubic" } else if filter == .Mks2013 { "mks2013" }
+        else if filter == .Mks2021 { "mks2021" } else { "lanczos3" })
+    out
+}
+
+priv fn parse_u32(s: str) -> Option<u32> {
+    let n = (try std.num.parse_u64(s)).ok()?
+    .Some(n.to_u32())
+}
+
+priv fn parse_i32(s: str) -> Option<i32> {
+    let n = (try std.num.parse_i64(s)).ok()?
+    .Some(n.to_i32())
+}
+
+priv fn parse_f64(s: str) -> Option<f64> {
+    (try std.num.parse_f64(s)).ok()
+}
+
+/// The inverse of `child_args` after the operation name; `None` on anything malformed.
+priv fn child_modifiers(a: [str]) -> Option<(Modifiers, bool)> {
+    if a.len() != 13 { return .None }
+    let format: Format = if a[1] == "Format.Jpeg" { .Jpeg } else if a[1] == "Format.Png" { .Png } else if a[1] == "Format.Webp" { .Webp }
+        else if a[1] == "Format.Avif" { .Avif } else if a[1] == "Format.Gif" { .Gif } else { return .None }
+    let mode: Mode = if a[2] == "Mode.Stretch" { .Stretch } else { .Max }
+    let scale: Scale = if a[3] == "Scale.Both" { .Both } else { .Down }
+    let flip: Flip = if a[4] == "Flip.X" { .X } else if a[4] == "Flip.Y" { .Y } else if a[4] == "Flip.Xy" { .Xy } else { .None }
+    let m = Modifiers {
+        format,
+        mode,
+        scale,
+        flip,
+        width: parse_u32(a[5]),
+        height: parse_u32(a[6]),
+        quality: parse_u32(a[7]),
+        rotate: parse_i32(a[8]),
+        brightness: parse_f64(a[9]),
+        saturation: parse_f64(a[10]),
+        compression: parse_u32(a[11]),
+        filter: .Some(a[12].clone()),
+    }
+    .Some((m, a[0] == "true"))
+}
+
+priv fn child_work(args: [str]) -> Vec<u8> needs { std.sys.Stdio, Native } fails { TransformFailed } {
+    let bytes = try { std.sys.Stdio.read_all_bytes(MAX_SOURCE_BYTES)? } catch { e => fail TransformFailed { reason: "cannot read the source: $e" } }
+    let op: str = if args.len() > 1 { args[1].clone() } else { "" }
+    if op == "placeholder" { return placeholder_png(bytes.view_of())? }
+    if op != "apply" { fail TransformFailed { reason: "unknown operation" } }
+    let .Some((m, animated)) = child_modifiers(args[2..]) else { fail TransformFailed { reason: "bad arguments" } }
+    apply_transform(bytes.view_of(), m, animated)?
+}
+
+/// The child side. `args` is the whole argument list, `transform` first: reads the source on
+/// stdin and writes the result to stdout.
+pub fn transform_child(args: Vec<str>) -> u8 needs { std.sys.Stdio, Native } {
+    try {
+        let out = child_work(args.view_of())?
+        std.sys.Stdio.write_out(out.view_of())?
+        0
+    } catch {
+        TransformFailed { reason } => {
+            std.sys.Stdio.eprintln(reason)
+            1
+        },
+        e => {
+            std.sys.Stdio.eprintln("cannot write the result: $e")
+            1
+        },
+    }
+}
+
+priv fn read_child(mut child: std.sys.IoChild, bytes: [u8], mut out: std.bytes.Bytes, mut err: std.bytes.Bytes) needs { std.sys.Process } fails { std.sys.IoError } {
+    // A child that rejects its input early closes stdin; its exit status says why.
+    try { child.write_all(bytes)? } catch {
+        std.sys.IoError { kind, path } => if kind != .BrokenPipe { fail std.sys.IoError { kind, path } },
+    }
+    child.close_stdin()
+    while child.read_stdout_some(mut out)? > 0 {}
+    while child.read_stderr_some(mut err)? > 0 {}
+}
+
+priv fn exchange(argv: [str], extra: Vec<str>, bytes: [u8], timeout_ms: u64) -> Vec<u8> needs { std.sys.Process } fails { TransformFailed } {
+    if argv.is_empty() { fail TransformFailed { reason: "no transform command" } }
+    let cmd = std.sys.command(argv[0])
+    for a in argv[1..] { std.sys.arg(mut cmd, a) }
+    for a in extra { std.sys.arg(mut cmd, a) }
+    std.sys.timeout(mut cmd, timeout_ms * 1_000_000)
+    let out = std.bytes.Bytes.new()
+    let err = std.bytes.Bytes.new()
+    try {
+        let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+        let io = try read_child(mut child, bytes, mut out, mut err)
+        if io is .Err(e) {
+            child.abort()
+            fail e
+        }
+        match child.close_exit()? {
+            .Code { code: 0 } => (),
+            status => {
+                let said = (try std.bytes.to_str(err.view_of())).ok() ?? ""
+                fail TransformFailed { reason: "transform child $status: ${said.trim()}" }
+            },
+        }
+    } catch {
+        TransformFailed { reason } => fail TransformFailed { reason },
+        std.sys.IoError { kind, .. } => fail TransformFailed {
+            reason: if kind == .TimedOut { "transform timed out after $timeout_ms ms" } else { "transform child: ${kind.message()}" },
+        },
+    }
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Runs each piece of image work as `argv` plus the operation and modifiers, killing it after
+/// `timeout_ms`. At most `max_children` run at once; further work waits its turn.
+pub layer Transformer.Child(argv: Vec<str>, timeout_ms: u64, max_children: u64): Transformer needs { std.sys.Process, std.sys.Clock, std.Log } {
+    let children: std.sync.Semaphore = std.sync.Semaphore.new(max_children)
+    fn apply(bytes: [u8], m: Modifiers, animated: bool) -> Vec<u8> fails { TransformFailed } {
+        children.acquire(1)
+        defer children.release(1)
+        let started = std.sys.Clock.now()
+        let out = exchange(argv.view_of(), child_args("apply", m, animated), bytes, timeout_ms)?
+        let ms = (std.sys.Clock.now() - started) / 1_000_000
+        std.Log.log(.Info, "transform", "encoded ${m.format} (${out.len()}b, ${ms}ms)")
+        out
+    }
+
+    fn placeholder(bytes: [u8]) -> Vec<u8> fails { TransformFailed } {
+        children.acquire(1)
+        defer children.release(1)
+        let started = std.sys.Clock.now()
+        let out = exchange(argv.view_of(), child_args("placeholder", Modifiers {}, false), bytes, timeout_ms)?
+        let ms = (std.sys.Clock.now() - started) / 1_000_000
+        std.Log.log(.Debug, "transform", "placeholder computed (${out.len()}b, ${ms}ms)")
+        out
+    }
+}

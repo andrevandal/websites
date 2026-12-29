@@ -1,0 +1,44 @@
+namespace images
+
+priv fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        out.push_byte(if b >= 'A' && b <= 'Z' { b + 32 } else { b })
+    }
+    // Only ASCII letters changed, so the bytes are still UTF-8.
+    out.to_str() catch { std.Malformed { .. } => s.clone() }
+}
+
+priv fn is_label(label: str) -> bool {
+    if label.is_empty() { return false }
+    for i in 0..label.len() {
+        let b = label.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-') { return false }
+    }
+    true
+}
+
+/// An exact hostname, or `*.suffix` with a suffix of two or more labels.
+pub fn is_valid_domain_entry(entry: str) -> bool {
+    if !entry.contains("*") { return true }
+    if !entry.starts_with("*.") { return false }
+    let suffix: str = entry[2..entry.len()].clone()
+    let labels = suffix.split(".")
+    if labels.len() < 2 { return false }
+    for label in labels {
+        if !is_label(label) { return false }
+    }
+    true
+}
+
+pub fn is_allowed_domain(hostname: str, domains: Vec<str>) -> bool {
+    for domain in domains {
+        if domain.starts_with("*.") {
+            if hostname.ends_with(domain[1..domain.len()]) { return true }
+        } else if hostname == domain {
+            return true
+        }
+    }
+    false
+}

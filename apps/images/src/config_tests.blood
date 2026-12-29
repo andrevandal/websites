@@ -1,0 +1,59 @@
+namespace images
+
+test "defaults" {
+    provide { std.sys.Env.Test } {
+        for name in ["PORT", "KV_PATH", "HTTP_DOMAINS", "S3_ENDPOINT"] { std.sys.Env.Test.set(name, "") }
+        let c = config_from_env()?
+        assert c.port == 3000 && c.kv_path == "./.data/kv.db" && c.kv_max_bytes == 52428800
+        assert c.ban_strike_threshold == 5 && c.ban_strike_window_ms == 3600000 && c.ban_duration_ms == 86400000
+        assert c.rate_limit_window_ms == 300000 && c.rate_limit_max == 300 && c.trust_cloudflare_ips
+        assert c.trusted_proxy_cidrs.is_empty() && c.http_domains.is_empty() && c.health_image_url == ""
+        assert !c.http_redirect_unallowed && c.avif_enabled && c.log_level == 3 && c.max_concurrent == 3
+        assert c.s3.endpoint == "s3.amazonaws.com" && c.s3.port == 9000 && c.s3.use_ssl && c.s3.bucket == ""
+        assert c.fs_dir == "./assets/images" && c.local_cache_dir == "./.data/cache"
+    }
+}
+
+test "overrides" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("KV_PATH", "/data/kv/kv.db")
+        std.sys.Env.Test.set("KV_MAX_BYTES", "1000abc")
+        std.sys.Env.Test.set("TRUST_CLOUDFLARE_IPS", "false")
+        std.sys.Env.Test.set("HTTP_REDIRECT_UNALLOWED", "true")
+        std.sys.Env.Test.set("TRUSTED_PROXY_CIDRS", " 172.16.0.0/12 , fd00::/8 ")
+        std.sys.Env.Test.set("HTTP_DOMAINS", " CDN.example.com,,*.a.b ")
+        std.sys.Env.Test.set("HEALTH_IMAGE_URL", " https://files.example/a.png ")
+        std.sys.Env.Test.set("S3_ENDPOINT", "https://s3.local/")
+        let c = config_from_env()?
+        assert c.kv_path == "/data/kv/kv.db" && c.kv_max_bytes == 1000 && !c.trust_cloudflare_ips && c.http_redirect_unallowed
+        assert std.text.join(c.trusted_proxy_cidrs, "|") == "172.16.0.0/12|fd00::/8"
+        assert std.text.join(c.http_domains, "|") == "cdn.example.com|*.a.b"
+        assert c.health_image_url == "https://files.example/a.png" && c.s3.endpoint == "s3.local"
+    }
+}
+
+priv fn error_for(name: str, value: str) -> str {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set(name, value)
+        let message = ""
+        match try config_from_env() {
+            .Ok(_) => {}
+            .Err(e) => { message = e.message.clone() }
+        }
+        message
+    }
+}
+
+test "bad values fail and name the variable" {
+    assert error_for("HTTP_DOMAINS", "cdn.example.com,*.com").contains("Invalid HTTP_DOMAINS entry: *.com")
+    assert error_for("TRUSTED_PROXY_CIDRS", "172.16.0.0/12,not-a-cidr").contains("Invalid proxy CIDR: not-a-cidr")
+    assert error_for("HEALTH_IMAGE_URL", "not a url").contains("Invalid HEALTH_IMAGE_URL")
+    for name in ["PORT", "HTTP_MAX_AGE", "FS_MAX_AGE", "MAX_CONCURRENT", "S3_PORT", "CONSOLA_LEVEL", "KV_MAX_BYTES", "BAN_STRIKE_THRESHOLD", "BAN_STRIKE_WINDOW_MS", "BAN_DURATION_MS", "RATE_LIMIT_WINDOW_MS", "RATE_LIMIT_MAX"] {
+        for bad in ["x", "-1", "99999999999999999999999999"] {
+            assert error_for(name, bad).contains(name)
+        }
+    }
+    for name in ["S3_USE_SSL", "AVIF_ENABLED", "TRUST_CLOUDFLARE_IPS", "HTTP_REDIRECT_UNALLOWED"] {
+        assert error_for(name, "TRUE").contains(name)
+    }
+}

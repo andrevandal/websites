@@ -1,0 +1,401 @@
+/// Animated output (WebP or GIF), matching v1's `sharp` path, which sizes, orders and modulates
+/// differently from the still path: resize, flip, rotate, then modulate in LCh.
+namespace images
+
+/// Ceiling on source plus output pixels over all frames.
+priv const MAX_ANIMATION_PIXELS: u64 = 256_000_000
+
+priv fn sharp_size(sw: u32, sh: u32, m: Modifiers) -> (u64, u64) {
+    let cw = sw.to_u64()
+    let ch = sh.to_u64()
+    let enlarge = m.scale == .Both
+    let rw = requested(m.width)
+    let rh = requested(m.height)
+    if m.mode == .Stretch {
+        let w = rw ?? cw
+        let h = rh ?? ch
+        return if enlarge { (w, h) } else { (std.num.min(w, cw), std.num.min(h, ch)) }
+    }
+    match (rw, rh) {
+        (.Some(w), .Some(h)) => fit_box(cw, ch, w, h, false, enlarge),
+        (.Some(w), .None) => if !enlarge && w >= cw { (cw, ch) } else { (w, scaled(ch, w, cw)) },
+        (.None, .Some(h)) => if !enlarge && h >= ch { (cw, ch) } else { (scaled(cw, h, ch), h) },
+        (.None, .None) => (cw, ch),
+    }
+}
+
+priv fn to_linear(v: u8) -> f64 {
+    let c = v.to_f64() / 255.0
+    if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
+}
+
+priv fn from_linear(c: f64) -> u8 {
+    let v = if c <= 0.0031308 { c * 12.92 } else { 1.055 * std.f64.pow(c, 1.0 / 2.4) - 0.055 }
+    channel(v * 255.0)
+}
+
+priv fn lab_f(t: f64) -> f64 {
+    if t > 0.008856 { std.f64.cbrt(t) } else { 7.787 * t + 16.0 / 116.0 }
+}
+
+priv fn lab_inverse(t: f64) -> f64 {
+    if t > 0.206893 { t * t * t } else { (t - 16.0 / 116.0) / 7.787 }
+}
+
+/// `sharp#modulate`: scales LCh lightness and chroma. Hue is untouched, so chroma scales a and b.
+priv fn modulate_lch(r: u8, g: u8, b: u8, brightness: f64, saturation: f64) -> (u8, u8, u8) {
+    let lr = to_linear(r)
+    let lg = to_linear(g)
+    let lb = to_linear(b)
+    let fx = lab_f((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047)
+    let fy = lab_f(0.2126 * lr + 0.7152 * lg + 0.0722 * lb)
+    let fz = lab_f((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883)
+    let l = (116.0 * fy - 16.0) * brightness
+    let ny = (l + 16.0) / 116.0
+    let x = 0.95047 * lab_inverse(ny + (fx - fy) * saturation)
+    let y = lab_inverse(ny)
+    let z = 1.08883 * lab_inverse(ny - (fy - fz) * saturation)
+    (
+        from_linear(3.2406 * x - 1.5372 * y - 0.4986 * z),
+        from_linear(-0.9689 * x + 1.8758 * y + 0.0415 * z),
+        from_linear(0.0557 * x - 0.2040 * y + 1.0570 * z),
+    )
+}
+
+priv fn modulate_frame(mut img: image.Image, brightness: f64, saturation: f64) {
+    let b = std.num.max(brightness, 0.0)
+    let s = std.num.max(saturation, 0.0)
+    let px = img.pixels.view_of_mut()
+    // Flat runs are the norm in GIFs, so remembering the last colour skips most of the math.
+    let last: u32 = 0
+    let out = modulate_lch(0, 0, 0, b, s)
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        let key = std.bytes.load_u32_le(px, at) & 0x00ff_ffff
+        if key != last {
+            last = key
+            out = modulate_lch(px[at], px[at + 1], px[at + 2], b, s)
+        }
+        px[at] = out.0
+        px[at + 1] = out.1
+        px[at + 2] = out.2
+        continue(at + 4)
+    }
+}
+
+priv fn transform_frame(move img: image.Image, m: Modifiers) -> image.Image fails { TransformFailed } {
+    let (w, h) = sharp_size(img.w, img.h, m)
+    img = resize_to(move img, w, h, filter_of(m.filter))?
+    img = orient(move img, flip_code(m.flip))
+    img = orient(move img, rotate_code(m.rotate ?? 0))
+    if m.brightness is .Some(_) || m.saturation is .Some(_) {
+        modulate_frame(mut img, m.brightness ?? 1.0, m.saturation ?? 1.0)
+    }
+    img
+}
+
+priv fn channel_of(bin: u32, c: u32) -> u64 {
+    ((bin >> (10 - 5 * c)) & 31).to_u64()
+}
+
+/// Splits the box with the widest weighted channel at its median; false when none can split.
+priv fn split_widest(mut boxes: Vec<Vec<u32>>, count: [u64]) -> bool {
+    let best: u64 = 0
+    let pick: u64 = 0
+    let axis: u32 = 0
+    for i in 0..boxes.len() {
+        if boxes[i].len() < 2 { continue }
+        let weight: u64 = 0
+        for bin in boxes[i] { weight += count[bin.to_u64()] }
+        for c in 0u32..3 {
+            let lo: u64 = 31
+            let hi: u64 = 0
+            for bin in boxes[i] {
+                lo = std.num.min(lo, channel_of(bin, c))
+                hi = std.num.max(hi, channel_of(bin, c))
+            }
+            if hi > lo && (hi - lo) * weight > best {
+                best = (hi - lo) * weight
+                pick = i
+                axis = c
+            }
+        }
+    }
+    if best == 0 { return false }
+    let levels = [0u64; 32]
+    let total: u64 = 0
+    let top: u64 = 0
+    for bin in boxes[pick] {
+        let v = channel_of(bin, axis)
+        levels[v] += count[bin.to_u64()]
+        total += count[bin.to_u64()]
+        top = std.num.max(top, v)
+    }
+    let cut: u64 = 0
+    let seen: u64 = 0
+    while cut + 1 < top {
+        seen += levels[cut]
+        if seen * 2 >= total { break }
+        cut += 1
+    }
+    let low: Vec<u32> = []
+    let high: Vec<u32> = []
+    for bin in boxes[pick] {
+        if channel_of(bin, axis) <= cut { low.push(bin) } else { high.push(bin) }
+    }
+    // The cut can fall below every entry; move it up to the lowest level present.
+    if low.is_empty() {
+        let lowest: u64 = 31
+        for bin in high { lowest = std.num.min(lowest, channel_of(bin, axis)) }
+        let rest: Vec<u32> = []
+        for bin in high {
+            if channel_of(bin, axis) == lowest { low.push(bin) } else { rest.push(bin) }
+        }
+        high = rest
+    }
+    boxes[pick] = low
+    boxes.push(high)
+    true
+}
+
+priv fn bin_of(px: [u8], at: u64) -> u32 {
+    ((px[at].to_u32() >> 3) << 10) | ((px[at + 1].to_u32() >> 3) << 5) | (px[at + 2].to_u32() >> 3)
+}
+
+/// Median cut to at most 255 opaque colours; transparent pixels stay transparent.
+priv fn median_cut(mut img: image.Image) {
+    let px = img.pixels.view_of_mut()
+    let count: Vec<u64> = Vec.filled(32_768, 0)
+    let sums: Vec<u64> = Vec.filled(32_768 * 3, 0)
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        if px[at + 3] != 0 {
+            let bin = bin_of(px, at).to_u64()
+            count[bin] += 1
+            for c in 0u64..3 { sums[bin * 3 + c] += px[at + c].to_u64() }
+        }
+        continue(at + 4)
+    }
+    let all: Vec<u32> = []
+    for bin in 0u32..32_768 {
+        if count[bin.to_u64()] > 0 { all.push(bin) }
+    }
+    let boxes: Vec<Vec<u32>> = []
+    boxes.push(all)
+    while boxes.len() < 255 && split_widest(mut boxes, count.view_of()) {}
+    let palette: Vec<u32> = Vec.filled(32_768, 0)
+    for colors in boxes {
+        let n: u64 = 0
+        let total = [0u64; 3]
+        for bin in colors {
+            n += count[bin.to_u64()]
+            for c in 0u64..3 { total[c] += sums[bin.to_u64() * 3 + c] }
+        }
+        if n == 0 { continue }
+        let word = (total[0] / n) | ((total[1] / n) << 8) | ((total[2] / n) << 16) | 0xff00_0000
+        for bin in colors { palette[bin.to_u64()] = word.to_u32() }
+    }
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        if px[at + 3] != 0 {
+            std.bytes.store_u32_le_slice(mut px, at, palette[bin_of(px, at).to_u64()])
+        }
+        continue(at + 4)
+    }
+}
+
+/// GIF alpha is on or off. Returns whether the frame is fully opaque.
+priv fn snap_alpha(mut img: image.Image) -> bool {
+    let px = img.pixels.view_of_mut()
+    let opaque = true
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        if px[at + 3] < 128 {
+            std.bytes.store_u32_le_slice(mut px, at, 0)
+            opaque = false
+        } else {
+            px[at + 3] = 255
+        }
+        continue(at + 4)
+    }
+    opaque
+}
+
+/// Makes the pixels that match the previous frame transparent, which LZW packs to almost nothing.
+priv fn drop_unchanged(mut img: image.Image, previous: [u8]) {
+    let px = img.pixels.view_of_mut()
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        if std.bytes.load_u32_le(px, at) == std.bytes.load_u32_le(previous, at) { std.bytes.store_u32_le_slice(mut px, at, 0) }
+        continue(at + 4)
+    }
+}
+
+/// One frame as a single-image GIF, colours reduced only if needed.
+priv fn gif_frame(mut img: image.Image) -> Vec<u8> fails { TransformFailed } {
+    if (try image.gif_encode(img)).ok() is .Some(exact) { return exact }
+    median_cut(mut img)
+    try { image.gif_encode(img)? } catch { e => fail codec_error(e) }
+}
+
+priv fn push_le16(mut out: Vec<u8>, v: u32) {
+    out.push(v.to_u8())
+    out.push((v >> 8).to_u8())
+}
+
+/// Appends the single image of `still` (from `gif_encode`) as one animation frame, moving its
+/// global colour table to a local one. Returns where its disposal byte is.
+priv fn push_frame(mut out: Vec<u8>, still: [u8], delay_ms: u32) -> u64 {
+    let packed = still[10] & 7
+    let table = 3u64 << (packed + 1)
+    let at = 13 + table
+    let transparent = still[at] == 0x21
+    let index = if transparent { still[at + 6] } else { 0 }
+    if transparent { at += 8 }
+    out.push(0x21)
+    out.push(0xf9)
+    out.push(4)
+    // Disposal 2 (clear) until the next frame turns out to be a delta.
+    let flags_at = out.len()
+    out.push(if transparent { 9 } else { 8 })
+    push_le16(mut out, delay_ms / 10)
+    out.push(index)
+    out.push(0)
+    out.push_bytes(still[at..at + 9])
+    out.push(0x80 | packed)
+    out.push_bytes(still[13..13 + table])
+    out.push_bytes(still[at + 10..still.len() - 1])
+    flags_at
+}
+
+priv fn gif_header(w: u32, h: u32, loop_count: Option<u32>) -> Vec<u8> {
+    let out: Vec<u8> = []
+    out.push_bytes(b"GIF89a")
+    push_le16(mut out, w)
+    push_le16(mut out, h)
+    out.push_bytes(b"\0\0\0")
+    if loop_count is .Some(n) {
+        out.push_bytes(b"\x21\xff\x0bNETSCAPE2.0\x03\x01")
+        push_le16(mut out, n)
+        out.push(0)
+    }
+    out
+}
+
+priv fn copy_image(img: view image.Image) -> image.Image {
+    image.Image { w: img.w, h: img.h, pixels: img.pixels.clone() }
+}
+
+/// A source seen as timed frames: a GIF's composed canvases, or one still image.
+priv struct Clip {
+    first: image.Image,
+    delay_ms: u32 = 0,
+    loop_count: Option<u32> = .None,
+    reader: Option<image.GifReader> = .None,
+}
+
+priv fn open_clip(bytes: [u8]) -> Clip needs { Native } fails { TransformFailed } {
+    try {
+        let caps = image.Caps.default()
+        if image.inspect(bytes, caps)?.format != .Gif { return Clip { first: decode_oriented(bytes)? } }
+        let reader = image.gif_open(bytes, caps)?
+        let .Some(frame) = image.gif_next(bytes, mut reader)? else { fail TransformFailed { reason: "GIF has no image" } }
+        let first = copy_image(reader.frame())
+        let loop_count = reader.loop_count()
+        Clip { first, delay_ms: frame.delay_ms, loop_count, reader: .Some(move reader) }
+    } catch {
+        TransformFailed { reason } => fail TransformFailed { reason },
+        e => fail codec_error(e),
+    }
+}
+
+/// Advances `clip.first` to the next frame; false after the last one.
+priv fn next_frame(bytes: [u8], mut clip: Clip) -> bool fails { TransformFailed } {
+    let taken = std.mem.replace(mut clip.reader, .None)
+    let .Some(reader) = move taken else { return false }
+    let step = try { image.gif_next(bytes, mut reader)? } catch { e => fail codec_error(e) }
+    let more = step is .Some(_)
+    if step is .Some(frame) {
+        clip.first = copy_image(reader.frame())
+        clip.delay_ms = frame.delay_ms
+    }
+    clip.reader = .Some(move reader)
+    more
+}
+
+priv fn spend(mut budget: u64, img: image.Image) fails { TransformFailed } {
+    let n = img.w.to_u64() * img.h.to_u64()
+    if n > budget { fail TransformFailed { reason: "animation is too large" } }
+    budget -= n
+}
+
+priv fn animate_gif(bytes: [u8], m: Modifiers) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    let clip = open_clip(bytes)?
+    let budget = MAX_ANIMATION_PIXELS
+    let out: Vec<u8> = []
+    // The previous frame's pixels, empty when it had transparency and so cannot be built on.
+    let previous: Vec<u8> = []
+    let flags_at: u64 = 0
+    loop {
+        spend(mut budget, clip.first)?
+        let img = transform_frame(copy_image(clip.first), m)?
+        spend(mut budget, img)?
+        if out.is_empty() {
+            if img.w > 65_535 || img.h > 65_535 { fail TransformFailed { reason: "GIF output is too large" } }
+            // v1 keeps the source's loop extension, or its absence.
+            out = gif_header(img.w, img.h, clip.loop_count)
+        }
+        let opaque = snap_alpha(mut img)
+        let current: Vec<u8> = if opaque { img.pixels.clone() } else { [] }
+        if opaque && !previous.is_empty() {
+            drop_unchanged(mut img, previous.view_of())
+            // Disposal 1: keep the canvas under this delta.
+            out[flags_at] = (out[flags_at] & 1) | 4
+        }
+        flags_at = push_frame(mut out, gif_frame(mut img)?.view_of(), clip.delay_ms)
+        previous = current
+        if !next_frame(bytes, mut clip)? { break }
+    }
+    out.push(0x3b)
+    out
+}
+
+/// GIF repeats `n` more times after the first play; WebP counts plays. 0 is forever in both.
+priv fn webp_loops(loop_count: Option<u32>) -> i32 {
+    match loop_count {
+        .None => 1,
+        .Some(0) => 0,
+        .Some(n) => (std.num.min(n, 65_534) + 1).to_i32(),
+    }
+}
+
+priv fn animate_webp(bytes: [u8], m: Modifiers) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    let clip = open_clip(bytes)?
+    let budget = MAX_ANIMATION_PIXELS
+    let q = quality(m.quality, 80).to_f64().to_f32()
+    spend(mut budget, clip.first)?
+    let img = transform_frame(copy_image(clip.first), m)?
+    let w = img.w
+    let h = img.h
+    let handle = Native.anim_new(w, h, webp_loops(clip.loop_count))
+    if handle == 0 { fail TransformFailed { reason: "cannot create a ${w}x${h} animation" } }
+    defer Native.anim_free(handle)
+    let ts: i32 = 0
+    loop {
+        spend(mut budget, img)?
+        if Native.anim_add(handle, img.pixels.view_of(), ts, q) != 0 { fail TransformFailed { reason: "webp frame encode failed" } }
+        ts += std.num.min(clip.delay_ms, 655_350).to_i32()
+        if !next_frame(bytes, mut clip)? { break }
+        spend(mut budget, clip.first)?
+        img = transform_frame(copy_image(clip.first), m)?
+    }
+    let size = Native.anim_finish(handle, ts)
+    if size <= 0 { fail TransformFailed { reason: "webp assembly failed" } }
+    let out: Vec<u8> = Vec.filled(size.to_u64(), 0)
+    if Native.anim_take(handle, mut out.view_of_mut()) != 0 { fail TransformFailed { reason: "webp assembly failed" } }
+    out
+}
+
+priv fn animate(bytes: [u8], m: Modifiers) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    if m.format == .Gif { animate_gif(bytes, m)? } else { animate_webp(bytes, m)? }
+}

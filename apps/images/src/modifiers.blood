@@ -1,0 +1,176 @@
+namespace images
+
+priv fn js_space(c: u32) -> bool {
+    (c >= 9 && c <= 13) || c == 32 || c == 160 || c == 5760 || (c >= 8192 && c <= 8202) || c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 || c == 65279
+}
+
+priv fn skip_js_space(s: str) -> u64 {
+    let at: u64 = 0
+    for c in s.chars() {
+        if !js_space(c) { break }
+        at += if c < 128 { 1u64 } else if c < 2048 { 2u64 } else { 3u64 }
+    }
+    at
+}
+
+priv fn digit_end(s: str, from: u64) -> u64 {
+    let i = from
+    while i < s.len() && s.byte(i) >= '0' && s.byte(i) <= '9' { i += 1 }
+    i
+}
+
+/// JavaScript `parseInt(s, 10)`: leading digits count, and huge values saturate.
+priv fn js_parse_int(s: str) -> Option<i64> {
+    let i = skip_js_space(s)
+    let negative = i < s.len() && s.byte(i) == '-'
+    if negative || (i < s.len() && s.byte(i) == '+') { i += 1 }
+    let end = digit_end(s, i)
+    if end == i { return .None }
+    let n: i64 = 0
+    for j in i..end {
+        let d = (s.byte(j) - '0').to_i64()
+        n = if n > (std.i64.MAX - d) / 10 { std.i64.MAX } else { n * 10 + d }
+    }
+    .Some(if negative { 0 - n } else { n })
+}
+
+/// JavaScript `parseFloat`, with `None` where it gives NaN.
+priv fn js_parse_float(s: str) -> Option<f64> {
+    let i = skip_js_space(s)
+    let negative = i < s.len() && s.byte(i) == '-'
+    if negative || (i < s.len() && s.byte(i) == '+') { i += 1 }
+    let tail: view str = s[i..s.len()]
+    if tail.starts_with("Infinity") {
+        let inf: f64 = 1.0 / 0.0
+        return .Some(if negative { 0.0 - inf } else { inf })
+    }
+    let int_end = digit_end(s, i)
+    let frac_start = if int_end < s.len() && s.byte(int_end) == '.' { int_end + 1 } else { int_end }
+    let frac_end = digit_end(s, frac_start)
+    if int_end == i && frac_end == frac_start { return .None }
+    // Padding both sides keeps "5.", ".5" and "5" valid for the strict parser.
+    let number = "0"
+    number.push(s[i..int_end])
+    number.push(".")
+    number.push(s[frac_start..frac_end])
+    number.push("0")
+    if frac_end < s.len() && (s.byte(frac_end) == 'e' || s.byte(frac_end) == 'E') {
+        let at = frac_end + 1
+        let down = at < s.len() && s.byte(at) == '-'
+        if down || (at < s.len() && s.byte(at) == '+') { at += 1 }
+        let exp_end = digit_end(s, at)
+        if exp_end > at {
+            number.push(if down { "e-" } else { "e" })
+            number.push(s[at..exp_end])
+        }
+    }
+    let x = std.num.parse_f64(number) catch { std.Malformed { .. } => return .None }
+    .Some(if negative { 0.0 - x } else { x })
+}
+
+priv fn known_key(key: str) -> str {
+    let lower = ascii_lower(key)
+    match lower {
+        "w" => "width",
+        "h" => "height",
+        "f" => "format",
+        "q" => "quality",
+        "br" => "brightness",
+        "sat" => "saturation",
+        _ => lower.clone(),
+    }
+}
+
+// JS `.` and `$` in v1's segment regex stop at line terminators.
+priv fn has_line_break(s: str) -> bool {
+    s.contains("\n") || s.contains("\r") || s.contains("\u{2028}") || s.contains("\u{2029}")
+}
+
+priv fn in_range(value: str, lo: i64, hi: i64) -> Option<i64> {
+    let .Some(n) = js_parse_int(value) else { return .None }
+    if n >= lo && n <= hi { .Some(n) } else { .None }
+}
+
+priv fn to_u32_opt(n: Option<i64>) -> Option<u32> {
+    let .Some(v) = n else { return .None }
+    .Some(v.to_u64().to_u32())
+}
+
+priv fn apply_modifier(mut m: Modifiers, key: str, value: str) {
+    match key {
+        "width" => { if in_range(value, 1, 4294967295) is .Some(n) { m.width = .Some(n.to_u64().to_u32()) } }
+        "height" => { if in_range(value, 1, 4294967295) is .Some(n) { m.height = .Some(n.to_u64().to_u32()) } }
+        "quality" => { if in_range(value, 1, 100) is .Some(n) { m.quality = .Some(n.to_u64().to_u32()) } }
+        "compression" => { if in_range(value, 0, 9) is .Some(n) { m.compression = .Some(n.to_u64().to_u32()) } }
+        "rotate" => { if in_range(value, -270, 270) is .Some(n) && n % 90 == 0 { m.rotate = .Some(n.to_i32()) } }
+        "brightness" => { if js_parse_float(value) is .Some(x) { m.brightness = .Some(x) } }
+        "saturation" => { if js_parse_float(value) is .Some(x) { m.saturation = .Some(x) } }
+        "filter" => { if !value.is_empty() { m.filter = .Some(value.clone()) } }
+        "mode" => match value {
+            "stretch" => { m.mode = .Stretch }
+            "max" => { m.mode = .Max }
+            "pad" => { m.mode = .Pad }
+            "crop" => { m.mode = .Crop }
+            _ => {}
+        }
+        "scale" => match value {
+            "down" => { m.scale = .Down }
+            "both" => { m.scale = .Both }
+            "canvas" => { m.scale = .Canvas }
+            _ => {}
+        }
+        "format" => match value {
+            "jpeg" | "jpg" => { m.format = .Jpeg }
+            "png" => { m.format = .Png }
+            "webp" => { m.format = .Webp }
+            "avif" => { m.format = .Avif }
+            "gif" => { m.format = .Gif }
+            "auto" => { m.format = .Auto }
+            _ => {}
+        }
+        "flip" => match value {
+            "none" => { m.flip = .None }
+            "x" => { m.flip = .X }
+            "y" => { m.flip = .Y }
+            "xy" => { m.flip = .Xy }
+            _ => {}
+        }
+        _ => {}
+    }
+}
+
+priv fn is_modifier_name(key: str) -> bool {
+    match key {
+        "width" | "height" | "mode" | "scale" | "format" | "quality" | "rotate" | "flip" | "brightness" | "saturation" | "filter" | "compression" => true,
+        _ => false,
+    }
+}
+
+priv fn apply_segment(mut m: Modifiers, mut seen: Vec<str>, segment: str) {
+    let sep: u64 = 0
+    while sep < segment.len() && segment.byte(sep) != ':' && segment.byte(sep) != '=' && segment.byte(sep) != '_' { sep += 1 }
+    if sep == 0 || sep == segment.len() { return }
+    let value: str = segment[sep + 1..segment.len()].clone()
+    if has_line_break(value) { return }
+    let name: str = segment[0..sep].clone()
+    let key: str = known_key(name)
+    if !is_modifier_name(key) || seen.contains(key) { return }
+    apply_modifier(mut m, key, value)
+    seen.push(move key)
+}
+
+/// Parses the modifiers segment. Unknown keys and bad values are dropped; the first of a repeated key wins.
+pub fn parse_modifiers(raw: str) -> Modifiers {
+    let m = Modifiers {}
+    if raw == "_" { return m }
+    let seen: Vec<str> = []
+    let start: u64 = 0
+    for i in 0..raw.len() {
+        if raw.byte(i) == '&' || raw.byte(i) == ',' {
+            apply_segment(mut m, mut seen, raw[start..i])
+            start = i + 1
+        }
+    }
+    apply_segment(mut m, mut seen, raw[start..raw.len()])
+    m
+}

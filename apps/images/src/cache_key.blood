@@ -1,0 +1,113 @@
+namespace images
+
+priv fn split_host(rest: str) -> Option<(str, str)> {
+    let slash = rest.find("/") catch { NotFound { .. } => return .None }
+    if slash == 0 || slash + 1 == rest.len() { return .None }
+    .Some((rest[0..slash].clone(), rest[slash + 1..rest.len()].clone()))
+}
+
+/// The cache key prefix of a source: `label-prefix/rest` for nested URLs, else host/path or the path.
+pub fn source_key(id: str) -> str {
+    let start: u64 = if id.starts_with("https://") { 8u64 } else if id.starts_with("http://") { 7u64 } else { 0u64 }
+    if start > 0 && split_host(id[start..id.len()]) is .Some(parts) {
+        let (host, path) = parts
+        // v1's `.+` stops at line terminators, so such a tail is no URL to it.
+        if split_host(path) is .Some(nested) {
+            let (prefix, rest) = nested
+            if !has_line_break(rest) {
+                let labels = host.split(".")
+                let label = if labels.len() > 2 { labels[0].clone() } else { host.clone() }
+                return "$label-$prefix/$rest"
+            }
+        }
+        if !has_line_break(path) { return "$host/$path" }
+    }
+    if id.starts_with("/") { id[1..id.len()].clone() } else { id.clone() }
+}
+
+/// A number as JavaScript prints it, which v1 wrote into cache keys.
+priv fn js_number(x: f64) -> str {
+    if x == 0.0 { return "0" }
+    if x < 0.0 {
+        let out = "-"
+        out.push(js_number(0.0 - x))
+        return out
+    }
+    if x > std.f64.MAX { return "Infinity" }
+    let shortest = "$x"
+    let digits = ""
+    let point: i64 = 0
+    let seen_point = false
+    let i: u64 = 0
+    while i < shortest.len() && shortest.byte(i) != 'e' {
+        if shortest.byte(i) == '.' {
+            seen_point = true
+        } else if shortest.byte(i) == '0' && digits.is_empty() {
+            if seen_point { point -= 1 }
+        } else {
+            digits.push(shortest[i..i + 1])
+            if !seen_point { point += 1 }
+        }
+        i += 1
+    }
+    if i < shortest.len() {
+        point += std.num.parse_i64(shortest[i + 1..shortest.len()]) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+    }
+    let k = digits.len()
+    while k > 1 && digits.byte(k - 1) == '0' { k -= 1 }
+    let d: view str = digits[0..k]
+    let count = k.to_i64()
+    let out = ""
+    if count <= point && point <= 21 {
+        out.push(d)
+        for _ in count..point { out.push("0") }
+    } else if point > 0 && point <= 21 {
+        let at = point.to_u64()
+        out.push(d[0..at])
+        out.push(".")
+        out.push(d[at..k])
+    } else if point > -6 && point <= 0 {
+        out.push("0.")
+        for _ in point..0 { out.push("0") }
+        out.push(d)
+    } else {
+        out.push(d[0..1])
+        if k > 1 {
+            out.push(".")
+            out.push(d[1..k])
+        }
+        let e = point - 1
+        out.push(if e < 0 { "e" } else { "e+" })
+        out.push_i64(e)
+    }
+    out
+}
+
+priv fn add_field(mut fields: Vec<str>, name: str, value: str) {
+    fields.push("${name}_$value")
+}
+
+/// `source_key/modifiers`, without the format (it is the object's suffix) or defaults.
+pub fn cache_key(id: str, m: Modifiers) -> str {
+    let fields: Vec<str> = []
+    if m.width is .Some(v) { add_field(mut fields, "width", "$v") }
+    if m.height is .Some(v) { add_field(mut fields, "height", "$v") }
+    if m.mode != .Max {
+        add_field(mut fields, "mode", match m.mode { .Stretch => "stretch", .Max => "max", .Pad => "pad", .Crop => "crop" })
+    }
+    if m.scale != .Down {
+        add_field(mut fields, "scale", match m.scale { .Down => "down", .Both => "both", .Canvas => "canvas" })
+    }
+    if m.quality is .Some(v) { add_field(mut fields, "quality", "$v") }
+    if m.rotate is .Some(v) { add_field(mut fields, "rotate", "$v") }
+    if m.flip != .None {
+        add_field(mut fields, "flip", match m.flip { .None => "none", .X => "x", .Y => "y", .Xy => "xy" })
+    }
+    if m.brightness is .Some(v) { add_field(mut fields, "brightness", js_number(v)) }
+    if m.saturation is .Some(v) { add_field(mut fields, "saturation", js_number(v)) }
+    if m.filter is .Some(v) { add_field(mut fields, "filter", v) }
+    if m.compression is .Some(v) { add_field(mut fields, "compression", "$v") }
+    let modifiers = if fields.is_empty() { "_" } else { std.text.join(fields, ",") }
+    let source = source_key(id)
+    "$source/$modifiers"
+}

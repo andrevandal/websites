@@ -1,0 +1,119 @@
+namespace images
+
+priv fn still(move img: image.Image) -> Vec<u8> fails { TransformFailed } {
+    gif_frame(mut img)?
+}
+
+/// Three frames: a square with a hole, the same with it filled, then with one corner changed.
+priv fn animation(loop_count: Option<u32>) -> Vec<u8> fails { TransformFailed } {
+    let out = gif_header(16, 16, loop_count)
+    for fourth in [0x0000_0000u32, 0xffff_ffff, 0xff00_0000] {
+        push_frame(mut out, still(quadrants(16, 16, fourth))?.view_of(), 70)
+    }
+    out.push(0x3b)
+    out
+}
+
+priv struct Seen {
+    delays: Vec<u32>,
+    corners: Vec<u32>,
+    loop_count: Option<u32>,
+    w: u32,
+}
+
+priv fn play(gif: [u8]) -> Seen fails { image.Error } {
+    let reader = image.gif_open(gif, image.Caps.default())?
+    let delays: Vec<u32> = []
+    let corners: Vec<u32> = []
+    let w: u32 = 0
+    while image.gif_next(gif, mut reader)? is .Some(frame) {
+        delays.push(frame.delay_ms)
+        let canvas = reader.frame()
+        w = canvas.w
+        corners.push(std.bytes.load_u32_le(canvas.pixels.view_of(), (canvas.w.to_u64() * canvas.h.to_u64() - 1) * 4))
+    }
+    Seen { delays, corners, loop_count: reader.loop_count(), w }
+}
+
+test "animated GIF output keeps frames, delays, loop count and transparency" {
+    provide { Native } {
+        for loops in [Option.Some(0u32), .Some(3), .None] {
+            let src = animation(loops)?
+            let seen = play(animate_gif(src.view_of(), Modifiers { width: .Some(8), format: .Gif })?.view_of())?
+            assert seen.w == 8
+            assert seen.delays == [70, 70, 70]
+            assert seen.loop_count == loops
+            assert seen.corners[0] >> 24 == 0
+            assert near(seen.corners[1], 0xffff_ffff, 2)
+            assert near(seen.corners[2], 0xff00_0000, 2)
+        }
+    }
+}
+
+test "rotate, flip and modulate apply to every frame" {
+    provide { Native } {
+        let src = animation(.Some(0))?
+        let out = animate_gif(src.view_of(), Modifiers { rotate: .Some(180), saturation: .Some(0.0), format: .Gif })?
+        let reader = image.gif_open(out.view_of(), image.Caps.default())?
+        while image.gif_next(out.view_of(), mut reader)? is .Some(_) {
+            let px = std.bytes.load_u32_le(reader.frame().pixels.view_of(), (16 * 16 - 1) * 4)
+            // The red quadrant is now bottom right, as grey.
+            assert px & 255 == (px >> 8) & 255 && px & 255 == (px >> 16) & 255
+        }
+    }
+}
+
+test "a frame with more than 256 colours is quantised close to the source" {
+    let src: Vec<u8> = []
+    for y in 0u32..64 {
+        for x in 0u32..64 {
+            src.push((x * 4).to_u8())
+            src.push((y * 4).to_u8())
+            src.push(128)
+            src.push(255)
+        }
+    }
+    let gif = still(image.Image { w: 64, h: 64, pixels: src.clone() })?
+    let out = decoded(gif.view_of())?
+    let total: u64 = 0
+    for i in 0u64..4096 * 4 {
+        let a = out.pixels[i].to_u64()
+        let b = src[i].to_u64()
+        total += std.num.max(a, b) - std.num.min(a, b)
+    }
+    assert total / (4096 * 4) < 6
+}
+
+priv fn le24(b: [u8], at: u64) -> u32 {
+    b[at].to_u32() | (b[at + 1].to_u32() << 8) | (b[at + 2].to_u32() << 16)
+}
+
+test "animated WebP keeps frames, delays and the number of plays" {
+    provide { Native } {
+        for (loops, plays) in [(Option.Some(0u32), 0u32), (.Some(3), 4), (.None, 1)] {
+            let src = animation(loops)?
+            let out = apply_transform(src.view_of(), Modifiers { width: .Some(8), format: .Webp }, true)?
+            let frames: u32 = 0
+            let seen_plays: u32 = 99
+            loop (at: u64 = 12) {
+                if at + 8 > out.len() { break }
+                let tag = out.view_of()[at..at + 4]
+                let len = std.bytes.load_u32_le(out.view_of(), at + 4).to_u64()
+                if std.bytes.eq(tag, b"ANIM") { seen_plays = out[at + 12].to_u32() | (out[at + 13].to_u32() << 8) }
+                if std.bytes.eq(tag, b"ANMF") {
+                    frames += 1
+                    assert le24(out.view_of(), at + 20) == 70
+                }
+                continue(at + 8 + len + (len & 1))
+            }
+            assert frames == 3
+            assert seen_plays == plays
+        }
+    }
+}
+
+test "a one-frame GIF is not treated as animated" {
+    let still = still(quadrants(8, 8, 0xffff_ffff))?
+    assert !is_animated_gif(still.view_of())
+    assert is_animated_gif(animation(.None)?.view_of())
+}

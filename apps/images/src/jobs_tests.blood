@@ -1,0 +1,129 @@
+namespace images
+
+priv shareable service JobSpy {
+    fn note(line: str)
+    fn lines() -> Vec<str>
+}
+
+priv layer JobSpy.Memory: JobSpy {
+    let seen: std.sync.Mutex<Vec<str>> = job_spy_lines()
+
+    fn note(line: str) { seen.with { mut v => v.push(line.clone()) } }
+
+    fn lines() -> Vec<str> { seen.with { mut v => v.clone() } }
+}
+
+priv fn job_spy_lines() -> std.sync.Mutex<Vec<str>> {
+    std.sync.Mutex.new(Vec.new<str>())
+}
+
+/// Fails on the source `bad`, otherwise echoes.
+priv layer Transformer.Spy: Transformer needs { JobSpy } {
+    fn apply(bytes: [u8], m: Modifiers, animated: bool) -> Vec<u8> fails { TransformFailed } {
+        if std.text.from_utf8_lossy(bytes) == "bad" { fail TransformFailed { reason: "bad source" } }
+        JobSpy.note("apply ${format_name(m.format)} animated=$animated")
+        std.bytes.of_str("out")
+    }
+
+    fn placeholder(bytes: [u8]) -> Vec<u8> fails { TransformFailed } { std.bytes.of_str("") }
+}
+
+/// Closes the queue once `last` is stored.
+priv layer Cache.Spy(move last: str): Cache needs { JobSpy, JobQueue } {
+    fn get(kind: SourceKind, key: str, format: str, source_mtime_ms: Option<i64>) -> Option<Entry> { .None }
+
+    fn put(kind: SourceKind, key: str, format: str, bytes: [u8]) fails { CacheFailed } {
+        JobSpy.note("put $key.$format")
+        if key == last { JobQueue.close() }
+    }
+}
+
+priv layer Fetch.Echo: Fetch {
+    fn get(url: str) -> Vec<u8> fails { FetchFailed } {
+        if url == "gone" { fail FetchFailed { reason: "404" } }
+        std.bytes.of_str(url)
+    }
+}
+
+priv fn job_of(key: str, location: str, format: Format) -> Job {
+    Job {
+        source: Source { kind: .Http, id: location.clone(), location: location.clone() },
+        modifiers: Modifiers { format },
+        key: key.clone(),
+        animated: false,
+    }
+}
+
+test "jobs: concurrent duplicate enqueues run once" {
+    provide { std.Log.Null, std.tasks.PoolTasks, Jobs.Memory(1000) } {
+        let slots: Vec<u64> = Vec.filled(200, 0)
+        std.tasks.par_for_chunks_mut(mut slots, 1) { _, _ => Jobs.enqueue(job_of("same", "u", .Webp)) }
+        Jobs.enqueue(job_of("same", "u", .Png))
+        Jobs.enqueue(job_of("end", "u", .Webp))
+        let seen: Vec<str> = []
+        for _ in 0..3 {
+            let .Some(job) = JobQueue.next() else { fail NotFound {} }
+            seen.push(job_id(job))
+        }
+        assert seen[0] == "same.webp" && seen[1] == "same.png" && seen[2] == "end.webp"
+        // Still running: a duplicate is dropped until `done`.
+        Jobs.enqueue(job_of("same", "u", .Webp))
+        JobQueue.done("same.webp")
+        Jobs.enqueue(job_of("same", "u", .Webp))
+        let .Some(again) = JobQueue.next() else { fail NotFound {} }
+        assert again.key == "same"
+        Jobs.enqueue(job_of("queued", "u", .Webp))
+        JobQueue.close()
+        assert JobQueue.next().is_none()
+    }
+}
+
+test "jobs: a full queue drops the job and takes it later" {
+    provide { std.Log.Null, Jobs.Memory(1) } {
+        Jobs.enqueue(job_of("a", "u", .Webp))
+        Jobs.enqueue(job_of("b", "u", .Webp))
+        let .Some(first) = JobQueue.next() else { fail NotFound {} }
+        assert first.key == "a"
+        Jobs.enqueue(job_of("b", "u", .Webp))
+        let .Some(second) = JobQueue.next() else { fail NotFound {} }
+        assert second.key == "b"
+        JobQueue.close()
+    }
+}
+
+test "jobs: the worker survives failures and stores the resolved format" {
+    provide { std.sys.Host, std.Log.Null } {
+        provide { std.tasks.PoolTasks, JobSpy.Memory, Jobs.Memory(10), Transformer.Spy, Fetch.Echo, Cache.Spy("last") } {
+            Jobs.enqueue(job_of("fetch-fails", "gone", .Webp))
+            Jobs.enqueue(job_of("transform-fails", "bad", .Webp))
+            Jobs.enqueue(job_of("gif", "still", .Gif))
+            Jobs.enqueue(job_of("last", "still", .Avif))
+            run_worker(Config { avif_enabled: false })
+            let lines = JobSpy.lines()
+            assert lines.len() == 4
+            assert lines[0] == "apply webp animated=false" && lines[1] == "put gif.webp"
+            assert lines[3] == "put last.webp"
+        }
+    }
+}
+
+test "jobs: only a GIF with a second frame is animated" {
+    // 1x1 GIF, global color table of two entries.
+    let head: [u8; 19] = [71, 73, 70, 56, 57, 97, 1, 0, 1, 0, 128, 0, 0, 0, 0, 0, 255, 255, 255]
+    let control: [u8; 8] = [33, 249, 4, 0, 0, 0, 0, 0]
+    let frame: [u8; 15] = [44, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68, 1, 0]
+    let still: Vec<u8> = []
+    still.push_bytes(head)
+    still.push_bytes(control)
+    still.push_bytes(frame)
+    let animated = still.clone()
+    animated.push_bytes(control)
+    animated.push_bytes(frame)
+    still.push(59)
+    animated.push(59)
+    assert !job_is_animated_gif(still)
+    assert job_is_animated_gif(animated)
+    assert !job_is_animated_gif(std.bytes.of_str("GIF89a"))
+    assert !job_is_animated_gif(std.bytes.of_str("not a gif at all"))
+    for cut in 0..animated.len() { let _ = job_is_animated_gif(animated.view_of()[..cut]) }
+}

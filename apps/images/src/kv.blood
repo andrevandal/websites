@@ -1,0 +1,268 @@
+/// `Kv` over one SQLite file in v1's table schema, so an existing v1 `kv.db` opens and works.
+/// An operation that fails is logged and answers as if the store were empty: strikes, bans and
+/// rate limits then fail open instead of failing the request.
+namespace images
+
+pub struct KvOpenFailed { reason: str }
+
+/// The store plus the two counters v1 kept beside it. Only touched under the store's mutex.
+priv struct KvStore {
+    path: str,
+    max_bytes: i64,
+    key: std.crypto.SipKey,
+    seq: std.sync.Atomic<i64>,
+    total: std.sync.Atomic<i64>,
+}
+
+priv struct KvRecord {
+    value: Vec<u8>,
+    etag: Option<str>,
+    last_modified_ms: Option<i64>,
+    expired: bool,
+}
+
+pub layer Kv.Sqlite(move path: str, max_bytes: u64): Kv needs { std.sys.Fs, std.sys.Clock, std.sys.Random, std.Log } fails { KvOpenFailed } {
+    let store: KvStore = kv_store(move path, max_bytes)?
+    let db: std.sync.Mutex<bsqlite.Database> = kv_locked_open(store)?
+    defer kv_close(move db)
+
+    fn get(key: str) -> Option<KvEntry> {
+        db.with { mut conn =>
+            try { kv_get(mut conn, store, key)? } catch { e => { kv_failed(mut conn, store, "get", e); .None } }
+        }
+    }
+
+    fn set(key: str, value: [u8], ttl_ms: Option<u64>, etag: Option<str>, last_modified_ms: Option<i64>) {
+        db.with { mut conn =>
+            try { kv_set(mut conn, store, key, value, ttl_ms, etag, last_modified_ms)? } catch {
+                e => kv_failed(mut conn, store, "set", e),
+            }
+        }
+    }
+
+    fn remove(key: str) {
+        db.with { mut conn =>
+            try { kv_delete(mut conn, store, key)? } catch { e => kv_failed(mut conn, store, "delete", e) }
+        }
+    }
+
+    fn increment(key: str, window_ms: u64) -> Counter {
+        db.with { mut conn =>
+            try { kv_increment(mut conn, store, key, window_ms)? } catch {
+                e => {
+                    kv_failed(mut conn, store, "increment", e)
+                    Counter { count: 1, reset_at_ms: kv_deadline(kv_now_ms(), window_ms) }
+                },
+            }
+        }
+    }
+
+    fn keys_with_prefix(prefix: str) -> Vec<str> {
+        db.with { mut conn =>
+            try { kv_keys(mut conn, prefix)? } catch { e => { kv_failed(mut conn, store, "list", e); [] } }
+        }
+    }
+}
+
+priv fn kv_now_ms() -> i64 needs { std.sys.Clock } {
+    std.sys.Clock.wall().ns / 1_000_000
+}
+
+priv fn kv_deadline(now_ms: i64, after_ms: u64) -> i64 {
+    let after: i64 = if after_ms > 9_000_000_000_000_000 { 9_000_000_000_000_000 } else { after_ms.to_i64() }
+    now_ms.checked_add(after) ?? std.i64.MAX
+}
+
+priv fn kv_store(move path: str, max_bytes: u64) -> KvStore needs { std.sys.Random } fails { KvOpenFailed } {
+    // Keys come from clients, so the query hash tables need a random key.
+    let key: std.crypto.SipKey = try { std.crypto.SipKey.random()? } catch {
+        std.os.Errno { code } => fail KvOpenFailed { reason: "no random source: errno $code" },
+    }
+    let cap: i64 = if max_bytes > 9_000_000_000_000_000 { 9_000_000_000_000_000 } else { max_bytes.to_i64() }
+    KvStore { path, max_bytes: cap, key, seq: std.sync.Atomic.new(0), total: std.sync.Atomic.new(0) }
+}
+
+priv fn kv_open(store: KvStore) -> bsqlite.Database needs { std.sys.Fs, std.Log } fails { KvOpenFailed } {
+    try {
+        let conn: bsqlite.Database = bsqlite.Database.open_rw_with_key(store.path, store.key)?
+        try { kv_prepare(mut conn, store)? } catch {
+            e => {
+                bsqlite.Database.close(move conn)
+                fail e
+            },
+        }
+        std.Log.log(.Debug, "kv", "kv store ready: ${store.path} (maxBytes=${store.max_bytes})")
+        conn
+    } catch {
+        e => {
+            let text = bsqlite.error_text(e)
+            fail KvOpenFailed { reason: "cannot open ${store.path}: $text" }
+        },
+    }
+}
+
+priv fn kv_locked_open(store: KvStore) -> std.sync.Mutex<bsqlite.Database> needs { std.sys.Fs, std.Log } fails { KvOpenFailed } {
+    std.sync.Mutex.new(kv_open(store)?)
+}
+
+priv fn kv_prepare(mut conn: bsqlite.Database, store: KvStore) needs { std.sys.Fs } fails { bsqlite.Error } {
+    conn.set_busy_timeout(std.time.millis(5000))
+    // WAL with synchronous=NORMAL: a commit does not fsync, so a request never pays one.
+    let _ = conn.exec("PRAGMA journal_mode=WAL")?
+    let _ = conn.exec("PRAGMA synchronous=NORMAL")?
+    let _ = conn.exec("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value BLOB NOT NULL, size INTEGER NOT NULL, etag TEXT, last_modified INTEGER, expires_at INTEGER, last_used_seq INTEGER NOT NULL)")?
+    // Without it every eviction reads every row, blobs included.
+    let _ = conn.exec("CREATE INDEX IF NOT EXISTS kv_lru ON kv(last_used_seq, size, key)")?
+    let rows = conn.query("SELECT MAX(last_used_seq), SUM(size) FROM kv")?
+    store.seq.store(kv_int(rows, 0, 0) ?? 0, .Relaxed)
+    store.total.store(kv_int(rows, 0, 1) ?? 0, .Relaxed)
+}
+
+priv fn kv_close(move db: std.sync.Mutex<bsqlite.Database>) needs { std.sys.Fs } {
+    bsqlite.Database.close(std.sync.Mutex.into_inner(move db))
+}
+
+/// bsqlite refuses further work after a failed publish until the database is reopened.
+priv fn kv_failed(mut conn: bsqlite.Database, store: KvStore, op: str, e: bsqlite.Error) needs { std.sys.Fs, std.Log } {
+    let text = bsqlite.error_text(e)
+    std.Log.log(.Error, "kv", "$op failed: $text")
+    if !conn.is_poisoned() { return }
+    try {
+        let fresh = kv_open(store)?
+        let old = std.mem.replace(mut conn, move fresh)
+        bsqlite.Database.close(move old)
+    } catch {
+        KvOpenFailed { reason } => std.Log.log(.Error, "kv", reason),
+    }
+}
+
+priv fn kv_int(rows: bsqlite.RowSet, row: u64, column: u64) -> Option<i64> {
+    let .Some(cell) = rows.cell(row, column) else { return .None }
+    cell.as_i64()
+}
+
+priv fn kv_next_seq(store: KvStore) -> i64 {
+    // Wrapping: a damaged row must not be able to trap the server.
+    store.seq.fetch_add(1, .Relaxed).wrapping_add(1)
+}
+
+priv fn kv_opt_int(value: Option<i64>) -> bsqlite.OwnedVal {
+    match value { .Some(i) => .Int(i), .None => .Null }
+}
+
+priv fn kv_read(mut conn: bsqlite.Database, key: str) -> Option<KvRecord> needs { std.sys.Fs, std.sys.Clock } fails { bsqlite.Error } {
+    let rows = conn.query_params(
+        "SELECT value, etag, last_modified, expires_at FROM kv WHERE key = ?1",
+        [bsqlite.OwnedVal.text(key)],
+    )?
+    let .Some(cell) = rows.cell(0, 0) else { return .None }
+    let value: Vec<u8> = []
+    if cell.as_blob() is .Some(bytes) { value.push_bytes(bytes) }
+    let etag: Option<str> = match rows.cell(0, 1) { .Some(c) => c.as_str(), .None => .None }
+    let expired = match kv_int(rows, 0, 3) { .Some(at) => at <= kv_now_ms(), .None => false }
+    .Some(KvRecord { value, etag, last_modified_ms: kv_int(rows, 0, 2), expired })
+}
+
+priv fn kv_get(mut conn: bsqlite.Database, store: KvStore, key: str) -> Option<KvEntry> needs { std.sys.Fs, std.sys.Clock } fails { bsqlite.Error } {
+    let .Some(record) = kv_read(mut conn, key)? else { return .None }
+    if record.expired {
+        kv_delete(mut conn, store, key)?
+        return .None
+    }
+    let _ = conn.exec_params(
+        "UPDATE kv SET last_used_seq = ?1 WHERE key = ?2",
+        [bsqlite.OwnedVal.Int(kv_next_seq(store)), bsqlite.OwnedVal.text(key)],
+    )?
+    let KvRecord { value, etag, last_modified_ms, .. } = move record
+    .Some(KvEntry { value, etag, last_modified_ms })
+}
+
+priv fn kv_delete(mut conn: bsqlite.Database, store: KvStore, key: str) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = conn.returning_params("DELETE FROM kv WHERE key = ?1 RETURNING size", [bsqlite.OwnedVal.text(key)])?
+    if kv_int(rows, 0, 0) is .Some(size) { let _ = store.total.fetch_add(0i64.wrapping_sub(size), .Relaxed) }
+}
+
+priv fn kv_set(
+    mut conn: bsqlite.Database,
+    store: KvStore,
+    key: str,
+    value: [u8],
+    ttl_ms: Option<u64>,
+    etag: Option<str>,
+    last_modified_ms: Option<i64>,
+) needs { std.sys.Fs, std.sys.Clock } fails { bsqlite.Error } {
+    let expires_at: Option<i64> = match ttl_ms { .Some(ttl) => .Some(kv_deadline(kv_now_ms(), ttl)), .None => .None }
+    let etag_value: bsqlite.OwnedVal = match etag { .Some(t) => bsqlite.OwnedVal.text(t), .None => .Null }
+    let old = conn.query_params("SELECT size FROM kv WHERE key = ?1", [bsqlite.OwnedVal.text(key)])?
+    let size = value.len().to_i64()
+    let params: Vec<bsqlite.OwnedVal> = [
+        bsqlite.OwnedVal.text(key),
+        bsqlite.OwnedVal.blob(value),
+        .Int(size),
+        move etag_value,
+        kv_opt_int(last_modified_ms),
+        kv_opt_int(expires_at),
+        .Int(kv_next_seq(store)),
+    ]
+    let _ = conn.exec_params(
+        "INSERT INTO kv (key, value, size, etag, last_modified, expires_at, last_used_seq) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(key) DO UPDATE SET value = excluded.value, size = excluded.size, etag = excluded.etag, last_modified = excluded.last_modified, expires_at = excluded.expires_at, last_used_seq = excluded.last_used_seq",
+        params.view_of(),
+    )?
+    let _ = store.total.fetch_add(size.wrapping_sub(kv_int(old, 0, 0) ?? 0), .Relaxed)
+    kv_evict(mut conn, store)?
+}
+
+priv fn kv_evict(mut conn: bsqlite.Database, store: KvStore) needs { std.sys.Fs } fails { bsqlite.Error } {
+    while store.total.load(.Relaxed) > store.max_bytes {
+        let rows = conn.query("SELECT key FROM kv ORDER BY last_used_seq ASC LIMIT 1")?
+        let .Some(cell) = rows.cell(0, 0) else { return }
+        let .Some(key) = cell.as_str() else { return }
+        kv_delete(mut conn, store, key)?
+    }
+}
+
+priv fn kv_increment(mut conn: bsqlite.Database, store: KvStore, key: str, window_ms: u64) -> Counter needs { std.sys.Fs, std.sys.Clock } fails { bsqlite.Error } {
+    let now = kv_now_ms()
+    let next = Counter { count: 1, reset_at_ms: kv_deadline(now, window_ms) }
+    if kv_read(mut conn, key)? is .Some(record) && !record.expired {
+        if kv_decode_counter(record.value) is .Some(current) && current.reset_at_ms > now {
+            next = Counter { count: current.count.checked_add(1) ?? std.u64.MAX, reset_at_ms: current.reset_at_ms }
+        }
+    }
+    let json = "{\"count\":${next.count},\"resetAt\":${next.reset_at_ms}}"
+    // `reset_at_ms >= now` here, so the difference is the time left in the window.
+    let ttl: u64 = (next.reset_at_ms - now).to_u64()
+    kv_set(mut conn, store, key, std.bytes.of_str(json), .Some(ttl), .None, .None)?
+    next
+}
+
+/// v1 stored counters as `{"count":N,"resetAt":MS}`.
+priv fn kv_decode_counter(value: [u8]) -> Option<Counter> {
+    try {
+        let cursor = std.json.Cursor.new(value)
+        let count = cursor.field("count")?.as_u64()?
+        let reset_at_ms = cursor.field("resetAt")?.as_i64()?
+        Option.Some(Counter { count, reset_at_ms })
+    } catch {
+        std.json.Bad { .. } => Option.None,
+    }
+}
+
+priv fn kv_keys(mut conn: bsqlite.Database, prefix: str) -> Vec<str> needs { std.sys.Fs, std.sys.Clock } fails { bsqlite.Error } {
+    // A key range, not LIKE, so `_` and `%` in the prefix stay literal. UTF-8 never holds 0xFF, so
+    // bumping the last byte gives the first key past the prefix.
+    let low = std.bytes.of_str(prefix)
+    let high = std.bytes.of_str(prefix)
+    let sql = if high.is_empty() {
+        "SELECT key FROM kv WHERE key >= ?1 AND ?2 IS NOT NULL AND (expires_at IS NULL OR expires_at > ?3)"
+    } else {
+        high[high.len() - 1] += 1
+        "SELECT key FROM kv WHERE key >= ?1 AND key < ?2 AND (expires_at IS NULL OR expires_at > ?3)"
+    }
+    let rows = conn.query_params(sql, [.Text(move low), .Text(move high), .Int(kv_now_ms())])?
+    let keys: Vec<str> = []
+    for i in 0..rows.len() {
+        if rows.cell(i, 0) is .Some(cell) && cell.as_str() is .Some(key) { keys.push(move key) }
+    }
+    keys
+}

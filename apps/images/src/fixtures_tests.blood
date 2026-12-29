@@ -1,0 +1,38 @@
+namespace images
+
+/// A `w` x `h` image whose four quadrants are red, green, blue and `fourth`.
+priv fn quadrants(w: u32, h: u32, fourth: u32) -> image.Image {
+    let out: Vec<u8> = Vec.filled(w.to_u64() * h.to_u64() * 4, 0)
+    let to = out.view_of_mut()
+    for y in 0..h {
+        for x in 0..w {
+            let word: u32 = if y < h / 2 {
+                if x < w / 2 { 0xff00_00ff } else { 0xff00_ff00 }
+            } else if x < w / 2 { 0xffff_0000 } else { fourth }
+            std.bytes.store_u32_le_slice(mut to, (y.to_u64() * w.to_u64() + x.to_u64()) * 4, word)
+        }
+    }
+    image.Image { w, h, pixels: out }
+}
+
+priv fn pixel(img: image.Image, x: u32, y: u32) -> u32 {
+    std.bytes.load_u32_le(img.pixels.view_of(), (y.to_u64() * img.w.to_u64() + x.to_u64()) * 4)
+}
+
+/// Within `n` per channel.
+priv fn near(a: u32, b: u32, n: u32) -> bool {
+    for shift in [0u32, 8, 16, 24] {
+        let x = (a >> shift) & 255
+        let y = (b >> shift) & 255
+        if x > y + n || y > x + n { return false }
+    }
+    true
+}
+
+priv fn png(img: image.Image) -> Vec<u8> {
+    (try image.png_encode(img)).ok() ?? []
+}
+
+priv fn decoded(bytes: [u8]) -> image.Image fails { image.Error } {
+    image.decode(bytes, image.Caps.default())?
+}

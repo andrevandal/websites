@@ -1,0 +1,79 @@
+/// Outbound HTTP through libcurl (`native/fetch.c`).
+namespace images
+
+const FETCH_MAX_BYTES: u64 = 67_108_864
+
+shareable extern service CurlFfi {
+    fn request(
+        method: [u8],
+        url: [u8],
+        sigv4: [u8],
+        userpwd: [u8],
+        content_type: [u8],
+        body: [u8],
+        max_bytes: u64,
+        timeout_s: u32,
+    ) -> u64 = "img_http_request"
+    fn status(h: u64) -> i64 = "img_http_status"
+    fn body_len(h: u64) -> u64 = "img_http_body_len"
+    fn body(h: u64, mut out: [u8]) -> u64 = "img_http_body"
+    fn etag(h: u64, mut out: [u8]) -> u64 = "img_http_etag"
+    fn error(h: u64, mut out: [u8]) -> u64 = "img_http_error"
+    fn mtime(h: u64) -> i64 = "img_http_mtime"
+    fn free(h: u64) = "img_http_free"
+    fn s3_region(mut out: [u8]) -> u64 = "img_s3_region"
+}
+
+priv struct HttpRequest {
+    method: str,
+    url: str,
+    /// Empty for a plain fetch, which follows redirects.
+    sigv4: str = "",
+    userpwd: str = "",
+    content_type: str = "",
+    timeout_s: u32 = 30,
+}
+
+/// One finished request. `status` is 0 when the transfer itself failed.
+priv struct HttpReply {
+    status: i64,
+    body: Vec<u8>,
+    etag: str,
+    mtime_s: i64,
+    error: str,
+}
+
+pub layer Fetch.Curl: Fetch needs { CurlFfi } {
+    fn get(url: str) -> Vec<u8> fails { FetchFailed } {
+        let reply = http_request(HttpRequest { method: "GET", url: url.clone() }, [])
+        if reply.status == 0 { fail FetchFailed { reason: "fetch failed: ${reply.error} $url" } }
+        if reply.status < 200 || reply.status > 299 { fail FetchFailed { reason: "fetch failed: ${reply.status} $url" } }
+        let HttpReply { body, .. } = move reply
+        body
+    }
+}
+
+priv fn http_request(req: HttpRequest, body: [u8]) -> HttpReply needs { CurlFfi } {
+    // C would cut the string at a NUL and request something else.
+    if req.url.contains("\0") { return HttpReply { status: 0, body: [], etag: "", mtime_s: -1, error: "NUL in URL" } }
+    let h = CurlFfi.request(req.method, req.url, req.sigv4, req.userpwd, req.content_type, body, FETCH_MAX_BYTES, req.timeout_s)
+    defer CurlFfi.free(h)
+    let code = CurlFfi.status(h)
+    if code <= 0 {
+        let text: Vec<u8> = Vec.filled(256, 0)
+        let n = CurlFfi.error(h, mut text.items.slice_mut(0, text.len()))
+        let error = std.text.from_utf8_lossy(text.view_of()[..n])
+        return HttpReply { status: 0, body: [], etag: "", mtime_s: -1, error }
+    }
+    let data: Vec<u8> = Vec.filled(CurlFfi.body_len(h), 0)
+    let _ = CurlFfi.body(h, mut data.items.slice_mut(0, data.len()))
+    let tag: Vec<u8> = Vec.filled(256, 0)
+    let n = CurlFfi.etag(h, mut tag.items.slice_mut(0, tag.len()))
+    HttpReply {
+        status: code,
+        body: data,
+        etag: std.text.from_utf8_lossy(tag.view_of()[..n]),
+        mtime_s: CurlFfi.mtime(h),
+        error: "",
+    }
+}

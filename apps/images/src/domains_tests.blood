@@ -1,0 +1,23 @@
+namespace images
+
+priv fn allowed(host: str) -> bool {
+    let domains: Vec<str> = ["cdn.example.com", "*.account.workers.dev"]
+    is_allowed_domain(host, domains)
+}
+
+test "exact hostnames match only themselves" {
+    assert allowed("cdn.example.com") && !allowed("a.cdn.example.com") && !allowed("example.com")
+}
+
+test "a wildcard matches subdomains, not the apex or a lookalike" {
+    assert allowed("pr-181-x.account.workers.dev") && allowed("a.b.account.workers.dev")
+    assert !allowed("account.workers.dev") && !allowed("evilaccount.workers.dev") && !allowed("account.workers.dev.evil.com")
+    assert !allowed("")
+}
+
+test "domain entries" {
+    assert is_valid_domain_entry("cdn.example.com") && is_valid_domain_entry("*.account.workers.dev")
+    for entry in ["*", "*.com", "a.*.com", "*example.com", "**.a.com", "*.", "*..a", "*.A.com"] {
+        assert !is_valid_domain_entry(entry)
+    }
+}

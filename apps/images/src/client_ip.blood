@@ -1,0 +1,172 @@
+namespace images
+
+// Cloudflare's published edge ranges (cloudflare.com/ips-v4 and ips-v6), fetched 2026-07-03.
+priv const CLOUDFLARE_RANGES: [str; 22] = [
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+    "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+    "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2a06:98c0::/29", "2c0f:f248::/32",
+]
+
+// A decimal number up to `max`, digits only.
+priv fn bounded_number(s: str, max: u64) -> Option<u64> {
+    if s.is_empty() { return .None }
+    let n: u64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < '0' || b > '9' { return .None }
+        n = n * 10 + (b - '0').to_u64()
+        if n > max { return .None }
+    }
+    .Some(n)
+}
+
+/// An address as 16-bit groups: two for IPv4, eight for IPv6.
+priv fn parse_ipv4(ip: str) -> Option<Vec<u16>> {
+    let parts = ip.split(".")
+    if parts.len() != 4 { return .None }
+    let value: u64 = 0
+    for part in parts {
+        let .Some(n) = bounded_number(part, 255) else { return .None }
+        value = value * 256 + n
+    }
+    let groups: Vec<u16> = [(value / 65536).to_u16(), (value % 65536).to_u16()]
+    .Some(groups)
+}
+
+priv fn hex_group(s: str) -> Option<u16> {
+    if s.is_empty() || s.len() > 4 { return .None }
+    let n: u32 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let d: u8 = if b >= '0' && b <= '9' { b - '0' } else if b >= 'a' && b <= 'f' { b - 'a' + 10 } else if b >= 'A' && b <= 'F' { b - 'A' + 10 } else { return .None }
+        n = n * 16 + d.to_u32()
+    }
+    .Some(n.to_u16())
+}
+
+// Appends one side of a `::`; the last group may be a dotted IPv4 tail.
+priv fn push_groups(mut out: Vec<u16>, side: str) -> bool {
+    if side.is_empty() { return true }
+    let parts = side.split(":")
+    for i in 0..parts.len() {
+        if parts[i].contains(".") && i + 1 == parts.len() {
+            let .Some(tail) = parse_ipv4(parts[i]) else { return false }
+            out.push(tail[0])
+            out.push(tail[1])
+        } else {
+            let .Some(group) = hex_group(parts[i]) else { return false }
+            out.push(group)
+        }
+    }
+    true
+}
+
+priv fn parse_ipv6(ip: str) -> Option<Vec<u16>> {
+    // The longest textual address is 45 bytes; a longer header is not worth splitting.
+    if ip.len() > 64 { return .None }
+    let sides = ip.split("::")
+    if sides.len() > 2 { return .None }
+    let head: Vec<u16> = []
+    if !push_groups(mut head, sides[0]) { return .None }
+    if sides.len() == 1 {
+        if head.len() != 8 { return .None }
+        return .Some(move head)
+    }
+    let tail: Vec<u16> = []
+    if !push_groups(mut tail, sides[1]) || head.len() + tail.len() > 7 { return .None }
+    while head.len() + tail.len() < 8 { head.push(0) }
+    for group in tail { head.push(group) }
+    .Some(move head)
+}
+
+priv fn parse_ip(ip: str) -> Option<Vec<u16>> {
+    if ip.contains(":") { parse_ipv6(ip) } else { parse_ipv4(ip) }
+}
+
+priv fn parse_cidr(cidr: str) -> Option<(Vec<u16>, u64)> {
+    let parts = cidr.split("/")
+    if parts.len() != 2 { return .None }
+    let .Some(network) = parse_ip(parts[0]) else { return .None }
+    let .Some(prefix) = bounded_number(parts[1], network.len() * 16) else { return .None }
+    .Some((move network, prefix))
+}
+
+priv fn in_network(ip: Vec<u16>, network: Vec<u16>, prefix: u64) -> bool {
+    if ip.len() != network.len() { return false }
+    let left = prefix
+    for i in 0..ip.len() {
+        if left == 0 { break }
+        if left >= 16 {
+            if ip[i] != network[i] { return false }
+            left -= 16
+        } else {
+            let step: u16 = 1u16 << (16 - left).to_u16()
+            return ip[i] / step == network[i] / step
+        }
+    }
+    true
+}
+
+priv fn ip_in_cidr(ip: Vec<u16>, cidr: str) -> bool {
+    let .Some(parsed) = parse_cidr(cidr) else { return false }
+    let (network, prefix) = parsed
+    in_network(ip, network, prefix)
+}
+
+pub fn is_valid_cidr(cidr: str) -> bool {
+    parse_cidr(cidr).is_some()
+}
+
+pub fn is_in_cidrs(ip: str, cidrs: Vec<str>) -> bool {
+    let .Some(address) = parse_ip(ip) else { return false }
+    for cidr in cidrs {
+        if ip_in_cidr(address, cidr) { return true }
+    }
+    false
+}
+
+pub fn is_cloudflare_ip(ip: str) -> bool {
+    let .Some(address) = parse_ip(ip) else { return false }
+    for cidr in CLOUDFLARE_RANGES {
+        if ip_in_cidr(address, cidr) { return true }
+    }
+    false
+}
+
+// Dual-stack sockets report an IPv4 peer as `::ffff:a.b.c.d`.
+priv fn unmap_ipv4(ip: str) -> str {
+    if ip.len() > 7 && ip.contains(".") && ascii_lower(ip).starts_with("::ffff:") { return ip[7..ip.len()].clone() }
+    ip.clone()
+}
+
+// The last X-Forwarded-For entry is what the closest proxy saw, so a client cannot set it.
+priv fn last_forwarded_hop(forwarded_for: Option<str>) -> Option<str> {
+    let .Some(header) = forwarded_for else { return .None }
+    let at = header.len()
+    while at > 0 && header.byte(at - 1) != ',' { at -= 1 }
+    let ip = unmap_ipv4(header[at..header.len()].trim())
+    if parse_ip(ip).is_none() { return .None }
+    .Some(move ip)
+}
+
+/// Who a request is from. `peer` is the socket address, empty when unknown.
+pub fn client_ip(peer: str, cf_connecting_ip: Option<str>, forwarded_for: Option<str>, config: Config) -> str {
+    if peer.is_empty() {
+        if cf_connecting_ip is .Some(ip) { return ip.clone() }
+        return "unknown"
+    }
+    let cf = ""
+    if config.trust_cloudflare_ips && cf_connecting_ip is .Some(ip) { cf = ip.clone() }
+    let direct = unmap_ipv4(peer)
+    // Behind a reverse proxy the peer is the proxy for every visitor, so banning it locks everyone out.
+    if !config.trusted_proxy_cidrs.is_empty() && is_in_cidrs(direct, config.trusted_proxy_cidrs) {
+        let .Some(hop) = last_forwarded_hop(forwarded_for) else { return direct }
+        if !cf.is_empty() && is_cloudflare_ip(hop) { return cf }
+        return hop
+    }
+    // v1 checks the raw peer here, so an IPv4-mapped Cloudflare edge is not trusted.
+    if !cf.is_empty() && is_cloudflare_ip(peer) { return cf }
+    peer.clone()
+}

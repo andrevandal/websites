@@ -1,0 +1,116 @@
+/// S3 GET and PUT over libcurl's SigV4, addressed as v1's `Bun.S3Client` did: path-style URL,
+/// the same percent-encoding, region from `S3_REGION`/`AWS_REGION` or guessed from the endpoint.
+namespace images
+
+/// A visitor waits for this lookup, and a miss is cheap.
+priv const S3_GET_TIMEOUT_S: u32 = 3
+
+priv struct S3Target {
+    /// `scheme://host[:port]/bucket`; empty when no bucket is configured.
+    root: str,
+    sigv4: str,
+    userpwd: str,
+}
+
+priv fn s3_target(s3: S3Config) -> S3Target needs { CurlFfi, std.Log } {
+    if s3.bucket.is_empty() {
+        std.Log.log(.Warn, "cache:s3", "S3 cache disabled: no bucket configured (S3_BUCKET unset)")
+        return S3Target { root: "", sigv4: "", userpwd: "" }
+    }
+    if s3.access_key.is_empty() || s3.secret_key.is_empty() {
+        std.Log.log(.Warn, "cache:s3", "S3 cache misconfigured: bucket \"${s3.bucket}\" set but accessKey/secretKey missing, every put/get will fail (set S3_ACCESS_KEY and S3_SECRET_KEY)")
+    } else {
+        std.Log.log(.Debug, "cache:s3", "S3 cache enabled: bucket \"${s3.bucket}\" at ${s3.endpoint}")
+    }
+    let base = s3_base(s3)
+    let configured: Vec<u8> = Vec.filled(64, 0)
+    let n = CurlFfi.s3_region(mut configured.items.slice_mut(0, configured.len()))
+    let signing_region = if n == 0 { s3_guess_region(base) } else { std.text.from_utf8_lossy(configured.view_of()[..n]).clone() }
+    S3Target {
+        root: "$base/${s3_encode(s3.bucket)}",
+        sigv4: "aws:amz:$signing_region:s3",
+        userpwd: "${s3.access_key}:${s3.secret_key}",
+    }
+}
+
+priv fn s3_base(s3: S3Config) -> str {
+    // v1 glued the scheme onto a value that already had one (the default does) and never connected.
+    let host: view str = match (try s3.endpoint.find("://")) {
+        .Ok(at) => s3.endpoint[at + 3..],
+        .Err(_) => s3.endpoint[0..],
+    }
+    let host: view str = if host.ends_with("/") { host[..host.len() - 1] } else { host }
+    let scheme = if s3.use_ssl { "https" } else { "http" }
+    let default_port: u16 = if s3.use_ssl { 443 } else { 80 }
+    if s3.port == default_port { "$scheme://$host" } else { "$scheme://$host:${s3.port}" }
+}
+
+/// Bun's rule for an unset region.
+priv fn s3_guess_region(base: str) -> str {
+    if base.ends_with(".r2.cloudflarestorage.com") { return "auto" }
+    let end = try { base.find(".amazonaws.com")? } catch { std.NotFound => return "auto" }
+    let start = try { base.find("s3.")? + 3 } catch { std.NotFound => return "us-east-1" }
+    if start < end { base[start..end].clone() } else { "us-east-1" }
+}
+
+/// Every byte outside RFC 3986 unreserved and `/` is `%XX`; `\` counts as `/`.
+priv fn s3_encode(key: str) -> str {
+    let hex = "0123456789ABCDEF"
+    let out = std.bytes.Bytes.with_capacity(key.len())
+    for i in 0..key.len() {
+        let b = key.byte(i)
+        if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_' || b == '.' || b == '~' || b == '/' {
+            out.push_byte(b)
+        } else if b == '\\' {
+            out.push_byte('/')
+        } else {
+            out.push_byte('%')
+            out.push_byte(hex.byte((b >> 4).to_u64()))
+            out.push_byte(hex.byte((b & 15).to_u64()))
+        }
+    }
+    // Only ASCII was pushed.
+    out.to_str() ?? ""
+}
+
+priv fn s3_url(target: S3Target, key: str) -> str {
+    let path: view str = if key.starts_with("/") { key[1..] } else { key }
+    "${target.root}/${s3_encode(path.clone())}"
+}
+
+priv fn s3_request(method: str, target: S3Target, name: str) -> HttpRequest {
+    HttpRequest { method: method.clone(), url: s3_url(target, name), sigv4: target.sigv4.clone(), userpwd: target.userpwd.clone() }
+}
+
+/// libcurl collapses `.` and `..` segments even when percent-encoded, which would address another
+/// object or bucket, so such keys never reach S3; the hot tier still holds them.
+priv fn s3_sendable(name: str) -> bool {
+    let segments = s3_encode(name).split("/")
+    for segment in segments { if segment == "." || segment == ".." { return false } }
+    true
+}
+
+/// Any failure is a miss.
+priv fn s3_get(target: S3Target, key: str, format: str) -> Option<Entry> needs { CurlFfi, std.Log } {
+    let name = "$key.$format"
+    if target.root.is_empty() || !s3_sendable(name) { return .None }
+    let reply = http_request(HttpRequest { timeout_s: S3_GET_TIMEOUT_S, ..s3_request("GET", target, name) }, [])
+    if reply.status != 200 {
+        std.Log.log(.Debug, "cache:s3", "get failed, treated as miss: $name: ${reply.status} ${reply.error}")
+        return .None
+    }
+    std.Log.log(.Debug, "cache:s3", "hit: $name (${reply.body.len()}b)")
+    let HttpReply { body, etag, mtime_s, .. } = move reply
+    let last_modified_ms: i64 = if mtime_s < 0 { 0 } else { mtime_s.checked_mul(1000) ?? std.i64.MAX }
+    .Some(Entry { bytes: body, etag, last_modified_ms })
+}
+
+priv fn s3_put(target: S3Target, key: str, format: str, bytes: [u8]) needs { CurlFfi, std.Log } fails { CacheFailed } {
+    let name = "$key.$format"
+    if target.root.is_empty() || !s3_sendable(name) { return }
+    let reply = http_request(HttpRequest { content_type: "image/$format", ..s3_request("PUT", target, name) }, bytes)
+    if reply.status < 200 || reply.status > 299 {
+        fail CacheFailed { reason: "s3 put failed: $name: ${reply.status} ${reply.error}" }
+    }
+    std.Log.log(.Debug, "cache:s3", "put: $name (${bytes.len()}b)")
+}

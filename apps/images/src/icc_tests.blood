@@ -1,0 +1,122 @@
+namespace images
+
+/// The Display P3 profile libvips embeds, zlib-compressed: a PNG iCCP body.
+priv const P3_ZLIB_HEX: str = "78da6360607c90939c5bcca2c0c0909b575214e4eea4101119a5c0fe88819941848193818f413631b9b8c037d82d8401088a13cb8b934b8a721850c0b76b0c8c20fab26e46625e4ad3a31545dd5df6df55ed764e7aa7726d1d037ec095925a9c0ca4ff00b14a72415109030323d0350c4ae5250520b60b902d929c919802644700d93a45400702d92d20f174087b06889d0461af01b18b42829c81ec0340b6423a123b09899d9b539a0c7503c8f53ca979a1c1409a038865188a1902188c199c71a86103ab7106420306065078a18743719ab11144178f130303ebbdffff3fab3230b04f6660f83be1ffffdf0bffffffe7c7c0c03c8b81e18008427ff37d0606dbfd201642cc0bc8df680e0ca6ad08310d0b0606412e068613150589458960216620664acb6460f8b49c818137928141f802504f3400795f5e41"
+
+priv fn p3_zlib() -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0..P3_ZLIB_HEX.len() / 2 {
+        let v: u8 = 0
+        for j in 0u64..2 {
+            let c = P3_ZLIB_HEX.byte(i * 2 + j)
+            v = v * 16 + if c <= 57 { c - 48 } else { c - 87 }
+        }
+        out.push(v)
+    }
+    out
+}
+
+priv fn p3_profile() -> Vec<u8> {
+    let zlib = p3_zlib()
+    (try std.compress.deflate.inflate_zlib(zlib.view_of(), std.compress.deflate.Options {})).ok() ?? []
+}
+
+/// The stored P3 values of the sRGB colour (200, 100, 50).
+priv fn p3_pixels() -> image.Image {
+    let px: Vec<u8> = []
+    for _ in 0..64 { px.push_bytes(b"\xbb\x6a\x3f\x80") }
+    image.Image { w: 8, h: 8, pixels: px }
+}
+
+priv fn app2(mut out: Vec<u8>, seq: u8, count: u8, part: [u8]) {
+    let len = part.len() + 16
+    out.push_bytes(b"\xff\xe2")
+    out.push((len >> 8).to_u8())
+    out.push(len.to_u8())
+    out.push_bytes(b"ICC_PROFILE\0")
+    out.push(seq)
+    out.push(count)
+    out.push_bytes(part)
+}
+
+/// A JPEG of `p3_pixels` with the profile split over two segments, written last part first.
+priv fn p3_jpeg(count: u8) -> Vec<u8> fails { image.Error } {
+    let jpeg = image.jpeg_encode(p3_pixels(), 100)?
+    let profile = p3_profile()
+    let out: Vec<u8> = []
+    out.push_bytes(jpeg.view_of()[0..2])
+    app2(mut out, 2, count, profile.view_of()[200..])
+    app2(mut out, 1, count, profile.view_of()[0..200])
+    out.push_bytes(jpeg.view_of()[2..])
+    out
+}
+
+priv fn png_with_iccp(method: u8) -> Vec<u8> fails { image.Error } {
+    let plain = image.png_encode(p3_pixels())?
+    let body = p3_zlib()
+    let out: Vec<u8> = []
+    out.push_bytes(plain.view_of()[0..33])
+    out.push_u32_be((body.len() + 4).to_u32())
+    out.push_bytes(b"iCCPp3\0")
+    out.push(method)
+    out.push_bytes(body.view_of())
+    out.push_u32_be(std.hash.crc32(out.view_of()[37..]))
+    out.push_bytes(plain.view_of()[33..])
+    out
+}
+
+test "a Display P3 JPEG or PNG is converted to sRGB, alpha untouched" {
+    provide { Native } {
+        let jpeg = decode_oriented(p3_jpeg(2)?.view_of())?
+        assert near(pixel(jpeg, 4, 4), 0xff32_64c8, 3)
+        let png = decode_oriented(png_with_iccp(0)?.view_of())?
+        assert near(pixel(png, 4, 4), 0x8032_64c8, 2)
+    }
+}
+
+test "profiles are read from all three containers, and broken ones are ignored" {
+    let want = p3_profile()
+    assert want.len() == 480
+    let webp: Vec<u8> = []
+    webp.push_bytes(b"RIFF\0\0\0\0WEBPICCP\xe0\x01\0\0")
+    webp.push_bytes(want.view_of())
+    assert icc_profile(webp.view_of()) is .Some(got) && got == want
+    assert icc_profile(webp.view_of()[0..100]).is_none()
+    // A missing part, a bad compression method, and every truncation of a good file.
+    assert icc_profile(p3_jpeg(3)?.view_of()).is_none()
+    assert icc_profile(png_with_iccp(1)?.view_of()).is_none()
+    for good in [p3_jpeg(2)?, png_with_iccp(0)?] {
+        for n in 0..std.num.min(good.len(), 600) {
+            let cut = icc_profile(good.view_of()[0..n])
+            assert cut.is_none() || cut is .Some(p) && p == want
+        }
+    }
+}
+
+test "an unusable profile leaves the pixels alone" {
+    provide { Native } {
+        let img = p3_pixels()
+        let junk: Vec<u8> = Vec.filled(480, 7)
+        assert Native.icc_to_srgb(mut img.pixels.view_of_mut(), junk.view_of()) != 0
+        assert pixel(img, 0, 0) == 0x803f_6abb
+    }
+}
+
+test "the still cap admits 48 MP and rejects a header past 64 MP" {
+    provide { Native } {
+        // Only the PNG header: the size is judged before any pixel data.
+        for (w, h, too_big) in [(8000u32, 6000u32, false), (8001, 8000, true)] {
+            let head: Vec<u8> = []
+            head.push_bytes(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR")
+            head.push_u32_be(w)
+            head.push_u32_be(h)
+            head.push_bytes(b"\x08\x02\0\0\0")
+            head.push_u32_be(std.hash.crc32(head.view_of()[12..]))
+            head.push_bytes(b"\0\0\0\0IDAT\x35\xaf\x06\x1e\0\0\0\0IEND\xae\x42\x60\x82")
+            match try decode_oriented(head.view_of()) {
+                .Err(e) => assert e.reason.contains("PixelLimit") == too_big,
+                .Ok(_) => assert false,
+            }
+        }
+    }
+}

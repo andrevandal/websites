@@ -1,0 +1,58 @@
+/// The disk cache of `Fs` sources: `{dir}/{key}.{format}`, as v1 laid it out.
+namespace images
+
+/// `.None` when the key would leave `dir`.
+priv fn local_path(dir: str, key: str, format: str) -> Option<str> {
+    if key.contains("\0") { return .None }
+    let start = loop (at: u64 = 0) {
+        if at < key.len() && key.byte(at) == '/' { continue(at + 1) }
+        break at
+    }
+    let rel = std.path.normalize(key[start..].clone())
+    if rel == ".." || rel.starts_with("../") { return .None }
+    .Some("$dir/$rel.$format")
+}
+
+/// JavaScript's `Stats.mtimeMs`, which v1 put in the etag.
+priv fn local_mtime_ms(ns: i64) -> f64 {
+    ((ns / 1_000_000_000) * 1000).to_f64() + (ns % 1_000_000_000).to_f64() / 1_000_000.0
+}
+
+priv fn local_etag(len: u64, mtime_ms: f64) -> str {
+    let ms = "$mtime_ms"
+    let ms: view str = if ms.ends_with(".0") { ms[..ms.len() - 2] } else { ms }
+    "\"$len-$ms\""
+}
+
+priv fn local_get(dir: str, key: str, format: str, source_mtime_ms: Option<i64>) -> Option<Entry> needs { std.sys.Fs, std.Log } {
+    let .Some(path) = local_path(dir, key, format) else { return .None }
+    try {
+        let stat = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))?
+        let mtime_ms = local_mtime_ms(stat.modified.ns)
+        if source_mtime_ms is .Some(source) && source.to_f64() > mtime_ms {
+            std.Log.log(.Debug, "cache:local", "stale: $key.$format")
+            return .None
+        }
+        let bytes = std.sys.Fs.read(path)?
+        std.Log.log(.Debug, "cache:local", "hit: $key.$format (${bytes.len()}b)")
+        let etag = local_etag(bytes.len(), mtime_ms)
+        Option.Some(Entry { bytes: move bytes, etag, last_modified_ms: mtime_ms.to_i64() })
+    } catch {
+        std.sys.IoError { .. } => {
+            std.Log.log(.Debug, "cache:local", "miss: $key.$format")
+            Option.None
+        },
+    }
+}
+
+priv fn local_put(dir: str, key: str, format: str, bytes: [u8]) needs { std.sys.Fs, std.Log } fails { CacheFailed } {
+    let .Some(path) = local_path(dir, key, format) else { fail CacheFailed { reason: "key escapes the cache dir: $key" } }
+    try {
+        std.sys.Fs.make_dir_all(std.path.parent(path) ?? ".")?
+        // Temp file plus rename: a reader never sees half a file.
+        std.sys.Fs.write_atomic(path, bytes)?
+    } catch {
+        std.sys.IoError { kind, .. } => fail CacheFailed { reason: "cannot write $path: $kind" },
+    }
+    std.Log.log(.Debug, "cache:local", "put: $key.$format (${bytes.len()}b)")
+}

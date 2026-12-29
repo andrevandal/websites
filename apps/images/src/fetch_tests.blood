@@ -1,0 +1,9 @@
+namespace images
+
+test "fetch: only http and https" {
+    provide { std.Log.Null, CurlFfi, Fetch.Curl } {
+        for url in ["file:///etc/passwd", "ftp://127.0.0.1/x", "gopher://127.0.0.1/"] {
+            assert (try Fetch.get(url)).is_err()
+        }
+    }
+}

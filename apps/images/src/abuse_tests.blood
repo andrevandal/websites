@@ -1,0 +1,67 @@
+namespace images
+
+priv fn abuse_config(ban_ms: u64) -> Config {
+    Config {
+        ban_strike_threshold: 3,
+        ban_strike_window_ms: 60_000,
+        ban_duration_ms: ban_ms,
+        rate_limit_window_ms: 60_000,
+        rate_limit_max: 2,
+    }
+}
+
+test "abuse: an ip is banned at the strike threshold, per ip" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("ban")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            let config = abuse_config(60_000)
+            record_strike("1.1.1.1", config)
+            record_strike("1.1.1.1", config)
+            record_strike("2.2.2.2", config)
+            assert !is_banned("1.1.1.1")
+            record_strike("1.1.1.1", config)
+            assert is_banned("1.1.1.1")
+            assert !is_banned("2.2.2.2")
+            let bans = active_bans()
+            assert bans.len() == 1 && bans[0] == "1.1.1.1"
+        }
+    }
+}
+
+test "abuse: an elapsed ban no longer applies" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("ban")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            let config = abuse_config(0)
+            for _ in 0..3 { record_strike("5.5.5.5", config) }
+            assert !is_banned("5.5.5.5")
+            assert active_bans().is_empty()
+        }
+    }
+}
+
+test "abuse: rate limit answers v1's headers" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("rl")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            let config = abuse_config(60_000)
+            let first = rate_limit("9.9.9.9", config)
+            assert !first.limited && first.remaining == 1 && first.reset_seconds == 60
+            assert !rate_limit("9.9.9.9", config).limited
+            let third = rate_limit("9.9.9.9", config)
+            assert third.limited && third.remaining == 0
+            let headers = third.headers()
+            let seen: Vec<str> = []
+            for h in headers { seen.push("${h.0}: ${h.1}") }
+            assert seen.len() == 5
+            assert seen[0] == "RateLimit-Policy: 2;w=60"
+            assert seen[1] == "RateLimit-Limit: 2"
+            assert seen[2] == "RateLimit-Remaining: 0"
+            assert seen[3].starts_with("RateLimit-Reset: ")
+            assert seen[4].starts_with("Retry-After: ")
+        }
+    }
+}

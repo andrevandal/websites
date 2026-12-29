@@ -1,0 +1,50 @@
+/// Encoders that live in `native/codecs.c`. Pixels are straight RGBA8.
+namespace images
+
+pub extern service Native {
+    fn icc_to_srgb(mut px: [u8], icc: [u8]) -> i32 = "img_icc_to_srgb"
+    fn png(px: [u8], w: u32, h: u32, level: i32, mut out: [u8]) -> i64 = "img_png"
+    fn webp(px: [u8], w: u32, h: u32, q: f32, mut out: [u8]) -> i64 = "img_webp"
+    fn avif(px: [u8], w: u32, h: u32, q: i32, speed: i32, mut out: [u8]) -> i64 = "img_avif"
+    fn anim_new(w: u32, h: u32, loop_count: i32) -> u64 = "img_anim_new"
+    fn anim_add(handle: u64, px: [u8], ts_ms: i32, q: f32) -> i32 = "img_anim_add"
+    fn anim_finish(handle: u64, end_ts_ms: i32) -> i64 = "img_anim_finish"
+    fn anim_take(handle: u64, mut out: [u8]) -> i32 = "img_anim_take"
+    fn anim_free(handle: u64) = "img_anim_free"
+}
+
+/// libavif speed 0 (slowest) to 10. 8 encodes a 1600 px photo in well under a second.
+priv const AVIF_SPEED: i32 = 8
+
+priv fn quality(q: Option<u32>, fallback: u32) -> u32 {
+    std.num.clamp(q ?? fallback, 1, 100)
+}
+
+priv fn encoded(move out: Vec<u8>, len: i64, what: str) -> Vec<u8> fails { TransformFailed } {
+    if len <= 0 { fail TransformFailed { reason: "$what encode failed" } }
+    out.truncate(len.to_u64())
+    out
+}
+
+priv fn encode_png(img: image.Image, level: u32) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    // Room for stored (level 0) rows plus deflate and chunk framing.
+    let out: Vec<u8> = Vec.filled(img.pixels.len() + img.h.to_u64() + img.pixels.len() / 256 + 4096, 0)
+    let len = Native.png(img.pixels.view_of(), img.w, img.h, std.num.min(level, 9).to_i32(), mut out.view_of_mut())
+    encoded(move out, len, "png")?
+}
+
+priv fn encode_webp(img: image.Image, q: u32) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    let out: Vec<u8> = Vec.filled(img.pixels.len() + 1024, 0)
+    let len = Native.webp(img.pixels.view_of(), img.w, img.h, q.to_f64().to_f32(), mut out.view_of_mut())
+    encoded(move out, len, "webp")?
+}
+
+priv fn encode_avif(img: image.Image, q: u32) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    let out: Vec<u8> = Vec.filled(img.pixels.len() + 65_536, 0)
+    let len = Native.avif(img.pixels.view_of(), img.w, img.h, q.to_i32(), AVIF_SPEED, mut out.view_of_mut())
+    encoded(move out, len, "avif")?
+}
+
+priv fn codec_error(e: image.Error) -> TransformFailed {
+    TransformFailed { reason: "$e" }
+}

@@ -1,0 +1,45 @@
+namespace images
+
+priv fn is_image_name(name: str) -> bool {
+    name.ends_with(".png") || name.ends_with(".jpg") || name.ends_with(".jpeg") || name.ends_with(".webp") || name.ends_with(".avif") || name.ends_with(".gif") || name.ends_with(".svg")
+}
+
+// `.env`, `.env.local`, `.env-backup`; a last segment with an image extension is a picture.
+priv fn is_env_file(segment: str, last: bool) -> bool {
+    if !segment.starts_with(".env") { return false }
+    if segment.len() == 4 { return true }
+    if last && is_image_name(segment[4..segment.len()]) { return false }
+    if segment.byte(4) != '.' && segment.byte(4) != '-' { return false }
+    for i in 5..segment.len() {
+        let b = segment.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '_' || b == '.' || b == '-') { return false }
+    }
+    true
+}
+
+priv fn is_blocked_segment(segment: str, last: bool) -> bool {
+    match segment {
+        ".git" | ".svn" | ".hg" | ".aws" | ".ssh" | ".docker" | ".vscode" | ".idea" => return true,
+        "actuator" | "phpmyadmin" | "cgi-bin" => return true,
+        "wp-admin" | "wp-includes" | "wp-login" | "wp-content" => return true,
+        ".ds_store" | "key.json" | "config.json" | "credentials.json" | "firebase.json" | "id_rsa" | "id_rsa.pub" | "wlwmanifest.xml" => { if last { return true } }
+        _ => {}
+    }
+    if segment.starts_with("wp-admin.php") || segment.starts_with("wp-includes.php") || segment.starts_with("wp-login.php") || segment.starts_with("wp-content.php") { return true }
+    is_env_file(segment, last)
+}
+
+/// Whether a path is a known exploit probe. Takes the decoded path (`request_path_text`).
+pub fn is_blocked_path(path: str) -> bool {
+    let lower = ascii_lower(path)
+    let n = lower.len()
+    if lower.ends_with(".php") { return true }
+    if n >= 5 && lower.byte(n - 1) >= '0' && lower.byte(n - 1) <= '9' {
+        if lower.byte(n - 5) == '.' && lower.byte(n - 4) == 'p' && lower.byte(n - 3) == 'h' && lower.byte(n - 2) == 'p' { return true }
+    }
+    let segments = lower.split("/")
+    for i in 0..segments.len() {
+        if is_blocked_segment(segments[i], i + 1 == segments.len()) { return true }
+    }
+    false
+}

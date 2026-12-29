@@ -1,0 +1,39 @@
+namespace images
+
+/// A JPEG of red/green over blue/white quadrants carrying EXIF orientation `o`.
+priv fn tagged_jpeg(o: u8) -> Vec<u8> fails { image.Error } {
+    let jpeg = image.jpeg_encode(quadrants(32, 16, 0xffff_ffff), 100)?
+    let out: Vec<u8> = []
+    out.push_bytes(jpeg.view_of()[0..2])
+    out.push_bytes(b"\xff\xe1\x00\x22Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0")
+    out.push(o)
+    out.push_bytes(b"\0\0\0\0\0\0\0")
+    out.push_bytes(jpeg.view_of()[2..])
+    out
+}
+
+test "EXIF orientations 1 to 8 are applied as v1 applies them" {
+    provide { Native } {
+        let r: u32 = 0xff00_00ff
+        let g: u32 = 0xff00_ff00
+        let b: u32 = 0xffff_0000
+        let w: u32 = 0xffff_ffff
+        // Source corners are r g / b w; these are the displayed corners per orientation.
+        let want = [[r, g, b, w], [g, r, w, b], [w, b, g, r], [b, w, r, g], [r, b, g, w], [b, r, w, g], [w, g, b, r], [g, w, r, b]]
+        for i in 0u64..8 {
+            let o = i.to_u8() + 1
+            let img = decode_oriented(tagged_jpeg(o)?.view_of())?
+            assert img.w == if o >= 5 { 16 } else { 32 }
+            assert img.h == if o >= 5 { 32 } else { 16 }
+            let corners = [pixel(img, 1, 1), pixel(img, img.w - 2, 1), pixel(img, 1, img.h - 2), pixel(img, img.w - 2, img.h - 2)]
+            for c in 0u64..4 { assert near(corners[c], want[i][c], 6) }
+        }
+    }
+}
+
+test "a broken EXIF block is ignored" {
+    let bytes = tagged_jpeg(6)?
+    assert exif_orientation(bytes.view_of()[0..20]) == 1
+    bytes[16] = 0xff
+    assert exif_orientation(bytes.view_of()) == 1
+}

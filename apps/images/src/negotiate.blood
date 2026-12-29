@@ -1,0 +1,65 @@
+namespace images
+
+priv fn mime_of(entry: str) -> str {
+    let parts = entry.split(";")
+    if parts.is_empty() { return "" }
+    parts[0].trim().clone()
+}
+
+/// The first accepted type this server can produce, in the client's order; JPEG otherwise.
+priv fn negotiate_format(accept: Option<str>, avif_enabled: bool) -> Format {
+    let .Some(header) = accept else { return .Jpeg }
+    for entry in header.split(",") {
+        match mime_of(entry) {
+            // A wildcard is no proof of AVIF support: link-preview crawlers send only this.
+            "image/*" | "*/*" => return .Webp,
+            "image/avif" => { if avif_enabled { return .Avif } }
+            "image/webp" => return .Webp,
+            "image/jpeg" => return .Jpeg,
+            "image/png" => return .Png,
+            _ => {}
+        }
+    }
+    .Jpeg
+}
+
+priv fn animated_format(wanted: Format, accept: Option<str>) -> Format {
+    match wanted {
+        .Gif => return .Gif,
+        .Auto => {}
+        _ => return .Webp,
+    }
+    let .Some(header) = accept else { return .Gif }
+    for entry in header.split(",") {
+        match mime_of(entry) {
+            "image/webp" | "image/*" | "*/*" => return .Webp,
+            "image/gif" => return .Gif,
+            _ => {}
+        }
+    }
+    .Gif
+}
+
+/// The format a request is served as; never `Auto`. Animated sources only become GIF or WebP.
+pub fn resolve_format(m: Modifiers, accept: Option<str>, animated: bool, config: Config) -> Format {
+    if animated { return animated_format(m.format, accept) }
+    match m.format {
+        .Auto => negotiate_format(accept, config.avif_enabled),
+        .Avif => if config.avif_enabled { .Avif } else { .Webp },
+        .Gif => .Webp,
+        .Jpeg => .Jpeg,
+        .Png => .Png,
+        .Webp => .Webp,
+    }
+}
+
+pub fn format_name(f: Format) -> str {
+    match f {
+        .Jpeg => "jpeg",
+        .Png => "png",
+        .Webp => "webp",
+        .Avif => "avif",
+        .Gif => "gif",
+        .Auto => "auto",
+    }
+}

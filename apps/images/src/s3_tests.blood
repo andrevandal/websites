@@ -1,0 +1,32 @@
+namespace images
+
+test "s3: keys are encoded as Bun.S3Client sent them" {
+    // Captured from v1's runtime for this key.
+    let key = "a b/c,d_e%f?g&h=i+j#k;l:m@n$$o'p(q)r*s!t~u[v]{w}|x^y`z\"<>\\é€😀/_.webp"
+    assert s3_encode(key) == "a%20b/c%2Cd_e%25f%3Fg%26h%3Di%2Bj%23k%3Bl%3Am%40n%24o%27p%28q%29r%2As%21t~u%5Bv%5D%7Bw%7D%7Cx%5Ey%60z%22%3C%3E/%C3%A9%E2%82%AC%F0%9F%98%80/_.webp"
+}
+
+test "s3: keys with dot segments are never sent" {
+    for key in ["../other-bucket/k", "a/../../k", "a/./b", "a\\..\\b", ".."] { assert !s3_sendable(key) }
+    for key in ["a/.../b", "a/..b/c.webp", "a.jpg/_.webp", "a/%2E%2E/b"] { assert s3_sendable(key) }
+}
+
+test "s3: endpoint and region" {
+    assert s3_base(S3Config { endpoint: "s3", port: 8333, use_ssl: false }) == "http://s3:8333"
+    assert s3_base(S3Config { endpoint: "s3.eu-west-1.amazonaws.com", port: 443 }) == "https://s3.eu-west-1.amazonaws.com"
+    assert s3_base(S3Config {}) == "https://s3.amazonaws.com:9000"
+    assert s3_guess_region("https://s3.eu-west-1.amazonaws.com") == "eu-west-1"
+    assert s3_guess_region("https://s3.amazonaws.com:9000") == "us-east-1"
+    assert s3_guess_region("https://abc.r2.cloudflarestorage.com") == "auto"
+    assert s3_guess_region("http://s3:8333") == "auto"
+}
+
+test "s3: without a bucket get misses and put does nothing" {
+    provide { std.sys.Host, std.Log.Null } {
+        provide { CurlFfi } {
+            let target = s3_target(S3Config {})
+            assert s3_get(target, "any-key", "webp").is_none()
+            s3_put(target, "any-key", "webp", std.bytes.of_str("x"))?
+        }
+    }
+}

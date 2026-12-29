@@ -1,0 +1,50 @@
+namespace images
+
+priv fn served(raw: str, avif: bool, accept: Option<str>, animated: bool) -> str {
+    format_name(resolve_format(parse_modifiers(raw), accept, animated, Config { avif_enabled: avif }))
+}
+
+test "auto negotiates against Accept" {
+    assert served("_", true, .None, false) == "jpeg"
+    assert served("_", true, .Some(""), false) == "jpeg"
+    assert served("_", true, .Some("image/avif"), false) == "avif"
+    assert served("_", true, .Some("image/avif,image/webp,image/jpeg"), false) == "avif"
+    assert served("_", false, .Some("image/avif,image/webp"), false) == "webp"
+    assert served("_", true, .Some("image/webp,image/jpeg"), false) == "webp"
+    assert served("_", true, .Some("image/png,image/jpeg"), false) == "png"
+    assert served("_", true, .Some("image/jpeg,image/png"), false) == "jpeg"
+    assert served("_", true, .Some("image/webp,image/png"), false) == "webp"
+    assert served("_", true, .Some("image/*"), false) == "webp"
+    assert served("_", true, .Some("*/*"), false) == "webp"
+    assert served("_", false, .Some("image/*"), false) == "webp"
+    assert served("_", true, .Some("IMAGE/WEBP"), false) == "jpeg"
+    assert served("_", true, .Some("image/webp;q=0.5,image/jpeg;q=0.9"), false) == "webp"
+    assert served("_", true, .Some("text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8"), false) == "webp"
+    assert served("_", true, .Some("image/gif"), false) == "jpeg"
+    assert served("_", true, .Some("image/webp , image/jpeg , image/png"), false) == "webp"
+    assert served("_", true, .Some("image/png"), false) == "png"
+    assert served("_", true, .Some("image/jpeg"), false) == "jpeg"
+    assert served("_", false, .Some("image/avif,image/jpeg"), false) == "jpeg"
+    assert served("_", true, .Some(" ; , ,;;"), false) == "jpeg"
+}
+
+test "explicit formats" {
+    assert served("f_avif", true, .None, false) == "avif" && served("f_avif", false, .None, false) == "webp"
+    assert served("f_gif", true, .None, false) == "webp"
+    assert served("f_png", true, .Some("image/webp"), false) == "png"
+    assert served("f_jpeg", true, .None, false) == "jpeg"
+}
+
+test "animated sources only become gif or webp" {
+    assert served("f_gif", true, .None, true) == "gif" && served("f_webp", true, .None, true) == "webp"
+    assert served("f_jpeg", true, .None, true) == "webp" && served("f_avif", true, .None, true) == "webp"
+    assert served("_", true, .None, true) == "gif" && served("_", true, .Some(""), true) == "gif"
+    assert served("_", true, .Some("image/webp"), true) == "webp" && served("_", true, .Some("*/*"), true) == "webp"
+    assert served("_", true, .Some("image/gif,image/webp"), true) == "gif"
+    assert served("_", true, .Some("image/avif"), true) == "gif"
+}
+
+test "a wildcard Accept never selects AVIF, even after other types" {
+    assert served("w_10", true, .Some("text/html,*/*;q=0.8"), false) == "webp"
+    assert served("w_10", true, .Some("image/avif,image/webp,*/*"), false) == "avif"
+}

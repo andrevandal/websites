@@ -1,0 +1,52 @@
+namespace images
+
+test "local cache: round trip, miss, formats and nesting" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("lc")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let root = dir.path()
+        assert local_get(root, "nope", "webp", .None).is_none()
+        let data = std.bytes.of_str("test-image-data")
+        local_put(root, "a/b/c/d/_", "webp", data)?
+        let .Some(hit) = local_get(root, "a/b/c/d/_", "webp", .None) else { fail NotFound {} }
+        assert hit.bytes.view_of().eq(data.view_of())
+        assert hit.etag.starts_with("\"15-") && hit.etag.ends_with("\"")
+        assert hit.last_modified_ms > 0
+        let .Some(again) = local_get(root, "a/b/c/d/_", "webp", .None) else { fail NotFound {} }
+        assert again.etag == hit.etag
+        assert local_get(root, "a/b/c/d/_", "jpeg", .None).is_none()
+        local_put(root, "/lead//slash", "png", data)?
+        assert local_get(root, "lead/slash", "png", .None).is_some()
+        // Only the finished file: the temporary one was renamed.
+        assert std.sys.Fs.list("$root/a/b/c/d")?.len() == 1
+    }
+}
+
+test "local cache: a source newer than the file is a miss" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("lc")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        local_put(dir.path(), "k", "webp", std.bytes.of_str("x"))?
+        let now_ms = std.sys.Clock.wall().ns / 1_000_000
+        assert local_get(dir.path(), "k", "webp", .Some(now_ms + 60_000)).is_none()
+        assert local_get(dir.path(), "k", "webp", .Some(now_ms - 60_000)).is_some()
+    }
+}
+
+test "local cache: a key cannot leave the directory" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("lc")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let root = dir.join("cache")?
+        for key in ["../escape", "a/../../escape", "host/x/../../../escape", ".."] {
+            assert local_path(root, key, "png").is_none()
+            assert (try local_put(root, key, "png", std.bytes.of_str("x"))).is_err()
+        }
+        assert local_path(root, "a/../b", "png") == .Some("$root/b.png")
+    }
+}
+
+test "local cache: etag prints mtimeMs as JavaScript does" {
+    assert local_etag(3, local_mtime_ms(1_798_584_086_165_139_294)) == "\"3-1798584086165.1394\""
+    assert local_etag(0, local_mtime_ms(1_700_000_000_000_000_000)) == "\"0-1700000000000\""
+}

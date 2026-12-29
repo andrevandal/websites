@@ -1,0 +1,56 @@
+namespace images
+
+priv fn cloudflare_only(trust: bool) -> Config {
+    Config { trust_cloudflare_ips: trust }
+}
+
+priv fn behind_proxy() -> Config {
+    let cidrs: Vec<str> = ["172.16.0.0/12"]
+    Config { trusted_proxy_cidrs: move cidrs }
+}
+
+test "cloudflare ranges" {
+    assert is_cloudflare_ip("173.245.48.1") && is_cloudflare_ip("2400:cb00::1")
+    assert !is_cloudflare_ip("8.8.8.8") && !is_cloudflare_ip("2001:4860:4860::8888")
+}
+
+test "CF-Connecting-IP is trusted only from a Cloudflare peer" {
+    assert client_ip("173.245.48.1", .Some("203.0.113.7"), .None, cloudflare_only(true)) == "203.0.113.7"
+    assert client_ip("198.51.100.9", .Some("203.0.113.7"), .None, cloudflare_only(true)) == "198.51.100.9"
+    assert client_ip("173.245.48.1", .Some("203.0.113.7"), .None, cloudflare_only(false)) == "173.245.48.1"
+    assert client_ip("198.51.100.9", .None, .None, cloudflare_only(true)) == "198.51.100.9"
+    assert client_ip("", .Some("203.0.113.7"), .None, cloudflare_only(true)) == "203.0.113.7"
+    assert client_ip("", .None, .None, cloudflare_only(true)) == "unknown"
+}
+
+test "behind a trusted proxy" {
+    let c = behind_proxy()
+    assert client_ip("::ffff:172.18.0.13", .None, .Some("203.0.113.7"), c) == "203.0.113.7"
+    assert client_ip("172.18.0.13", .Some("203.0.113.7"), .Some("173.245.48.1"), c) == "203.0.113.7"
+    assert client_ip("172.18.0.13", .Some("198.51.100.99"), .Some("203.0.113.7"), c) == "203.0.113.7"
+    assert client_ip("172.18.0.13", .None, .Some("198.51.100.99, 203.0.113.7"), c) == "203.0.113.7"
+    assert client_ip("172.18.0.13", .None, .None, c) == "172.18.0.13"
+    assert client_ip("172.18.0.13", .None, .Some("not-an-ip"), c) == "172.18.0.13"
+    assert client_ip("198.51.100.9", .Some("203.0.113.7"), .Some("192.0.2.1"), c) == "198.51.100.9"
+    assert client_ip("172.18.0.13", .None, .Some("203.0.113.7"), cloudflare_only(true)) == "172.18.0.13"
+}
+
+test "CIDRs" {
+    assert is_valid_cidr("172.16.0.0/12") && is_valid_cidr("fd00::/8") && is_valid_cidr("0.0.0.0/0") && is_valid_cidr("::/128")
+    for bad in ["172.16.0.0", "172.16.0.0/33", "nope/8", "10.0.0.0/8/1", "/8", "10.0.0.0/", "::/129", "10.0.0.0/99999999999999999999", "256.0.0.1/8", "1:2:3/8", ":::/8"] {
+        assert !is_valid_cidr(bad)
+    }
+    let all: Vec<str> = ["0.0.0.0/0"]
+    assert is_in_cidrs("8.8.8.8", all) && !is_in_cidrs("::1", all)
+    let six: Vec<str> = ["2a06:98c0::/29"]
+    assert is_in_cidrs("2a06:98c7:ffff::1", six) && !is_in_cidrs("2a06:98c8::1", six)
+}
+
+test "hostile addresses never trap" {
+    let long = ""
+    for _ in 0..5000 { long.push("1:") }
+    for bad in ["", ",", "%", "::::", "1.2.3.4.5", "99999999999999999999.1.1.1", "fffff::", "\u{00e9}::", "::ffff:", long.clone()] {
+        assert !is_cloudflare_ip(bad)
+        assert client_ip("172.18.0.13", .None, .Some(bad.clone()), behind_proxy()) == "172.18.0.13"
+    }
+}

@@ -1,0 +1,143 @@
+namespace images
+
+pub struct ParsedPath { modifiers: str, source: str }
+pub struct BadPath { message: str }
+
+priv fn bad_path(message: str) -> BadPath {
+    BadPath { message: message.clone() }
+}
+
+// `decodeURIComponent`: every escape, failing on a malformed one or on bytes that are not UTF-8.
+priv fn decode_component(s: str) -> str fails { std.Malformed } {
+    let bytes = std.enc.percent_decode_bytes(s)?
+    std.text.from_utf8_slice(bytes.view_of())?
+}
+
+priv fn repair_scheme(s: str, scheme: str) -> str {
+    if !s.starts_with(scheme) { return s.clone() }
+    let rest: view str = s[scheme.len()..s.len()]
+    if rest.starts_with("/") { return s.clone() }
+    "$scheme/$rest"
+}
+
+/// Splits `modifiers/source` (no leading slash) and percent-decodes the source once.
+pub fn parse_request_path(path: str) -> ParsedPath fails { BadPath } {
+    let slash = path.find("/") catch { NotFound { .. } => 0 }
+    if slash == 0 { fail bad_path("Missing modifiers or source segment") }
+    let decoded = decode_component(path[slash + 1..path.len()]) catch { std.Malformed { .. } => fail bad_path("URI error") }
+    let source = repair_scheme(repair_scheme(decoded, "https:/"), "http:/")
+    if source.is_empty() { fail bad_path("Missing source segment") }
+    ParsedPath { modifiers: path[0..slash].clone(), source }
+}
+
+priv fn hex_digit(b: u8) -> Option<u8> {
+    if b >= '0' && b <= '9' { .Some(b - '0') } else if b >= 'a' && b <= 'f' { .Some(b - 'a' + 10) } else if b >= 'A' && b <= 'F' { .Some(b - 'A' + 10) } else { .None }
+}
+
+// The byte of a `%XX` escape starting at `at`.
+priv fn escape_at(s: str, at: u64) -> Option<u8> {
+    if at + 2 >= s.len() || s.byte(at) != '%' { return .None }
+    let .Some(hi) = hex_digit(s.byte(at + 1)) else { return .None }
+    let .Some(lo) = hex_digit(s.byte(at + 2)) else { return .None }
+    .Some(hi * 16 + lo)
+}
+
+// `decodeURI` leaves these encoded; `%25` stays too, as Hono asks.
+priv fn is_reserved(b: u8) -> bool {
+    b == ';' || b == '/' || b == '?' || b == ':' || b == '@' || b == '&' || b == '=' || b == '+' || b == '$' || b == ',' || b == '#' || b == '%'
+}
+
+// One run of escapes: the decoded bytes if they are UTF-8, else the text as written.
+priv fn push_escape_run(mut out: std.bytes.Bytes, written: str, decoded: [u8]) {
+    if (try std.text.from_utf8_slice(decoded)).is_err() {
+        out.push_str(written)
+        return
+    }
+    for k in 0..decoded.len() {
+        if is_reserved(decoded[k]) {
+            out.push_str(written[3 * k..3 * k + 3])
+        } else {
+            out.push_byte(decoded[k])
+        }
+    }
+}
+
+// Hono's `tryDecodeURI`.
+priv fn decode_uri(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let run = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < s.len() {
+        run.clear()
+        let end = i
+        while escape_at(s, end) is .Some(b) {
+            run.push_byte(b)
+            end += 3
+        }
+        if end == i {
+            out.push_byte(s.byte(i))
+            i += 1
+        } else {
+            push_escape_run(mut out, s[i..end], run.view_of())
+            i = end
+        }
+    }
+    // Every byte is copied from `s` or part of a validated run, so this cannot fail.
+    let text = out.to_str() catch { std.Malformed { .. } => s.clone() }
+    text
+}
+
+priv fn has_stray_percent(s: str) -> bool {
+    for i in 0..s.len() {
+        if s.byte(i) == '%' && escape_at(s, i).is_none() { return true }
+    }
+    false
+}
+
+// What setting `URL.pathname` does to an already decoded path.
+priv fn as_pathname(path: str) -> str {
+    let url = "http://localhost"
+    url.push(path.replace("\\", "%5C").replace("\t", "%09").replace("\n", "%0A").replace("\r", "%0D").replace("?", "%3F").replace("#", "%23"))
+    // The parser trims trailing spaces; an empty query keeps them off the end.
+    url.push("?")
+    let parsed = std.url.parse(url) catch { std.Malformed { .. } => return path.clone() }
+    parsed.path.clone()
+}
+
+// Hono's `getPath` decoding, including its retry when a lone `%` joins a decoded byte into a new escape.
+priv fn hono_decode(path: str) -> str {
+    let decoded = decode_uri(path)
+    if !has_stray_percent(path) || decode_uri(as_pathname(decoded)) == decoded { return decoded }
+    let escaped = ""
+    let done: u64 = 0
+    for i in 0..path.len() {
+        if path.byte(i) == '%' && escape_at(path, i).is_none() {
+            escaped.push(path[done..i])
+            escaped.push("%25")
+            done = i + 1
+        }
+    }
+    escaped.push(path[done..path.len()])
+    decode_uri(escaped)
+}
+
+// The origin-form of a target, or empty for one Bun refuses with 400 before any handler.
+priv fn origin_form(target: str) -> str {
+    if target.starts_with("/") { return target.clone() }
+    let lower = ascii_lower(target)
+    let at: u64 = if lower.starts_with("http://") { 7u64 } else if lower.starts_with("https://") { 8u64 } else { return "" }
+    // Bun takes the path from the first slash after `//`, without validating the authority.
+    let slash = std.text.find_from(target, "/", at) catch { NotFound { .. } => return "/" }
+    target[slash..target.len()].clone()
+}
+
+/// v1's `c.req.path` for a raw request target: WHATWG URL path, then Hono's decoding.
+/// Empty for a target that never reached v1's handlers.
+pub fn request_path_text(target: str) -> str {
+    let origin = origin_form(target)
+    if origin.is_empty() { return "" }
+    let text = "http://localhost"
+    text.push(origin)
+    let url = std.url.parse(text) catch { std.Malformed { .. } => return "" }
+    hono_decode(url.path)
+}

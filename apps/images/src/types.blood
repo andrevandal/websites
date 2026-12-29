@@ -1,0 +1,132 @@
+/// Shared data and service seams of the images service. Every host effect sits behind one of the
+/// services below, so tests swap it with `provide`.
+namespace images
+
+pub struct S3Config {
+    endpoint: str = "https://s3.amazonaws.com",
+    port: u16 = 9000,
+    use_ssl: bool = true,
+    access_key: str = "",
+    secret_key: str = "",
+    bucket: str = "",
+}
+
+pub struct Config {
+    port: u16 = 3000,
+    http_domains: Vec<str> = [],
+    http_max_age: u64 = 0,
+    fs_dir: str = "./assets/images",
+    fs_max_age: u64 = 0,
+    local_cache_dir: str = "./.data/cache",
+    max_concurrent: u64 = 3,
+    s3: S3Config = S3Config {},
+    log_level: u64 = 3,
+    avif_enabled: bool = true,
+    kv_path: str = "./.data/kv.db",
+    kv_max_bytes: u64 = 52_428_800,
+    ban_strike_threshold: u64 = 5,
+    ban_strike_window_ms: u64 = 3_600_000,
+    ban_duration_ms: u64 = 86_400_000,
+    rate_limit_window_ms: u64 = 300_000,
+    rate_limit_max: u64 = 300,
+    trust_cloudflare_ips: bool = true,
+    trusted_proxy_cidrs: Vec<str> = [],
+    health_image_url: str = "",
+    http_redirect_unallowed: bool = false,
+}
+
+@derive(Copy, Eq, Show) pub enum Format { Jpeg, Png, Webp, Avif, Gif, Auto }
+@derive(Copy, Eq, Show) pub enum Mode { Stretch, Max, Pad, Crop }
+@derive(Copy, Eq, Show) pub enum Scale { Down, Both, Canvas }
+@derive(Copy, Eq, Show) pub enum Flip { None, X, Y, Xy }
+
+pub struct Modifiers {
+    width: Option<u32> = .None,
+    height: Option<u32> = .None,
+    mode: Mode = .Max,
+    scale: Scale = .Down,
+    format: Format = .Auto,
+    quality: Option<u32> = .None,
+    rotate: Option<i32> = .None,
+    flip: Flip = .None,
+    brightness: Option<f64> = .None,
+    saturation: Option<f64> = .None,
+    filter: Option<str> = .None,
+    compression: Option<u32> = .None,
+}
+
+@derive(Copy, Eq, Show) pub enum SourceKind { Http, Fs }
+
+/// A validated source. `location` is the URL for `Http` and the absolute path for `Fs`.
+pub struct Source {
+    kind: SourceKind,
+    id: str,
+    location: str,
+    mtime_ms: i64 = 0,
+}
+
+/// A rejected source. `redirect_to` is set only for a well-formed http(s) URL off the allowlist.
+pub struct SourceError {
+    status: u16,
+    message: str,
+    redirect_to: Option<str> = .None,
+}
+
+/// One cached object. `etag` includes its quotes.
+pub struct Entry {
+    bytes: Vec<u8>,
+    etag: str,
+    last_modified_ms: i64,
+}
+
+pub struct KvEntry {
+    value: Vec<u8>,
+    etag: Option<str> = .None,
+    last_modified_ms: Option<i64> = .None,
+}
+
+@derive(Copy, Eq, Show) pub struct Counter { count: u64, reset_at_ms: i64 }
+
+/// A background transform. `key` is the cache key without its format suffix.
+pub struct Job {
+    source: Source,
+    modifiers: Modifiers,
+    key: str,
+    animated: bool,
+}
+
+pub struct FetchFailed { reason: str }
+pub struct CacheFailed { reason: str }
+pub struct TransformFailed { reason: str }
+
+/// The SQLite store behind the hot cache, the ban list and the rate limiter.
+pub shareable service Kv {
+    fn get(key: str) -> Option<KvEntry>
+    fn set(key: str, value: [u8], ttl_ms: Option<u64>, etag: Option<str>, last_modified_ms: Option<i64>)
+    fn remove(key: str)
+    fn increment(key: str, window_ms: u64) -> Counter
+    fn keys_with_prefix(prefix: str) -> Vec<str>
+}
+
+/// Outbound HTTP for source images: http/https, redirects followed, non-2xx is a failure.
+pub shareable service Fetch {
+    fn get(url: str) -> Vec<u8> fails { FetchFailed }
+}
+
+/// The durable cache of one source kind (local disk for `Fs`, S3 for `Http`) behind the hot cache.
+pub shareable service Cache {
+    fn get(kind: SourceKind, key: str, format: str, source_mtime_ms: Option<i64>) -> Option<Entry>
+    fn put(kind: SourceKind, key: str, format: str, bytes: [u8]) fails { CacheFailed }
+}
+
+/// Image work, run in a child process so a codec crash can't take the server down.
+pub shareable service Transformer {
+    /// `m.format` is already resolved, never `Auto`.
+    fn apply(bytes: [u8], m: Modifiers, animated: bool) -> Vec<u8> fails { TransformFailed }
+    fn placeholder(bytes: [u8]) -> Vec<u8> fails { TransformFailed }
+}
+
+/// The background transform queue. A job whose `key` and format are already queued is dropped.
+pub shareable service Jobs {
+    fn enqueue(move job: Job)
+}

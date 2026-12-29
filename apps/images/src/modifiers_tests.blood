@@ -1,0 +1,57 @@
+namespace images
+
+test "width, height and aliases" {
+    let m = parse_modifiers("w_800,h_600")
+    assert (m.width ?? 0) == 800 && (m.height ?? 0) == 600
+    assert m.format == .Auto && m.mode == .Max && m.scale == .Down && m.flip == .None
+    assert (parse_modifiers("width_800").width ?? 0) == 800
+    assert (parse_modifiers("height_600").height ?? 0) == 600
+    assert parse_modifiers("f_webp").format == .Webp && parse_modifiers("format_webp").format == .Webp
+    assert (parse_modifiers("q_80").quality ?? 0) == 80 && (parse_modifiers("quality_80").quality ?? 0) == 80
+    assert (parse_modifiers("br_1.2").brightness ?? 0.0) == 1.2
+    assert (parse_modifiers("sat_1.5").saturation ?? 0.0) == 1.5
+    let both = parse_modifiers("brightness_1.2,saturation_0.8")
+    assert (both.brightness ?? 0.0) == 1.2 && (both.saturation ?? 0.0) == 0.8
+}
+
+test "keys are case-insensitive, separators are interchangeable" {
+    assert (parse_modifiers("W_800").width ?? 0) == 800 && (parse_modifiers("Width_800").width ?? 0) == 800
+    assert parse_modifiers("MODE_stretch").mode == .Stretch
+    for raw in ["w_800,h_600", "w_800&h_600", "h_600,w_800", "w:800,h=600"] {
+        let m = parse_modifiers(raw)
+        assert (m.width ?? 0) == 800 && (m.height ?? 0) == 600
+    }
+}
+
+test "each modifier and the passthrough" {
+    assert parse_modifiers("f_gif").format == .Gif && parse_modifiers("f_jpg").format == .Jpeg
+    assert parse_modifiers("scale_both").scale == .Both
+    assert (parse_modifiers("rotate_90").rotate ?? 0) == 90
+    assert parse_modifiers("flip_xy").flip == .Xy
+    assert (parse_modifiers("compression_9").compression ?? 99) == 9
+    let m = parse_modifiers("w_1920,h_1080,f_auto,q_85,mode_stretch,rotate_270")
+    assert (m.width ?? 0) == 1920 && (m.height ?? 0) == 1080 && (m.quality ?? 0) == 85
+    assert m.format == .Auto && m.mode == .Stretch && (m.rotate ?? 0) == 270
+    let none = parse_modifiers("_")
+    assert none.width.is_none() && none.height.is_none() && none.mode == .Max && none.format == .Auto
+}
+
+test "unknown keys and bad values are dropped, the first repeat wins" {
+    let m = parse_modifiers("w_notanumber,h_600,unknown_1,mode_constructor,q_101,rotate_45,compression_10,filter_")
+    assert m.width.is_none() && (m.height ?? 0) == 600 && m.mode == .Max
+    assert m.quality.is_none() && m.rotate.is_none() && m.compression.is_none() && m.filter.is_none()
+    assert (parse_modifiers("w_abc,w_5").width).is_none()
+    assert (parse_modifiers("w_5,width_9").width ?? 0) == 5
+    assert (parse_modifiers("w_12px").width ?? 0) == 12
+}
+
+test "hostile modifiers never trap" {
+    for raw in ["", ",,,&&&", "_800", "w_", "%", "%zz", "w_99999999999999999999999999", "w_-99999999999999999999999999", "br_1e999999999999999999", "br_.", "br_-", "br_e5", "q_+", "rotate_-0", "w_\u{00e9}", "\u{00e9}_1"] {
+        let _ = parse_modifiers(raw)
+    }
+    assert parse_modifiers("w_99999999999999999999999999").width.is_none()
+    let long = ""
+    for _ in 0..1000 { long.push("w_1234567,") }
+    assert long.len() == 10000
+    assert (parse_modifiers(long).width ?? 0) == 1234567
+}

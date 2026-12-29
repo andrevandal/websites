@@ -1,0 +1,164 @@
+/// The ThumbHash placeholder of `Bun.Image#placeholder()`: a PNG at most 32 px on its long side.
+/// The hash is never needed as bytes, so encode and decode meet in quantised values.
+namespace images
+
+priv const PI: f64 = 3.141592653589793
+
+priv struct Channel {
+    dc: f64,
+    scale: f64,
+    ac: Vec<f64>,
+}
+
+priv fn round_half_up(v: f64) -> f64 {
+    std.f64.floor(v + 0.5)
+}
+
+priv fn encode_channel(values: [f64], w: u64, h: u64, nx: u64, ny: u64) -> Channel {
+    let dc = 0.0
+    let scale = 0.0
+    let ac: Vec<f64> = []
+    let fx: Vec<f64> = Vec.filled(w, 0.0)
+    for cy in 0..ny {
+        loop (cx: u64 = 0) {
+            if cx * ny >= nx * (ny - cy) { break }
+            for x in 0..w { fx[x] = std.f64.cos(PI / w.to_f64() * cx.to_f64() * (x.to_f64() + 0.5)) }
+            let f = 0.0
+            for y in 0..h {
+                let fy = std.f64.cos(PI / h.to_f64() * cy.to_f64() * (y.to_f64() + 0.5))
+                for x in 0..w { f += values[x + y * w] * fx[x] * fy }
+            }
+            f /= (w * h).to_f64()
+            if cx > 0 || cy > 0 {
+                ac.push(f)
+                scale = std.num.max(scale, std.f64.abs(f))
+            } else {
+                dc = f
+            }
+            continue(cx + 1)
+        }
+    }
+    if scale > 0.0 {
+        for f in mut ac { f = 0.5 + 0.5 / scale * f }
+    }
+    Channel { dc, scale, ac }
+}
+
+/// Quantises to the hash's bit widths and undoes it, as the decoder sees the channel.
+priv fn quantized(mut c: Channel, dc_steps: f64, scale_steps: f64, boost: f64) {
+    c.dc = round_half_up(dc_steps * c.dc) / dc_steps
+    c.scale = round_half_up(scale_steps * c.scale) / scale_steps
+    for f in mut c.ac { f = (round_half_up(15.0 * f) / 7.5 - 1.0) * (c.scale * boost) }
+}
+
+/// The signed channels `P` and `Q` store their DC around 31.5.
+priv fn quantized_signed(mut c: Channel) {
+    let dc = round_half_up(31.5 + 31.5 * c.dc) / 31.5 - 1.0
+    quantized(mut c, 1.0, 63.0, 1.25)
+    c.dc = dc
+}
+
+priv fn evaluate(c: Channel, nx: u64, ny: u64, fx: [f64], fy: [f64]) -> f64 {
+    let v = c.dc
+    let j: u64 = 0
+    for cy in 0..ny {
+        loop (cx: u64 = if cy > 0 { 0 } else { 1 }) {
+            if cx * ny >= nx * (ny - cy) { break }
+            v += c.ac[j] * fx[cx] * fy[cy] * 2.0
+            j += 1
+            continue(cx + 1)
+        }
+    }
+    v
+}
+
+priv fn basis(at: u64, size: u64) -> [f64; 7] {
+    let out = [0.0f64; 7]
+    for c in 0u64..7 { out[c] = std.f64.cos(PI / size.to_f64() * (at.to_f64() + 0.5) * c.to_f64()) }
+    out
+}
+
+priv fn unit_byte(v: f64) -> u8 {
+    std.f64.floor(255.0 * std.num.clamp(v, 0.0, 1.0)).to_u8()
+}
+
+/// Round-trips an image of at most 100x100 through ThumbHash.
+priv fn thumbhash_image(src: image.Image) -> image.Image {
+    let w = src.w.to_u64()
+    let h = src.h.to_u64()
+    let n = w * h
+    let px = src.pixels.view_of()
+    let avg = [0.0f64; 4]
+    for i in 0..n {
+        let alpha = px[i * 4 + 3].to_f64() / 255.0
+        for c in 0u64..3 { avg[c] += alpha / 255.0 * px[i * 4 + c].to_f64() }
+        avg[3] += alpha
+    }
+    if avg[3] > 0.0 {
+        for c in 0u64..3 { avg[c] /= avg[3] }
+    }
+    let has_alpha = avg[3] < n.to_f64()
+    let limit = if has_alpha { 5.0 } else { 7.0 }
+    let longest = std.num.max(w, h).to_f64()
+    let lx = std.num.max(round_half_up(limit * w.to_f64() / longest).to_u64(), 1)
+    let ly = std.num.max(round_half_up(limit * h.to_f64() / longest).to_u64(), 1)
+    let l: Vec<f64> = []
+    let p: Vec<f64> = []
+    let q: Vec<f64> = []
+    let a: Vec<f64> = []
+    for i in 0..n {
+        let alpha = px[i * 4 + 3].to_f64() / 255.0
+        let r = avg[0] * (1.0 - alpha) + alpha / 255.0 * px[i * 4].to_f64()
+        let g = avg[1] * (1.0 - alpha) + alpha / 255.0 * px[i * 4 + 1].to_f64()
+        let b = avg[2] * (1.0 - alpha) + alpha / 255.0 * px[i * 4 + 2].to_f64()
+        l.push((r + g + b) / 3.0)
+        p.push((r + g) / 2.0 - b)
+        q.push(r - g)
+        a.push(alpha)
+    }
+    let nx = std.num.max(lx, 3)
+    let ny = std.num.max(ly, 3)
+    let lc = encode_channel(l.view_of(), w, h, nx, ny)
+    let pc = encode_channel(p.view_of(), w, h, 3, 3)
+    let qc = encode_channel(q.view_of(), w, h, 3, 3)
+    let ac = if has_alpha { encode_channel(a.view_of(), w, h, 5, 5) } else { Channel { dc: 1.0, scale: 0.0, ac: Vec.filled(14, 0.0) } }
+    quantized(mut lc, 63.0, 31.0, 1.0)
+    quantized_signed(mut pc)
+    quantized_signed(mut qc)
+    if has_alpha { quantized(mut ac, 15.0, 15.0, 1.0) }
+
+    let ratio = lx.to_f64() / ly.to_f64()
+    let ow = round_half_up(if ratio > 1.0 { 32.0 } else { 32.0 * ratio }).to_u64()
+    let oh = round_half_up(if ratio > 1.0 { 32.0 / ratio } else { 32.0 }).to_u64()
+    let out: Vec<u8> = Vec.filled(ow * oh * 4, 0)
+    for y in 0..oh {
+        let fy = basis(y, oh)
+        for x in 0..ow {
+            let fx = basis(x, ow)
+            let lv = evaluate(lc, nx, ny, fx, fy)
+            let pv = evaluate(pc, 3, 3, fx, fy)
+            let qv = evaluate(qc, 3, 3, fx, fy)
+            let av = if has_alpha { evaluate(ac, 5, 5, fx, fy) } else { 1.0 }
+            let b = lv - 2.0 / 3.0 * pv
+            let r = (3.0 * lv - b + qv) / 2.0
+            let at = (y * ow + x) * 4
+            out[at] = unit_byte(r)
+            out[at + 1] = unit_byte(r - qv)
+            out[at + 2] = unit_byte(b)
+            out[at + 3] = unit_byte(av)
+        }
+    }
+    image.Image { w: ow.to_u32(), h: oh.to_u32(), pixels: out }
+}
+
+/// What the transform child runs for `placeholder`.
+priv fn placeholder_png(bytes: [u8]) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    let img = decode_oriented(bytes)?
+    let longest = std.num.max(img.w, img.h).to_u64()
+    if longest > 100 {
+        let w = std.num.max(img.w.to_u64() * 100 / longest, 1)
+        let h = std.num.max(img.h.to_u64() * 100 / longest, 1)
+        img = resize_to(move img, w, h, .Box)?
+    }
+    try { image.png_encode(thumbhash_image(img))? } catch { e => fail codec_error(e) }
+}

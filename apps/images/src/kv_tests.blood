@@ -1,0 +1,115 @@
+namespace images
+
+test "kv: get, set and remove" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { std.tasks.PoolTasks, Kv.Sqlite(dir.join("sub/kv.db")?, 1_000_000) } {
+            assert Kv.get("missing").is_none()
+            Kv.set("greeting", std.bytes.of_str("hello"), .None, .Some("\"abc\""), .Some(1_767_225_600_000))
+            let .Some(entry) = Kv.get("greeting") else { fail NotFound {} }
+            assert std.bytes.to_str(entry.value.view_of())? == "hello"
+            assert entry.etag == .Some("\"abc\"")
+            assert entry.last_modified_ms == .Some(1_767_225_600_000)
+            Kv.remove("greeting")
+            assert Kv.get("greeting").is_none()
+        }
+    }
+}
+
+test "kv: an expired entry is gone" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            Kv.set("short", std.bytes.of_str("x"), .Some(0), .None, .None)
+            assert Kv.get("short").is_none()
+        }
+    }
+}
+
+test "kv: evicts least recently used past the byte budget" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 30) } {
+            let ten: Vec<u8> = Vec.filled(10, 0)
+            Kv.set("a", ten, .None, .None, .None)
+            Kv.set("b", ten, .None, .None, .None)
+            Kv.set("c", ten, .None, .None, .None)
+            let _ = Kv.get("a")
+            Kv.set("d", ten, .None, .None, .None)
+            assert Kv.get("b").is_none()
+            assert Kv.get("a").is_some() && Kv.get("c").is_some() && Kv.get("d").is_some()
+        }
+    }
+}
+
+test "kv: increment counts inside a window and restarts after it" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            assert Kv.increment("hits:a", 60_000).count == 1
+            assert Kv.increment("hits:a", 60_000).count == 2
+            let third = Kv.increment("hits:a", 60_000)
+            assert third.count == 3
+            let .Some(stored) = Kv.get("hits:a") else { fail NotFound {} }
+            assert std.bytes.to_str(stored.value.view_of())? == "{\"count\":3,\"resetAt\":${third.reset_at_ms}}"
+            assert Kv.increment("hits:b", 0).count == 1
+            assert Kv.increment("hits:b", 60_000).count == 1
+        }
+    }
+}
+
+test "kv: concurrent increments are exact" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { std.tasks.PoolTasks, Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            let hits: Vec<u64> = Vec.filled(200, 0)
+            std.tasks.par_for_chunks_mut(mut hits, 1) { _, chunk =>
+                chunk[0] = Kv.increment("hot", 600_000).count
+            }
+            hits.sort()
+            for i in 0..hits.len() { assert hits[i] == i + 1 }
+            assert Kv.increment("hot", 600_000).count == 201
+        }
+    }
+}
+
+test "kv: prefix search is literal and skips expired keys" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        provide { Kv.Sqlite(dir.join("kv.db")?, 1_000_000) } {
+            let one: Vec<u8> = [1]
+            for key in ["a_%:1", "a_%:2", "abc:3", "A_%:4", "ratelimit:x"] {
+                Kv.set(key, one, .None, .None, .None)
+            }
+            Kv.set("a_%:gone", one, .Some(0), .None, .None)
+            let keys = Kv.keys_with_prefix("a_%:")
+            keys.sort()
+            assert keys.len() == 2 && keys[0] == "a_%:1" && keys[1] == "a_%:2"
+        }
+    }
+}
+
+test "kv: a reopened store keeps entries, order and size" {
+    provide { std.sys.Host, std.Log.Null } {
+        let dir = std.r#test.TempDir.with_prefix("kv")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = dir.join("kv.db")?
+        let ten: Vec<u8> = Vec.filled(10, 0)
+        provide { Kv.Sqlite(path.clone(), 30) } {
+            Kv.set("a", ten, .None, .None, .None)
+            Kv.set("b", ten, .None, .None, .None)
+            Kv.set("c", ten, .None, .None, .None)
+        }
+        provide { Kv.Sqlite(path.clone(), 30) } {
+            Kv.set("d", ten, .None, .None, .None)
+            assert Kv.get("a").is_none()
+            assert Kv.get("b").is_some() && Kv.get("d").is_some()
+        }
+    }
+}

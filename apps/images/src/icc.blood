@@ -1,0 +1,99 @@
+/// The embedded colour profile of JPEG (APP2), PNG (iCCP) and WebP (ICCP) sources. Every length
+/// comes from the file, so each one is checked before it is used.
+namespace images
+
+/// Larger profiles are ignored. Real ones, CMYK included, stay under this.
+priv const MAX_ICC_BYTES: u64 = 4_194_304
+
+priv fn be32(b: [u8], at: u64) -> u64 {
+    (u16_at(b, at, false) << 16) | u16_at(b, at + 2, false)
+}
+
+/// A profile split over APP2 segments, each carrying its 1-based number and the total.
+priv fn jpeg_icc(b: [u8]) -> Option<Vec<u8>> {
+    // Offset and length of each part, by number. A valid part never starts at 0.
+    let starts = [0u64; 256]
+    let lens = [0u64; 256]
+    let total: u8 = 0
+    let at: u64 = 2
+    while at + 4 <= b.len() {
+        if b[at] != 0xff { break }
+        let marker = b[at + 1]
+        if marker == 0xff {
+            at += 1
+            continue
+        }
+        if marker == 0xda { break }
+        let len = u16_at(b, at + 2, false)
+        if len < 2 || at + 2 + len > b.len() { break }
+        if marker == 0xe2 && len >= 16 && std.bytes.eq(b[at + 4..at + 16], b"ICC_PROFILE\0") {
+            let seq = b[at + 16].to_u64()
+            let count = b[at + 17]
+            if seq == 0 || seq > count.to_u64() || (total != 0 && count != total) || starts[seq] != 0 { return .None }
+            total = count
+            starts[seq] = at + 18
+            lens[seq] = len - 16
+        }
+        at += 2 + len
+    }
+    if total == 0 { return .None }
+    let out: Vec<u8> = []
+    for seq in 1..=total.to_u64() {
+        if starts[seq] == 0 || out.len() + lens[seq] > MAX_ICC_BYTES { return .None }
+        out.push_bytes(b[starts[seq]..starts[seq] + lens[seq]])
+    }
+    .Some(out)
+}
+
+priv fn png_icc(b: [u8]) -> Option<Vec<u8>> {
+    let at: u64 = 8
+    while at + 12 <= b.len() {
+        let len = be32(b, at)
+        if len > b.len() - at - 12 { break }
+        let kind = b[at + 4..at + 8]
+        if std.bytes.eq(kind, b"IDAT") { break }
+        if std.bytes.eq(kind, b"iCCP") {
+            let data = b[at + 8..at + 8 + len]
+            // A name of 1 to 79 bytes, its NUL, the compression method (0), then the zlib stream.
+            for i in 1..std.num.min(data.len(), 80) {
+                if data[i] != 0 { continue }
+                if i + 2 > data.len() || data[i + 1] != 0 { return .None }
+                return (try std.compress.deflate.inflate_zlib(data[i + 2..], std.compress.deflate.Options { max_out: MAX_ICC_BYTES })).ok()
+            }
+            return .None
+        }
+        at += 12 + len
+    }
+    .None
+}
+
+priv fn webp_icc(b: [u8]) -> Option<Vec<u8>> {
+    let at: u64 = 12
+    while at + 8 <= b.len() {
+        let len = u16_at(b, at + 4, true) | (u16_at(b, at + 6, true) << 16)
+        if len > b.len() - at - 8 { break }
+        if std.bytes.eq(b[at..at + 4], b"ICCP") {
+            if len > MAX_ICC_BYTES { return .None }
+            let out: Vec<u8> = []
+            out.push_bytes(b[at + 8..at + 8 + len])
+            return .Some(out)
+        }
+        at += 8 + len + (len & 1)
+    }
+    .None
+}
+
+priv fn icc_profile(b: [u8]) -> Option<Vec<u8>> {
+    if b.len() < 12 { return .None }
+    if b[0] == 0xff && b[1] == 0xd8 { return jpeg_icc(b) }
+    if std.bytes.eq(b[0..8], b"\x89PNG\r\n\x1a\n") { return png_icc(b) }
+    if std.bytes.eq(b[0..4], b"RIFF") && std.bytes.eq(b[8..12], b"WEBP") { return webp_icc(b) }
+    .None
+}
+
+/// Converts the decoded pixels to sRGB in place. A profile lcms cannot use leaves them alone.
+priv fn to_srgb(mut img: image.Image, source: [u8]) needs { Native } {
+    if icc_profile(source) is .Some(profile) {
+        let _ = Native.icc_to_srgb(mut img.pixels.view_of_mut(), profile.view_of())
+    }
+}

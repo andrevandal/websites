@@ -1,0 +1,19 @@
+namespace images
+
+priv fn banned(ip: str, trusted: str) -> bool {
+    let ips: Vec<str> = [ip.clone()]
+    let extra: Vec<str> = []
+    if !trusted.is_empty() { extra.push(trusted.clone()) }
+    proxy_banned(ips, extra)
+}
+
+test "public bans do not degrade, proxy bans do" {
+    assert !proxy_banned([], [])
+    assert !banned("203.0.113.7", "") && !banned("2001:db8::1", "") && !banned("unknown", "")
+    for ip in ["172.18.0.2", "10.1.2.3", "192.168.1.5", "127.0.0.1", "::1", "fd12::1"] {
+        assert banned(ip, "")
+    }
+    assert banned("100.64.0.9", "100.64.0.0/10") && !banned("100.64.0.9", "")
+    let mixed: Vec<str> = ["203.0.113.7", "172.18.0.2"]
+    assert proxy_banned(mixed, [])
+}

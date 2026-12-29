@@ -1,0 +1,124 @@
+namespace images
+
+priv fn size(m: Modifiers) -> (u64, u64) {
+    target_size(400, 300, 400, 300, m)
+}
+
+test "resize dimensions match Bun.Image for every mode and scale" {
+    assert size(Modifiers { width: .Some(333) }) == (332, 249)
+    assert size(Modifiers { width: .Some(2) }) == (1, 1)
+    assert size(Modifiers { width: .Some(101) }) == (100, 75)
+    assert size(Modifiers { height: .Some(101) }) == (135, 101)
+    assert size(Modifiers { width: .Some(100), height: .Some(7) }) == (9, 7)
+    assert size(Modifiers { width: .Some(2), height: .Some(2) }) == (2, 2)
+    assert size(Modifiers { width: .Some(1000), height: .Some(1000) }) == (400, 300)
+    assert size(Modifiers { width: .Some(1000), height: .Some(1000), scale: .Both }) == (1000, 750)
+    assert size(Modifiers { width: .Some(1000), height: .Some(1000), scale: .Canvas }) == (400, 300)
+    assert size(Modifiers { width: .Some(100), height: .Some(100), mode: .Crop }) == (100, 75)
+    assert size(Modifiers { width: .Some(100), height: .Some(100), mode: .Pad }) == (100, 75)
+    assert size(Modifiers { width: .Some(100), height: .Some(100), mode: .Stretch }) == (100, 100)
+    assert size(Modifiers { width: .Some(500), height: .Some(100), mode: .Stretch }) == (400, 300)
+    assert size(Modifiers { width: .Some(500), height: .Some(100), mode: .Stretch, scale: .Both }) == (500, 100)
+    assert size(Modifiers { width: .Some(333), mode: .Stretch }) == (333, 249)
+    // Rotated by 90: width derives from the rotated image, height-only from the unrotated one.
+    assert target_size(400, 300, 300, 400, Modifiers { width: .Some(200) }) == (200, 266)
+    assert target_size(400, 300, 300, 400, Modifiers { height: .Some(101) }) == (135, 101)
+}
+
+test "animated resize dimensions match sharp" {
+    assert sharp_size(400, 300, Modifiers { width: .Some(333) }) == (333, 250)
+    assert sharp_size(400, 300, Modifiers { height: .Some(101) }) == (135, 101)
+    assert sharp_size(400, 300, Modifiers { width: .Some(333), mode: .Stretch }) == (333, 300)
+    assert sharp_size(400, 300, Modifiers { width: .Some(500), height: .Some(100), mode: .Stretch }) == (400, 100)
+}
+
+test "rotate turns clockwise, flip x mirrors vertically and y horizontally" {
+    provide { Native } {
+        let src = png(quadrants(8, 4, 0xffff_ffff))
+        let turned = transform_still(src.view_of(), Modifiers { rotate: .Some(90) })?
+        assert turned.w == 4 && turned.h == 8
+        assert pixel(turned, 0, 0) == 0xffff_0000
+        assert pixel(transform_still(src.view_of(), Modifiers { rotate: .Some(-90) })?, 0, 0) == 0xff00_ff00
+        assert pixel(transform_still(src.view_of(), Modifiers { flip: .X })?, 0, 0) == 0xffff_0000
+        assert pixel(transform_still(src.view_of(), Modifiers { flip: .Y })?, 0, 0) == 0xff00_ff00
+        assert pixel(transform_still(src.view_of(), Modifiers { flip: .Xy })?, 0, 0) == 0xffff_ffff
+    }
+}
+
+test "brightness and saturation match Bun's modulate" {
+    let img = image.Image { w: 1, h: 1, pixels: [200, 100, 50, 7] }
+    modulate(mut img, 1.0, 0.0)
+    assert pixel(img, 0, 0) == 0x077c_7c7c
+    let red = image.Image { w: 1, h: 1, pixels: [255, 0, 0, 255] }
+    modulate(mut red, 1.2, 0.5)
+    assert pixel(red, 0, 0) == 0xff2e_2ec7
+}
+
+test "resizing does not bleed the colour of transparent pixels" {
+    provide { Native } {
+        let src: image.Image = image.Image { w: 4, h: 1, pixels: [255, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0] }
+        let out = transform_still(png(src).view_of(), Modifiers { width: .Some(2), height: .Some(1), mode: .Stretch })?
+        assert (pixel(out, 0, 0) >> 8) & 255 == 0
+    }
+}
+
+test "each output format decodes at the requested size and keeps alpha" {
+    provide { Native } {
+        let src = png(quadrants(64, 48, 0x0000_0000))
+        for f in [Format.Jpeg, Format.Png, Format.Webp] {
+            let out = apply_transform(src.view_of(), Modifiers { width: .Some(32), format: f }, false)?
+            let img = decoded(out.view_of())?
+            assert img.w == 32 && img.h == 24
+            assert near(pixel(img, 4, 4), 0xff00_00ff, 12)
+            if f != .Jpeg { assert pixel(img, 28, 20) >> 24 == 0 }
+        }
+        let gif = apply_transform(src.view_of(), Modifiers { width: .Some(32), format: .Gif }, false)?
+        assert std.bytes.eq(gif.view_of()[0..6], b"GIF89a")
+        assert pixel(decoded(gif.view_of())?, 28, 20) >> 24 == 0
+        // `image` has no AVIF decoder: check the brand, the stored size and the alpha item.
+        let avif = apply_transform(src.view_of(), Modifiers { width: .Some(32), format: .Avif }, false)?
+        assert std.bytes.eq(avif.view_of()[4..12], b"ftypavif")
+        let ispe = find(avif.view_of(), b"ispe")
+        assert be32(avif.view_of(), ispe + 8) == 32 && be32(avif.view_of(), ispe + 12) == 24
+        assert find(avif.view_of(), b"auxiliary:alpha") > 0
+    }
+}
+
+priv fn find(b: [u8], needle: [u8]) -> u64 {
+    for i in 0..b.len() - needle.len() {
+        if std.bytes.eq(b[i..i + needle.len()], needle) { return i }
+    }
+    0
+}
+
+test "bad input and impossible output fail without trapping" {
+    provide { Native } {
+        let good = png(quadrants(64, 48, 0xffff_ffff))
+        for input in [good.view_of()[0..40], b"not an image", b"", b"\xff\xd8\xff\xe1\x00", b"GIF89a\x01\x00"] {
+            for f in [Format.Jpeg, Format.Gif, Format.Webp] {
+                assert (try apply_transform(input, Modifiers { format: f }, true)).is_err()
+            }
+            assert (try placeholder_png(input)).is_err()
+        }
+        let huge = Modifiers { width: .Some(std.u32.MAX), scale: .Both, format: .Png }
+        assert (try apply_transform(good.view_of(), huge, false)).is_err()
+        assert (try apply_transform(good.view_of(), Modifiers { width: .Some(20_000), height: .Some(1), mode: .Stretch, scale: .Both, format: .Webp }, false)).is_err()
+    }
+}
+
+test "compression sets the PNG zlib level without changing the pixels" {
+    provide { Native } {
+        for fourth in [0xffff_ffffu32, 0x0000_0000] {
+            let src = png(quadrants(64, 48, fourth))
+            let stored = apply_transform(src.view_of(), Modifiers { format: .Png, compression: .Some(0) }, false)?
+            let packed = apply_transform(src.view_of(), Modifiers { format: .Png, compression: .Some(9) }, false)?
+            assert stored.len() > packed.len() * 4
+            // Byte 25 is the IHDR colour type: RGB when opaque, else RGBA.
+            assert stored[25] == if fourth >> 24 == 255 { 2 } else { 6 }
+            for out in [stored.view_of(), packed.view_of()] {
+                let img = decoded(out)?
+                assert img.w == 64 && pixel(img, 4, 4) == 0xff00_00ff && pixel(img, 60, 40) == fourth
+            }
+        }
+    }
+}

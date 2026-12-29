@@ -1,5 +1,5 @@
 layer: "application"
-language: "typescript"
+language: "blood"
 
 project:
   title: "Images"
@@ -8,20 +8,64 @@ project:
   owner: ""
   maintainers: []
 
+workspace:
+  inheritedTasks:
+    # Coverage reads an lcov report; the Blood toolchain writes none.
+    exclude: ["coverage"]
+
+fileGroups:
+  blood:
+    - src/**/*.blood
+    - native/**/*
+    - package.blood
+    - package.lock
+    - /docker/images.Dockerfile
+  sources: []
+  tests:
+    - contract/**/*
+
+# The Blood toolchain lives in the Dockerfile, so these need Docker and nothing else.
 tasks:
+  build:
+    command: "docker build --file docker/images.Dockerfile --tag images-app:local ."
+    inputs:
+      - "@globs(blood)"
+      - "public/**/*"
+    options:
+      # The output is a local Docker image, which moon cannot store or restore.
+      cache: false
+      runFromWorkspaceRoot: true
+
   dev:
-    command: "bun --hot src/index.ts"
+    command: "docker run --rm --interactive --tty --publish 3000:3000 --env-file apps/images/.env images-app:local"
+    deps: ["~:build"]
     preset: server
     options:
       persistent: true
+      runFromWorkspaceRoot: true
 
-  build:
-    command: "bun build src/index.ts --outdir dist --target bun"
+  check:
+    command: "docker build --file docker/images.Dockerfile --target check ."
     inputs:
-      - "src/**/*"
-    outputs:
-      - "dist"
+      - "@globs(blood)"
+    options:
+      runFromWorkspaceRoot: true
+
+  unit:
+    command: "docker build --file docker/images.Dockerfile --target test ."
+    inputs:
+      - "@globs(blood)"
+    options:
+      runFromWorkspaceRoot: true
+
+  # The contract suite is TypeScript; `check` covers the service itself.
+  typecheck:
+    deps: ["~:check"]
 
   test:
-    script: "rm -rf coverage && bun test --pass-with-no-tests --coverage --coverage-reporter=lcov --coverage-dir=coverage"
-    outputs: ["coverage/lcov.info"]
+    command: "bun test contract"
+    deps: ["~:unit", "~:build"]
+    inputs:
+      - "@globs(blood)"
+      - "contract/**/*"
+      - "public/**/*"

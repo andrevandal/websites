@@ -1,0 +1,79 @@
+/// Turns the source part of a request path into a validated `Source`, and reads it.
+namespace images
+
+pub fn resolve_source(raw: str, config: Config) -> Source needs { std.sys.Fs, std.Log } fails { SourceError } {
+    if raw.starts_with("http://") || raw.starts_with("https://") {
+        resolve_http(raw, config)?
+    } else {
+        resolve_fs(raw, config.fs_dir)?
+    }
+}
+
+priv fn resolve_http(raw: str, config: Config) -> Source needs { std.Log } fails { SourceError } {
+    let url = try { std.url.parse(raw)? } catch {
+        std.Malformed { .. } => {
+            std.Log.log(.Debug, "source", "http source rejected: invalid url: $raw")
+            fail SourceError { status: 400, message: "invalid url: $raw" }
+        },
+    }
+    if !is_allowed_domain(url.host, config.http_domains) {
+        let message = "domain not allowed: ${url.host}"
+        std.Log.log(.Debug, "source", "http source rejected: $message")
+        fail SourceError { status: 400, message, redirect_to: .Some(url.href()) }
+    }
+    std.Log.log(.Debug, "source", "http source resolved: $raw")
+    // The serialized form, so libcurl reads the same host the allowlist just checked.
+    Source { kind: .Http, id: raw.clone(), location: url.href() }
+}
+
+priv fn resolve_fs(raw: str, fs_dir: str) -> Source needs { std.sys.Fs, std.Log } fails { SourceError } {
+    let .Some(root) = fs_root(fs_dir) else {
+        std.Log.log(.Warn, "source", "fs source disabled: directory not found: $fs_dir (set FS_DIR or create it to enable local filesystem sources)")
+        fail SourceError { status: 404, message: "fs source disabled: directory not found" }
+    }
+    if raw.contains("\0") { fail SourceError { status: 404, message: "not found" } }
+    let path = std.path.normalize(if raw.starts_with("/") { raw.clone() } else { "$root/$raw" })
+    try {
+        // `resolve` follows symlinks, so a link pointing outside the root is caught too.
+        let real = std.sys.Fs.resolve(path)?
+        if !real.starts_with(if root == "/" { "/" } else { "$root/" }) {
+            std.Log.log(.Debug, "source", "fs source rejected: path traversal: $raw")
+            fail SourceError { status: 404, message: "not found" }
+        }
+        let stat = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(real))?
+        if !(stat.kind is .File) { fail SourceError { status: 404, message: "not found" } }
+        std.Log.log(.Debug, "source", "fs source resolved: $real")
+        Source { kind: .Fs, id: raw.clone(), location: move real, mtime_ms: stat.modified.ns / 1_000_000 }
+    } catch {
+        std.sys.IoError { .. } => {
+            std.Log.log(.Debug, "source", "fs source rejected: not found: $path")
+            fail SourceError { status: 404, message: "not found" }
+        },
+        e => fail e,
+    }
+}
+
+/// The canonical `fs_dir`, or `.None` when it is not a directory.
+priv fn fs_root(fs_dir: str) -> Option<str> needs { std.sys.Fs } {
+    try {
+        let root = std.sys.Fs.resolve(fs_dir)?
+        let stat = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(root))?
+        if stat.kind is .Dir { Option.Some(move root) } else { Option.None }
+    } catch {
+        std.sys.IoError { .. } => Option.None,
+    }
+}
+
+/// The bytes of a source that `resolve_source` accepted.
+pub fn read_source(source: Source) -> Vec<u8> needs { Fetch, std.sys.Fs, std.Log } fails { FetchFailed } {
+    match source.kind {
+        .Http => {
+            let bytes = Fetch.get(source.location)?
+            std.Log.log(.Debug, "source", "http source bytes fetched: ${source.location}")
+            bytes
+        },
+        .Fs => try { std.sys.Fs.read(source.location)? } catch {
+            std.sys.IoError { kind, .. } => fail FetchFailed { reason: "cannot read ${source.location}: $kind" },
+        },
+    }
+}

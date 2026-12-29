@@ -1,0 +1,250 @@
+/// The HTTP surface: routing, the gate in front of images, and the image handler.
+namespace images
+
+priv const HOME: str = "\n  <html>\n    <head>\n      <meta charset=\"UTF-8\" />\n      <title>websites Images</title>\n      <meta name=\"description\" content=\"Optimizing images on-the-fly, RIAPI-compliant\" />\n    </head>\n    <body>\n      <h1>Hello world!</h1>\n    </body>\n  </html>\n"
+
+/// Each deep probe fetches and decodes a real image, so its answer is reused for a while.
+priv const DEEP_HEALTH_TTL_MS: i64 = 15_000
+
+@derive(std.Json) priv struct ErrorBody { status: u16, error: str }
+@derive(std.Json) priv struct HealthBody { status: str }
+@derive(std.Json) priv struct DegradedBody { status: str, reason: str }
+@derive(std.Json) priv struct DeepChecks { proxy: str, image: str }
+@derive(std.Json) priv struct DeepBody { status: str, checks: DeepChecks }
+
+/// What the handler reads from a request, copied out of the connection buffer.
+pub struct Call {
+    method: http.Method = .Get,
+    target: str,
+    query: str = "",
+    peer: str = "",
+    accept: Option<str> = .None,
+    if_none_match: Option<str> = .None,
+    if_modified_since: Option<str> = .None,
+    cf_connecting_ip: Option<str> = .None,
+    forwarded_for: Option<str> = .None,
+}
+
+@derive(Copy) pub struct DeepResult { at_ms: i64, proxy_ok: bool, image_ok: Option<bool> }
+
+/// Remembers the last deep health result.
+pub shareable service DeepHealth {
+    fn last() -> Option<DeepResult>
+    fn store(result: DeepResult)
+}
+
+pub layer DeepHealth.Memory: DeepHealth {
+    let state: std.sync.Mutex<Option<DeepResult>> = std.sync.Mutex.new<Option<DeepResult>>(.None)
+    defer drop_deep(move state)
+    fn last() -> Option<DeepResult> { state.with { s => s } }
+    fn store(result: DeepResult) { state.with { mut s => s = .Some(result) } }
+}
+
+priv fn drop_deep(move m: std.sync.Mutex<Option<DeepResult>>) { let _ = std.sync.Mutex.into_inner(move m) }
+
+/// Requests allowed to wait on an origin or a child process at once, well under the connection
+/// pool, so a hanging origin cannot take `/healthy` and the cached images down with it.
+pub shareable service Slots {
+    fn take() -> bool
+    fn give()
+}
+
+pub layer Slots.Limited(count: u64): Slots {
+    let free: std.sync.Semaphore = std.sync.Semaphore.new(count)
+    fn take() -> bool { free.try_acquire_one() }
+    fn give() { free.release(1) }
+}
+
+priv fn busy() -> http.Response { error_response(503, "Service Unavailable").with_header("Retry-After", "5") }
+
+priv fn now_ms() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1_000_000 }
+
+priv fn error_response(status: u16, message: str) -> http.Response {
+    http.Response.json(status, ErrorBody { status, error: message.clone() })
+}
+
+priv fn healthy(config: Config) -> http.Response needs { Kv } {
+    if proxy_banned(active_bans(), config.trusted_proxy_cidrs) {
+        http.Response.json(503, DegradedBody { status: "degraded", reason: "proxy-banned" })
+    } else {
+        http.Response.json(200, HealthBody { status: "ok" })
+    }
+}
+
+priv fn health_image_ok(config: Config) -> bool needs { Fetch, Transformer, std.sys.Fs, std.Log } {
+    try {
+        let source = resolve_source(config.health_image_url, config)?
+        if source.kind != .Http { return false }
+        Transformer.placeholder(Fetch.get(source.location)?)?.len() > 0
+    } catch {
+        SourceError { message, .. } => health_image_failed(message),
+        FetchFailed { reason } => health_image_failed(reason),
+        TransformFailed { reason } => health_image_failed(reason),
+    }
+}
+
+priv fn health_image_failed(reason: str) -> bool needs { std.Log } {
+    std.Log.log(.Error, "http", "health image failed: $reason")
+    false
+}
+
+priv fn deep_healthy(config: Config) -> http.Response needs { Kv, Fetch, Transformer, DeepHealth, Slots, std.sys.Fs, std.sys.Clock, std.Log } {
+    let now = now_ms()
+    let result = match DeepHealth.last() {
+        .Some(r) if now - r.at_ms < DEEP_HEALTH_TTL_MS => r,
+        _ => {
+            if !Slots.take() { return busy() }
+            defer Slots.give()
+            let fresh = DeepResult {
+                proxy_ok: !proxy_banned(active_bans(), config.trusted_proxy_cidrs),
+                image_ok: if config.health_image_url.len() == 0 { .None } else { .Some(health_image_ok(config)) },
+                at_ms: now_ms(),
+            }
+            DeepHealth.store(fresh)
+            fresh
+        },
+    }
+    let ok = result.proxy_ok && (result.image_ok ?? true)
+    http.Response.json(if ok { 200 } else { 503 }, DeepBody {
+        status: if ok { "ok" } else { "degraded" },
+        checks: DeepChecks {
+            proxy: if result.proxy_ok { "ok" } else { "banned" },
+            image: match result.image_ok { .None => "skipped", .Some(true) => "ok", .Some(false) => "failed" },
+        },
+    })
+}
+
+priv fn favicon() -> http.Response needs { std.sys.Fs } {
+    let icon = std.bytes.Bytes.new()
+    try { std.sys.Fs.read_into("public/favicon.ico", mut icon)? } catch {
+        std.sys.IoError { .. } => return error_response(404, "Not Found")
+    }
+    http.Response.bytes(200, std.bytes.Bytes.into_vec(move icon)).with_content_type("image/x-icon")
+}
+
+priv fn cached_response(entry: Entry, content_type: str, max_age: u64, call: Call) -> http.Response {
+    let not_modified = is_not_modified(call.if_none_match, call.if_modified_since, entry.etag, entry.last_modified_ms)
+    let body = if not_modified { http.Response.empty(304) } else { http.Response.bytes(200, entry.bytes.clone()) }
+    body.with_content_type(content_type)
+        .with_header("ETag", entry.etag)
+        .with_header("Last-Modified", http_date(entry.last_modified_ms))
+        .with_header("Cache-Control", cache_control(max_age))
+}
+
+priv fn has_query_key(query: str, key: str) -> bool {
+    for part in query.split("&") {
+        if part == key || part.starts_with("$key=") { return true }
+    }
+    false
+}
+
+priv fn is_gif_source(id: str) -> bool {
+    let lower = std.text.ascii_lower_str(id)
+    lower.ends_with(".gif") || lower.contains(".gif?") || lower.contains(".gif#")
+}
+
+priv fn placeholder(source: Source, mtime: Option<i64>, max_age: u64, call: Call) -> http.Response
+    needs { Cache, Fetch, Transformer, Slots, std.sys.Fs, std.Log } {
+    let key = "${source_key(source.id)}/placeholder"
+    if Cache.get(source.kind, key, "png", mtime) is .Some(entry) {
+        return cached_response(entry, "image/png", max_age, call)
+    }
+    if !Slots.take() { return busy() }
+    defer Slots.give()
+    try {
+        let png = Transformer.placeholder(read_source(source)?)?
+        Cache.put(source.kind, key, "png", png)?
+        http.Response.bytes(200, move png).with_content_type("image/png")
+    } catch {
+        FetchFailed { reason } => placeholder_failed(key, reason),
+        TransformFailed { reason } => placeholder_failed(key, reason),
+        CacheFailed { reason } => placeholder_failed(key, reason),
+    }
+}
+
+priv fn placeholder_failed(key: str, reason: str) -> http.Response needs { std.Log } {
+    std.Log.log(.Error, "http", "placeholder failed: $key: $reason")
+    error_response(500, "Internal Server Error")
+}
+
+priv fn image(path: str, call: Call, config: Config) -> http.Response
+    needs { Cache, Fetch, Transformer, Jobs, Slots, std.sys.Fs, std.Log } {
+    let parsed = parse_request_path(path) catch { BadPath { message } => return error_response(400, message) }
+    let source = resolve_source(parsed.source, config) catch {
+        SourceError { status, message, redirect_to } => {
+            if config.http_redirect_unallowed && redirect_to is .Some(url) {
+                return http.Response.empty(307).with_header("Location", url)
+            }
+            return error_response(status, message)
+        }
+    }
+    let (max_age, mtime): (u64, Option<i64>) = match source.kind {
+        .Http => (config.http_max_age, .None),
+        .Fs => (config.fs_max_age, .Some(source.mtime_ms)),
+    }
+    if has_query_key(call.query, "placeholder") { return placeholder(source, mtime, max_age, call) }
+
+    let modifiers = parse_modifiers(parsed.modifiers)
+    let negotiated = modifiers.format == .Auto
+    let animated = is_gif_source(source.id)
+    modifiers.format = resolve_format(modifiers, call.accept, animated, config)
+    let format = format_name(modifiers.format)
+    let key = cache_key(source.id, modifiers)
+    let response = match Cache.get(source.kind, key, format, mtime) {
+        .Some(entry) => cached_response(entry, "image/$format", max_age, call),
+        .None => {
+            Jobs.enqueue(Job { source: source.clone(), modifiers, key, animated })
+            let raw = match source.kind {
+                .Http => http.Response.empty(307).with_header("Location", source.location),
+                .Fs => match (try read_source(source)) {
+                    .Ok(bytes) => http.Response.bytes(200, bytes)
+                        .with_content_type(std.mime.from_path(source.location) ?? "application/octet-stream"),
+                    .Err(e) => {
+                        std.Log.log(.Error, "http", "cannot read ${source.location}: ${e.reason}")
+                        return error_response(500, "Internal Server Error")
+                    },
+                },
+            }
+            raw.with_header("Cache-Control", "no-store")
+        },
+    }
+    if negotiated { response.with_header("Vary", "Accept") } else { response }
+}
+
+/// Bans, then the rate limit, then the probe blocklist, then the image itself.
+priv fn gated(path: str, call: Call, config: Config) -> http.Response
+    needs { Kv, Cache, Fetch, Transformer, Jobs, Slots, std.sys.Fs, std.sys.Clock, std.Log } {
+    let ip = client_ip(call.peer, call.cf_connecting_ip, call.forwarded_for, config)
+    if is_banned(ip) { return error_response(403, "Forbidden") }
+    let rate = rate_limit(ip, config)
+    let response = if rate.limited {
+        http.Response.text(429, RATE_LIMIT_BODY.clone())
+    } else if is_blocked_path(path) {
+        record_strike(ip, config)
+        error_response(404, "Not Found")
+    } else {
+        image(path.strip_prefix("/") ?? path, call, config)
+    }
+    for (name, value) in rate.headers() { response = response.with_header(name, value) }
+    response
+}
+
+/// Answers one request. Only GET and HEAD have routes, as in v1.
+pub fn respond(call: Call, config: Config) -> http.Response
+    needs { Kv, Cache, Fetch, Transformer, Jobs, DeepHealth, Slots, std.sys.Fs, std.sys.Clock, std.Log } {
+    let path = request_path_text(call.target)
+    if path.len() == 0 { return error_response(400, "Bad Request") }
+    let started = std.sys.Clock.now()
+    let response = if !(call.method is .Get | .Head) { error_response(404, "Not Found") } else {
+        match path {
+            "/" => http.Response.text(200, HOME.clone()).with_content_type("text/html; charset=UTF-8"),
+            "/healthy" => healthy(config),
+            "/healthy/deep" => deep_healthy(config),
+            "/robots.txt" => http.Response.text(200, "User-agent: *\nDisallow: /\n"),
+            "/favicon.ico" => favicon(),
+            _ => gated(path, call, config),
+        }
+    }
+    std.Log.log(.Info, "http", "${response.status} $path (${(std.sys.Clock.now() - started) / 1_000_000}ms)")
+    response
+}

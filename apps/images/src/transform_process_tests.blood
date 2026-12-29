@@ -1,0 +1,56 @@
+namespace images
+
+priv fn sh(script: str) -> Vec<str> {
+    ["/bin/sh", "-c", script.clone()]
+}
+
+test "modifiers survive the trip through the child's arguments" {
+    let m = Modifiers {
+        width: .Some(10), height: .Some(20), mode: .Stretch, scale: .Both, format: .Avif, quality: .Some(7),
+        rotate: .Some(-270), flip: .Xy, brightness: .Some(1.25), saturation: .Some(0.0), filter: .Some("mitchell"), compression: .Some(9),
+    }
+    let args = child_args("apply", m, true)
+    let .Some((got, animated)) = child_modifiers(args.view_of()[1..]) else { assert false }
+    assert animated && got.width == m.width && got.height == m.height && got.mode == m.mode && got.scale == m.scale
+    assert got.format == m.format && got.quality == m.quality && got.rotate == m.rotate && got.flip == m.flip
+    assert got.brightness == m.brightness && got.saturation == m.saturation && got.compression == m.compression
+    assert filter_of(got.filter) == .Bicubic
+}
+
+test "large input and output stream through the child without deadlock" {
+    provide { std.sys.Host, std.Log.Null } {
+        provide { Transformer.Child(sh("cat; head -c 3000000 /dev/zero >&2"), 20_000, 2) } {
+            let input: Vec<u8> = Vec.filled(20_000_000, 7)
+            let out = Transformer.apply(input.view_of(), Modifiers { format: .Png }, false)?
+            assert out.len() == 20_000_000
+        }
+    }
+}
+
+test "a child that dies or rejects its input is a failure with its reason" {
+    provide { std.sys.Host, std.Log.Null } {
+        provide { Transformer.Child(sh("echo boom >&2; exit 3"), 20_000, 2) } {
+            let input: Vec<u8> = Vec.filled(1_000_000, 0)
+            match try Transformer.apply(input.view_of(), Modifiers { format: .Png }, false) {
+                .Err(e) => assert e.reason.contains("boom"),
+                .Ok(_) => assert false,
+            }
+        }
+        provide { Transformer.Child(sh("kill -SEGV $$$$"), 20_000, 2) } {
+            assert (try Transformer.placeholder(b"x")).is_err()
+        }
+    }
+}
+
+test "a child past the time limit is killed" {
+    provide { std.sys.Host, std.Log.Null } {
+        provide { Transformer.Child(sh("exec sleep 30"), 300, 2) } {
+            let started = std.sys.Clock.now()
+            match try Transformer.placeholder(b"x") {
+                .Err(e) => assert e.reason.contains("timed out"),
+                .Ok(_) => assert false,
+            }
+            assert std.sys.Clock.now() - started < 10_000_000_000
+        }
+    }
+}

@@ -1,0 +1,64 @@
+/// Strikes, bans and the per-client rate limit, over `Kv` with v1's keys. The caller skips all of
+/// these for a client with no resolvable address, as v1 did.
+namespace images
+
+/// Body of the 429 answer (`text/plain; charset=UTF-8`).
+pub const RATE_LIMIT_BODY: str = "Too many requests, please try again later."
+
+@derive(Copy)
+pub struct RateDecision {
+    limited: bool,
+    limit: u64,
+    remaining: u64,
+    reset_seconds: u64,
+    window_seconds: u64,
+}
+
+pub fn record_strike(ip: str, config: Config) needs { Kv } {
+    let strikes = Kv.increment("strike:$ip", config.ban_strike_window_ms)
+    if strikes.count >= config.ban_strike_threshold {
+        let empty: Vec<u8> = []
+        Kv.set("ban:$ip", empty, .Some(config.ban_duration_ms), .None, .None)
+    }
+}
+
+pub fn is_banned(ip: str) -> bool needs { Kv } {
+    Kv.get("ban:$ip").is_some()
+}
+
+pub fn active_bans() -> Vec<str> needs { Kv } {
+    let ips: Vec<str> = []
+    let keys = Kv.keys_with_prefix("ban:")
+    for key in keys { ips.push(key["ban:".len()..].clone()) }
+    ips
+}
+
+/// Counts one hit for `ip`.
+pub fn rate_limit(ip: str, config: Config) -> RateDecision needs { Kv, std.sys.Clock } {
+    let hits = Kv.increment("ratelimit:$ip", config.rate_limit_window_ms)
+    let left_ms = hits.reset_at_ms - std.sys.Clock.wall().ns / 1_000_000
+    let limit = config.rate_limit_max
+    RateDecision {
+        limited: hits.count > limit,
+        limit,
+        remaining: if hits.count >= limit { 0 } else { limit - hits.count },
+        reset_seconds: if left_ms <= 0 { 0 } else { ceil_seconds(left_ms.to_u64()) },
+        window_seconds: ceil_seconds(config.rate_limit_window_ms),
+    }
+}
+
+/// The headers v1 set on every counted response, allowed or not.
+pub fn RateDecision.headers(d: RateDecision) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = [
+        ("RateLimit-Policy", "${d.limit};w=${d.window_seconds}"),
+        ("RateLimit-Limit", "${d.limit}"),
+        ("RateLimit-Remaining", "${d.remaining}"),
+    ]
+    if d.reset_seconds > 0 { out.push(("RateLimit-Reset", "${d.reset_seconds}")) }
+    if d.limited { out.push(("Retry-After", "${d.reset_seconds}")) }
+    out
+}
+
+priv fn ceil_seconds(ms: u64) -> u64 {
+    ms / 1000 + if ms % 1000 == 0 { 0 } else { 1 }
+}

@@ -16,7 +16,7 @@ The five workspace packages are private implementation boundaries:
 
 Packages export built `dist` files. Moon tasks build workspace dependencies before consumers. Site-specific presentation stays in the site; sun-ui supplies structure and behavior, not a shared visual theme. CMS sites own their request-time content sitemaps and use shared canonical-host robots behavior.
 
-The image application in [apps/images](apps/images) is a separate Hono service using Bun.Image, with sharp for animated GIF output. It transforms source assets; it does not own website content or replace site storage configuration.
+The image application in [apps/images](apps/images) is a separate service written in Blood, with C libraries for codecs, color profiles and outbound HTTP. A contract suite tests its container over HTTP. It transforms source assets; it does not own website content or replace site storage configuration.
 
 ## Asset configuration
 

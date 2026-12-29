@@ -1,0 +1,138 @@
+/// The in-memory transform queue and its worker.
+namespace images
+
+/// The worker side of the queue. The server runs `max_concurrent` tasks of `run_worker` and calls
+/// `close` to stop them: running jobs finish, queued ones are dropped (a later request re-enqueues).
+pub shareable service JobQueue {
+    /// Waits for a job. `.None` once the queue is closed.
+    fn next() -> Option<Job>
+    fn done(id: str)
+    fn close()
+}
+
+/// `capacity` bounds the waiting jobs (v2 uses 1000).
+pub layer Jobs.Memory(capacity: u64): Jobs, JobQueue needs { std.Log } {
+    /// Ids queued or running.
+    let ids: std.sync.Mutex<Set<str>> = job_ids()
+    let queue: std.sync.Channel<Job> = job_channel(capacity)
+    let closed: std.sync.Atomic<bool> = std.sync.Atomic.new(false)
+    defer job_release(move queue)
+
+    fn enqueue(move job: Job) {
+        let id = job_id(job)
+        if !(ids.with { mut set => set.insert(id.clone()) }) { return }
+        let key = job.key.clone()
+        let detail = "$key (${job.source.id})"
+        match move queue.try_send(move job) {
+            .Ok(_) => std.Log.log(.Debug, "queue", "enqueue: $detail"),
+            .Err(_) => {
+                ids.with { mut set => { let _ = set.remove(id) } }
+                std.Log.log(.Warn, "queue", "queue full or closed, job dropped: $detail")
+            },
+        }
+    }
+
+    fn next() -> Option<Job> {
+        if closed.load(.Acquire) { return .None }
+        try {
+            let job = queue.recv()?
+            if closed.load(.Acquire) { Option.None } else { Option.Some(move job) }
+        } catch {
+            std.sync.ChannelClosed => Option.None,
+        }
+    }
+
+    fn done(id: str) {
+        ids.with { mut set => { let _ = set.remove(id) } }
+    }
+
+    fn close() {
+        closed.store(true, .Release)
+        queue.close()
+    }
+}
+
+priv fn job_ids() -> std.sync.Mutex<Set<str>> {
+    std.sync.Mutex.new(Set.new())
+}
+
+priv fn job_channel(capacity: u64) -> std.sync.Channel<Job> {
+    std.sync.Channel.new(capacity)
+}
+
+priv fn job_release(move queue: std.sync.Channel<Job>) {
+    std.sync.Channel.release(move queue)
+}
+
+/// One worker: runs queued jobs until the queue closes. A failed job is logged, never raised.
+pub fn run_worker(config: Config) needs { JobQueue, Fetch, Transformer, Cache, std.sys.Fs, std.sys.Clock, std.Log } {
+    while JobQueue.next() is .Some(job) {
+        let id = job_id(job)
+        run_job(job, config.avif_enabled)
+        JobQueue.done(id)
+    }
+}
+
+priv fn job_id(job: Job) -> str {
+    "${job.key}.${format_name(job.modifiers.format)}"
+}
+
+priv fn run_job(job: Job, avif_enabled: bool) needs { Fetch, Transformer, Cache, std.sys.Fs, std.sys.Clock, std.Log } {
+    let started = std.sys.Clock.now()
+    std.Log.log(.Debug, "queue", "transform started: ${job.key} (${job.source.id})")
+    // v1's worker resolved the format again: GIF output needs an animated source, AVIF can be off.
+    let format: Format = match job.modifiers.format {
+        .Avif if !avif_enabled => .Webp,
+        .Gif if !job.animated => .Webp,
+        other => other,
+    }
+    try {
+        let source = read_source(job.source)?
+        let animated = job.animated && (format == .Gif || job_is_animated_gif(source))
+        let bytes = Transformer.apply(source, Modifiers { format, ..job.modifiers.clone() }, animated)?
+        let name = format_name(format)
+        Cache.put(job.source.kind, job.key, name, bytes)?
+        let ms = (std.sys.Clock.now() - started) / 1_000_000
+        std.Log.log(.Info, "queue", "transform completed: ${job.key} -> $name (${bytes.len()}b, ${ms}ms)")
+    } catch {
+        FetchFailed { reason } => job_failed(job.key, started, reason),
+        TransformFailed { reason } => job_failed(job.key, started, reason),
+        CacheFailed { reason } => job_failed(job.key, started, reason),
+    }
+}
+
+priv fn job_failed(key: str, started: u64, reason: str) needs { std.sys.Clock, std.Log } {
+    let ms = (std.sys.Clock.now() - started) / 1_000_000
+    std.Log.log(.Error, "queue", "transform failed: $key (${ms}ms): $reason")
+}
+
+/// Whether `data` is a GIF with more than one frame. Stops at the second frame or the first
+/// truncated block.
+priv fn job_is_animated_gif(data: [u8]) -> bool {
+    if data.len() < 13 || !(data[0..6].eq(b"GIF89a") || data[0..6].eq(b"GIF87a")) { return false }
+    loop (at: u64 = 13 + gif_table_len(data[10]), frames: u64 = 0) {
+        if at >= data.len() { break false }
+        let block = data[at]
+        if block == 0x21 {
+            continue(gif_skip_sub_blocks(data, at + 2), frames)
+        }
+        if block != 0x2C || at + 10 > data.len() { break false }
+        if frames == 1 { break true }
+        // Descriptor, local color table, LZW code size, then the pixel sub-blocks.
+        continue(gif_skip_sub_blocks(data, at + 11 + gif_table_len(data[at + 9])), 1)
+    }
+}
+
+priv fn gif_table_len(flags: u8) -> u64 {
+    if flags & 0x80 == 0 { 0 } else { 3 << ((flags & 7).to_u64() + 1) }
+}
+
+/// The offset after the zero-length block ending a chain, or past the end when truncated.
+priv fn gif_skip_sub_blocks(data: [u8], from: u64) -> u64 {
+    loop (at: u64 = from) {
+        if at >= data.len() { break at }
+        let n = data[at].to_u64()
+        if n == 0 { break at + 1 }
+        continue(at + 1 + n)
+    }
+}

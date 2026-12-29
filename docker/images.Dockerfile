@@ -1,38 +1,48 @@
-FROM oven/bun:1.4.5-alpine AS base
+FROM debian:trixie-slim AS toolchain
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    ca-certificates curl git clang lld libssl-dev libwebp-dev libavif-dev libpng-dev liblcms2-dev libcurl4-openssl-dev \
+  && rm -rf /var/lib/apt/lists/*
+ARG BLOOD_VERSION=0.0.26
+ARG BLOOD_SHA256=48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
+RUN curl -fsSL -o /tmp/blood.tar.gz \
+    "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/blood-${BLOOD_VERSION}-linux-x86_64.tar.gz" \
+  && echo "${BLOOD_SHA256}  /tmp/blood.tar.gz" | sha256sum -c - \
+  && mkdir /opt/blood \
+  && tar -xzf /tmp/blood.tar.gz -C /opt/blood \
+  && rm /tmp/blood.tar.gz
+ENV PATH=/opt/blood:$PATH
 WORKDIR /app
+COPY apps/images/package.blood apps/images/package.lock ./
+RUN blood pkg fetch
+COPY apps/images/native ./native
+COPY apps/images/src ./src
 
-FROM base AS deps
-# Pruned workspace manifests + lockfile, generated before the build by
-# `moon docker scaffold images` (see .github/workflows/container.yml).
-COPY .moon/docker/configs ./
-RUN bun install --frozen-lockfile --ignore-scripts
+# moon run images:typecheck
+FROM toolchain AS check
+RUN blood check && blood lint
 
-FROM base AS sharp-deps
-WORKDIR /sharp
-COPY apps/images/package.json ./images-package.json
-RUN bun -e "const fs=require('fs');const{dependencies}=require('./images-package.json');fs.writeFileSync('package.json',JSON.stringify({dependencies:{sharp:dependencies.sharp}}))" \
-  && bun install
+# moon run images:test
+FROM toolchain AS test
+RUN blood test
 
-FROM base AS builder
-COPY --from=deps /app ./
-COPY . .
-WORKDIR /app/apps/images
-RUN bun build src/index.ts --outdir dist --target bun --external sharp
+FROM toolchain AS builder
+RUN blood build --release -o /images
 
-FROM base AS runtime
-ENV NODE_ENV=production
+FROM debian:trixie-slim AS runtime
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    ca-certificates wget libwebp7 libwebpmux3 libavif16 libpng16-16t64 liblcms2-2 libcurl4t64 \
+  && rm -rf /var/lib/apt/lists/* \
+  && mkdir -p /data/cache /data/images /data/kv
 ENV PORT=3000
 ENV FS_DIR=/data/images
 ENV LOCAL_CACHE_DIR=/data/cache
-ENV QUEUE_DB=/data/queue/queue.db
 ENV KV_PATH=/data/kv/kv.db
-WORKDIR /app/apps/images
-RUN mkdir -p /data/cache /data/queue /data/images /data/kv
-COPY --from=builder /app/apps/images/dist ./dist
-COPY --from=builder /app/apps/images/public ./public
-COPY --from=builder /app/apps/images/package.json ./package.json
-COPY --from=sharp-deps /sharp/node_modules ./node_modules
+WORKDIR /app
+COPY apps/images/public ./public
+COPY --from=builder /images ./images
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-  CMD wget --spider -q http://localhost:3000/healthy || exit 1
-CMD ["bun", "dist/index.js"]
+  CMD wget --spider -q http://127.0.0.1:3000/healthy || exit 1
+CMD ["/app/images"]

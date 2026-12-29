@@ -1,0 +1,98 @@
+/// EXIF orientation, and the eight axis-aligned rearrangements that rotate and flip also use.
+namespace images
+
+priv fn u16_at(b: [u8], at: u64, little: bool) -> u64 {
+    let x = b[at].to_u64()
+    let y = b[at + 1].to_u64()
+    if little { x | (y << 8) } else { (x << 8) | y }
+}
+
+priv fn u32_at(b: [u8], at: u64, little: bool) -> u64 {
+    let x = u16_at(b, at, little)
+    let y = u16_at(b, at + 2, little)
+    if little { x | (y << 16) } else { (x << 16) | y }
+}
+
+/// The orientation tag of a TIFF block, 1 when absent or invalid.
+priv fn tiff_orientation(t: [u8]) -> u8 {
+    if t.len() < 8 { return 1 }
+    let little = std.bytes.eq(t[0..2], b"II")
+    let ifd = u32_at(t, 4, little)
+    if ifd + 2 > t.len() { return 1 }
+    for i in 0..u16_at(t, ifd, little) {
+        let e = ifd + 2 + i * 12
+        if e + 12 > t.len() { break }
+        if u16_at(t, e, little) == 0x0112 {
+            let v = u16_at(t, e + 8, little)
+            return if v >= 1 && v <= 8 { v.to_u8() } else { 1 }
+        }
+    }
+    1
+}
+
+/// Like v1, only JPEG carries an orientation that is applied.
+priv fn exif_orientation(b: [u8]) -> u8 {
+    if b.len() < 4 || b[0] != 0xff || b[1] != 0xd8 { return 1 }
+    let at: u64 = 2
+    while at + 4 <= b.len() {
+        if b[at] != 0xff { break }
+        let marker = b[at + 1]
+        if marker == 0xff {
+            at += 1
+            continue
+        }
+        if marker == 0xda { break }
+        let len = u16_at(b, at + 2, false)
+        if len < 2 || at + 2 + len > b.len() { break }
+        if marker == 0xe1 && len >= 8 && std.bytes.eq(b[at + 4..at + 10], b"Exif\0\0") {
+            return tiff_orientation(b[at + 10..at + 2 + len])
+        }
+        at += 2 + len
+    }
+    1
+}
+
+/// Applies EXIF orientation `o` (1 to 8): 2 mirrors, 3 turns 180, 4 flips, 6 turns 90 clockwise,
+/// 8 turns 90 counter-clockwise, 5 and 7 are the diagonal mirrors.
+priv fn orient(move src: image.Image, o: u8) -> image.Image {
+    if o < 2 || o > 8 { return src }
+    let swap = o >= 5
+    let mirror_x = o == 2 || o == 3 || o == 7 || o == 8
+    let mirror_y = o == 3 || o == 4 || o == 6 || o == 7
+    let sw = src.w.to_u64()
+    let sh = src.h.to_u64()
+    let w = if swap { sh } else { sw }
+    let h = if swap { sw } else { sh }
+    let out: Vec<u8> = Vec.filled(sw * sh * 4, 0)
+    let from = src.pixels.view_of()
+    let to = out.view_of_mut()
+    for y in 0..h {
+        for x in 0..w {
+            let u = if swap { y } else { x }
+            let v = if swap { x } else { y }
+            let sx = if mirror_x { sw - 1 - u } else { u }
+            let sy = if mirror_y { sh - 1 - v } else { v }
+            std.bytes.store_u32_le_slice(mut to, (y * w + x) * 4, std.bytes.load_u32_le(from, (sy * sw + sx) * 4))
+        }
+    }
+    image.Image { w: if swap { src.h } else { src.w }, h: if swap { src.w } else { src.h }, pixels: out }
+}
+
+/// `rotate` in multiples of 90 degrees, clockwise, as an orientation code.
+priv fn rotate_code(degrees: i32) -> u8 {
+    match ((degrees % 360 + 360) % 360) {
+        90 => 6,
+        180 => 3,
+        270 => 8,
+        _ => 1,
+    }
+}
+
+priv fn flip_code(flip: Flip) -> u8 {
+    match flip {
+        .None => 1,
+        .X => 4,
+        .Y => 2,
+        .Xy => 3,
+    }
+}

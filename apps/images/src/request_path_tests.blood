@@ -1,0 +1,113 @@
+namespace images
+
+priv fn parsed(path: str) -> str {
+    match try parse_request_path(path) {
+        .Ok(p) => "${p.modifiers} | ${p.source}",
+        .Err(e) => "! ${e.message}",
+    }
+}
+
+test "v1 parse cases" {
+    assert parsed("w_800/https://example.com/image.jpg") == "w_800 | https://example.com/image.jpg"
+    assert parsed("w_800,h_600&f_webp/https://example.com/image.jpg") == "w_800,h_600&f_webp | https://example.com/image.jpg"
+    assert parsed("w_800/image.jpg") == "w_800 | image.jpg"
+    assert parsed("_/https://example.com/image.jpg") == "_ | https://example.com/image.jpg"
+    assert parsed("w_800/https%3A%2F%2Fexample.com%2Fimage.jpg") == "w_800 | https://example.com/image.jpg"
+    assert parsed("w_800/https:/example.com/image.jpg") == "w_800 | https://example.com/image.jpg"
+    assert parsed("w_800/http:/example.com/image.jpg") == "w_800 | http://example.com/image.jpg"
+    assert parsed("w_800/path/to/image.jpg") == "w_800 | path/to/image.jpg"
+    assert parsed("") == "! Missing modifiers or source segment"
+    assert parsed("/https://example.com/image.jpg") == "! Missing modifiers or source segment"
+    assert parsed("w_800") == "! Missing modifiers or source segment"
+    assert parsed("w_800/") == "! Missing source segment"
+}
+
+test "malformed escapes fail without trapping" {
+    for bad in ["%", "%2", "%zz", "a%", "%ff", "%c3", "%c3%41", "%ed%a0%80", "%f4%90%80%80", "%c0%af", "\u{00e9}%"] {
+        assert parsed("w_1/$bad") == "! URI error"
+    }
+    assert parsed("w_1/%00%c3%a9%2541") == "w_1 | \0\u{00e9}%41"
+    let long = "w_1/"
+    for _ in 0..4000 { long.push("%41") }
+    assert parsed(long).len() == 4006
+}
+
+// Expected values are v1's `c.req.path`, recorded from the v1 image.
+priv fn seen(target: str, want: str) {
+    assert request_path_text(target) == want
+}
+
+test "request_path_text matches v1" {
+    seen("/a/../b", "/b")
+    seen("/a/%2e%2E/b", "/b")
+    seen("/a/.%2e", "/")
+    seen("/a/./b/.", "/a/b/")
+    seen("/a/b/..", "/a/")
+    seen("/a//../b", "/a/b")
+    seen("/a\\..\\b", "/b")
+    seen("/a%2Fb%3Fc%23d%25e%20f%41", "/a%2Fb%3Fc%23d%25e fA")
+    seen("/%zz%41%ff%C3%A9%", "/%zz%41%ff%C3%A9%")
+    seen("/%c3%41", "/%c3%41")
+    seen("/x%C3%A9y%FF/%41", "/x\u{e9}y%FF/A")
+    seen("//host/path", "//host/path")
+    seen("//a/../b", "//b")
+    seen("*", "")
+    seen("a/b", "")
+    seen("?q", "")
+    seen("ftp://e.test/x", "")
+    seen("http://evil.test/p/../q?z", "/q")
+    seen("https://e.test", "/")
+    seen("HTTP://E.test/x", "/x")
+    seen("http://[bad/x", "/x")
+    seen("http:///x", "/x")
+    seen("http://u:p@h/x?y", "/x")
+    seen("/a#frag", "/a")
+    seen("/a?q#f", "/a")
+    seen("/x/<>\"`{}|^[]'", "/x/<>\"`{}|^[]'")
+    seen("/w_1/https://a.com/../../b", "/w_1/https:/b")
+    seen("/%252e%252e/x", "/%252e%252e/x")
+    seen("/.%252e/x", "/.%252e/x")
+    seen("/%00", "/\u{0}")
+    seen("/%%34%31", "/%2541")
+    seen("/%%32%65/x", "/%252e/x")
+    seen("/a/%%32%65", "/a/%252e")
+    seen("/%%32%65%%32%65/y", "/%252e%252e/y")
+    seen("/%2%65", "/%252e")
+    seen("/100%/%20", "/100%/ ")
+    seen("/50%off%20%3f", "/50%off %3f")
+    seen("/%%20", "/% ")
+    seen("/a%20", "/a ")
+    seen("/%20%", "/ %")
+    seen("http:/x/y", "")
+    seen("http:x/y", "")
+    seen("http:////x/y", "//x/y")
+    seen("http:\\\\h\\p", "")
+    seen("https://h\\a\\..\\b", "/")
+    seen("http://h?q", "/")
+    seen("http://h#f/x", "/x")
+    seen("http://h/%41/../b", "/b")
+    seen("HtTpS://h:99999/x", "/x")
+    seen("http:", "")
+    seen("http://", "/")
+    seen("http:/", "")
+    seen("https:?q", "")
+    seen("/\\\\host/p", "///host/p")
+    seen("/w_1/%2e%2e%2fetc", "/w_1/..%2fetc")
+    seen("/w_1%2Ch_2%5F/a%40b", "/w_1%2Ch_2_/a%40b")
+    seen("/w_1/%E2%80%A8", "/w_1/\u{2028}")
+    seen("/w_1/%09%0a%0d%5c%", "/w_1/\u{9}\u{a}\u{d}\\%")
+    seen("/%3C%3E%22%", "/<>\"%")
+    seen("/%#x", "/%")
+    seen("/%?x", "/%")
+    seen("/^", "/^")
+}
+
+test "request_path_text survives hostile targets" {
+    for target in ["", "*", "http:", "http://", "https:?", "/%", "\u{0}", "/\u{0}\u{1}\u{7f}", "/\u{00e9}\u{2028} "] {
+        // Any answer is fine; the point is that none of these traps.
+        assert request_path_text(target).len() < 100
+    }
+    let long = "/"
+    for _ in 0..3000 { long.push("%2/../") }
+    assert request_path_text(long).starts_with("/")
+}

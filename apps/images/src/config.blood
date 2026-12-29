@@ -1,0 +1,124 @@
+namespace images
+
+pub struct ConfigError { message: str }
+
+// The largest integer JavaScript holds exactly; above it v1's numbers were already approximate.
+priv const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991
+
+priv fn env_or(name: str, fallback: str) -> str needs { std.sys.Env } {
+    let value = std.sys.Env.var(name) ?? ""
+    if value.is_empty() { fallback.clone() } else { move value }
+}
+
+priv fn config_error(message: str) -> ConfigError {
+    ConfigError { message: message.clone() }
+}
+
+priv fn env_int(name: str, fallback: str, max: i64) -> i64 needs { std.sys.Env } fails { ConfigError } {
+    let raw = env_or(name, fallback)
+    let n = js_parse_int(raw) ?? -1
+    if n < 0 { fail config_error("$name must be a non-negative integer, got \"$raw\"") }
+    if n > max { fail config_error("$name must be at most $max, got \"$raw\"") }
+    n
+}
+
+priv fn env_u64(name: str, fallback: str) -> u64 needs { std.sys.Env } fails { ConfigError } {
+    env_int(name, fallback, MAX_SAFE_INTEGER)?.to_u64()
+}
+
+priv fn env_port(name: str, fallback: str) -> u16 needs { std.sys.Env } fails { ConfigError } {
+    env_int(name, fallback, 65535)?.to_u64().to_u16()
+}
+
+priv fn env_bool(name: str, fallback: str) -> bool needs { std.sys.Env } fails { ConfigError } {
+    let raw = env_or(name, fallback)
+    match raw {
+        "true" | "1" | "yes" => true,
+        "false" | "0" | "no" => false,
+        _ => fail config_error("$name: invalid boolean value \"$raw\""),
+    }
+}
+
+priv fn env_list(name: str) -> Vec<str> needs { std.sys.Env } {
+    let items: Vec<str> = []
+    for part in env_or(name, "").split(",") {
+        let item: str = part.trim().clone()
+        if !item.is_empty() { items.push(move item) }
+    }
+    items
+}
+
+priv fn env_domains() -> Vec<str> needs { std.sys.Env } fails { ConfigError } {
+    let domains: Vec<str> = []
+    for item in env_list("HTTP_DOMAINS") {
+        let domain = ascii_lower(item)
+        if !is_valid_domain_entry(domain) { fail config_error("Invalid HTTP_DOMAINS entry: $domain") }
+        domains.push(move domain)
+    }
+    domains
+}
+
+priv fn env_cidrs() -> Vec<str> needs { std.sys.Env } fails { ConfigError } {
+    let cidrs = env_list("TRUSTED_PROXY_CIDRS")
+    for cidr in cidrs {
+        if !is_valid_cidr(cidr) { fail config_error("Invalid proxy CIDR: $cidr (TRUSTED_PROXY_CIDRS)") }
+    }
+    cidrs
+}
+
+priv fn env_health_url() -> str needs { std.sys.Env } fails { ConfigError } {
+    let url: str = env_or("HEALTH_IMAGE_URL", "").trim().clone()
+    if !url.is_empty() {
+        let _ = std.url.parse(url) catch { std.Malformed { .. } => fail config_error("Invalid HEALTH_IMAGE_URL: $url") }
+    }
+    url
+}
+
+// v1 documented a URL here; only the host is stored.
+priv fn env_endpoint() -> str needs { std.sys.Env } {
+    let raw = env_or("S3_ENDPOINT", "s3.amazonaws.com")
+    let start: u64 = if raw.starts_with("https://") { 8u64 } else if raw.starts_with("http://") { 7u64 } else { 0u64 }
+    let end = raw.len()
+    while end > start && raw.byte(end - 1) == '/' { end -= 1 }
+    raw[start..end].clone()
+}
+
+priv fn env_max_concurrent() -> u64 needs { std.sys.Env } fails { ConfigError } {
+    let n = env_u64("MAX_CONCURRENT", "3")?
+    if n == 0 { fail config_error("MAX_CONCURRENT: must be at least 1") }
+    n
+}
+
+/// The service configuration from the environment; an empty variable means its default.
+pub fn config_from_env() -> Config needs { std.sys.Env } fails { ConfigError } {
+    Config {
+        port: env_port("PORT", "3000")?,
+        http_domains: env_domains()?,
+        http_max_age: env_u64("HTTP_MAX_AGE", "0")?,
+        fs_dir: env_or("FS_DIR", "./assets/images"),
+        fs_max_age: env_u64("FS_MAX_AGE", "0")?,
+        local_cache_dir: env_or("LOCAL_CACHE_DIR", "./.data/cache"),
+        max_concurrent: env_max_concurrent()?,
+        s3: S3Config {
+            endpoint: env_endpoint(),
+            port: env_port("S3_PORT", "9000")?,
+            use_ssl: env_bool("S3_USE_SSL", "true")?,
+            access_key: env_or("S3_ACCESS_KEY", ""),
+            secret_key: env_or("S3_SECRET_KEY", ""),
+            bucket: env_or("S3_BUCKET", ""),
+        },
+        log_level: env_u64("CONSOLA_LEVEL", "3")?,
+        avif_enabled: env_bool("AVIF_ENABLED", "true")?,
+        kv_path: env_or("KV_PATH", "./.data/kv.db"),
+        kv_max_bytes: env_u64("KV_MAX_BYTES", "52428800")?,
+        ban_strike_threshold: env_u64("BAN_STRIKE_THRESHOLD", "5")?,
+        ban_strike_window_ms: env_u64("BAN_STRIKE_WINDOW_MS", "3600000")?,
+        ban_duration_ms: env_u64("BAN_DURATION_MS", "86400000")?,
+        rate_limit_window_ms: env_u64("RATE_LIMIT_WINDOW_MS", "300000")?,
+        rate_limit_max: env_u64("RATE_LIMIT_MAX", "300")?,
+        trust_cloudflare_ips: env_bool("TRUST_CLOUDFLARE_IPS", "true")?,
+        trusted_proxy_cidrs: env_cidrs()?,
+        health_image_url: env_health_url()?,
+        http_redirect_unallowed: env_bool("HTTP_REDIRECT_UNALLOWED", "false")?,
+    }
+}

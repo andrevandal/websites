@@ -1,0 +1,214 @@
+/// The listener. `pkg/http` hides the peer address, which bans and rate limits need, so this
+/// accepts sockets itself and feeds each one through `http.Conn`.
+namespace images
+
+/// shortcut: one task per connection, at most 4 * 50; move to `http.Reactor` once it exposes the
+/// peer address. `for_n_bounded` runs at most 64 tasks whatever it is asked for, so two nest.
+priv const POOL_GROUPS: u64 = 4
+priv const POOL_GROUP_SIZE: u64 = 50
+priv const HTTP: http.Config = http.Config { idle_ms: 5_000, write_ms: 30_000, max_body: 65_536 }
+
+shareable extern service Socket {
+    fn poll_every(fd: i32, ms: u32) -> i32 = "img_socket_timeout"
+}
+
+pub layer ImageHandler(peer: str, config: Config): http.ConnHandler
+    needs { Kv, Cache, Fetch, Transformer, Jobs, DeepHealth, Slots, std.sys.Fs, std.sys.Clock, std.Log } {
+    fn check_head(_head: http.RequestHead, _rx: [u8], _date: [u8], mut _tx: std.bytes.Bytes) -> bool { true }
+
+    fn handle(req: http.WireRequest, rx: [u8], date: [u8], close: bool, mut tx: std.bytes.Bytes) {
+        let head = req.head
+        let call = Call {
+            method: head.method,
+            target: http.target(rx, head),
+            query: http.query_text(rx, head),
+            peer: peer.clone(),
+            accept: header(rx, head, "accept"),
+            if_none_match: header(rx, head, "if-none-match"),
+            if_modified_since: header(rx, head, "if-modified-since"),
+            cf_connecting_ip: header(rx, head, "cf-connecting-ip"),
+            forwarded_for: last_header(rx, head, "x-forwarded-for"),
+        }
+        http.write_response(mut tx, respond(call, config), date, close, if head.method is .Head { .HeadOnly } else { .Full })
+    }
+}
+
+priv fn header(rx: [u8], head: http.RequestHead, name: str) -> Option<str> {
+    let span = http.header(rx, head, name) catch { std.NotFound { .. } => return .None }
+    let off = span.off.to_u64()
+    match (try http.text(rx, off, off + span.len.to_u64())) { .Ok(v) => .Some(v), .Err(_) => .None }
+}
+
+/// The last of repeated `name` lines: a proxy appends its own after whatever the client sent.
+priv fn last_header(rx: [u8], head: http.RequestHead, name: str) -> Option<str> {
+    let lines = head.headers
+    let last: Option<str> = .None
+    loop {
+        let span = http.header_in(rx, lines, name) catch { std.NotFound { .. } => return last }
+        let at = span.off.to_u64() + span.len.to_u64()
+        last = match (try http.text(rx, span.off.to_u64(), at)) { .Ok(v) => .Some(v), .Err(_) => .None }
+        let end = std.num.min(lines.off.to_u64() + lines.len.to_u64(), rx.len)
+        while at < end && rx[at] != 10 { at += 1 }
+        if at + 1 >= end { return last }
+        lines = std.bytes.Span { off: (at + 1).to_u32(), len: (end - at - 1).to_u32() }
+    }
+}
+
+/// `"`, `<`, `>`, `[`, `]`, `^`, a backtick, `{`, `|` and `}`.
+priv fn needs_escape(b: u8) -> bool {
+    match b {
+        34 | 60 | 62 | 91 | 93 | 94 | 96 | 123 | 124 | 125 => true,
+        _ => false,
+    }
+}
+
+/// Browsers send `[`, `]` and `|` raw and `pkg/http` refuses them, so the request line is
+/// percent-encoded before it is parsed, as v1's URL parser did.
+priv fn escape_request_line(mut c: http.Conn) {
+    if !(c.phase() is .Reading { .. }) { return }
+    let line: Vec<u8> = []
+    let rest: Vec<u8> = []
+    {
+        let rx = c.rx.view_of()
+        let end = c.at
+        let dirty = false
+        while end < rx.len && rx[end] != 10 {
+            dirty = dirty || needs_escape(rx[end])
+            end += 1
+        }
+        if !dirty || end == rx.len { return }
+        line.push_bytes(rx[..c.at])
+        let hex = "0123456789ABCDEF"
+        for i in c.at..end {
+            let b = rx[i]
+            if needs_escape(b) {
+                line.push(37)
+                line.push(hex.byte((b >> 4).to_u64()))
+                line.push(hex.byte((b & 15).to_u64()))
+            } else { line.push(b) }
+        }
+        rest.push_bytes(rx[end..])
+    }
+    line.push_bytes(rest.view_of())
+    c.rx = std.bytes.Bytes.from_vec(move line)
+}
+
+priv fn answer(mut c: http.Conn, draining: std.sync.Atomic<bool>, now: http.Now) needs { http.ConnHandler } {
+    escape_request_line(mut c)
+    if draining.load(.Acquire) {
+        http.received_handler_service_closing(mut c, HTTP, now)
+    } else {
+        http.received_handler_service(mut c, HTTP, now)
+    }
+}
+
+priv fn ip_text(ip: u32) -> str { "${ip >> 24}.${(ip >> 16) & 255}.${(ip >> 8) & 255}.${ip & 255}" }
+
+priv fn drive(fd: std.os.Fd, draining: std.sync.Atomic<bool>)
+    needs { http.ConnHandler, std.sys.Net, std.sys.Clock } fails { std.sys.IoError } {
+    let dates = http.DateCache.new()
+    let c = http.Conn.open(HTTP, dates.now().ms)
+    let shut = false
+    loop {
+        let now = dates.now()
+        match http.interest(c) {
+            .Read => {
+                let got = try std.sys.Net.recv_upto(fd, mut c.rx, 16_384)
+                now = dates.now()
+                match got {
+                    .Ok(0) => return,
+                    .Ok(_) => answer(mut c, draining, now),
+                    .Err(e) if e.kind is .WouldBlock | .TimedOut => {
+                        if draining.load(.Acquire) && c.rx.len() == 0 { return }
+                    },
+                    .Err(e) => fail e,
+                }
+            },
+            .Write => {
+                let n = std.sys.Net.send_from(fd, c.tx, c.sent)?
+                now = dates.now()
+                http.wrote(mut c, n, HTTP, now.ms)
+                if c.owed() { answer(mut c, draining, now) }
+            },
+            .Nothing => return,
+        }
+        http.tick(mut c, HTTP, now)
+        // Tells the peer at once that the answer is over; the rest of `Closing` only drains.
+        if !shut && c.phase() is .Closing { .. } {
+            std.sys.Net.shutdown_write(fd)?
+            shut = true
+        }
+    }
+}
+
+priv fn serve_connection(move fd: std.os.Fd, config: Config, draining: std.sync.Atomic<bool>)
+    needs { Kv, Cache, Fetch, Transformer, Jobs, DeepHealth, Slots, std.sys.Net, std.sys.Fs, std.sys.Clock, std.os.Libc, Socket, std.Log } {
+    defer std.sys.Net.close_quiet(move fd)
+    // Wakes the read every second, so `http.tick` can enforce deadlines and a drain can end it.
+    let _ = Socket.poll_every(fd.borrow().raw_fd(), 1_000)
+    let peer = match (try std.os.peer_addr(fd)) { .Ok(ip) => ip_text(ip), .Err(_) => return }
+    provide { ImageHandler(peer, config) } {
+        try { drive(fd, draining)? } catch {
+            std.sys.IoError { kind, .. } => std.Log.log(.Debug, "app", "connection from $peer ended: $kind")
+        }
+    }
+}
+
+priv fn accept_all(listener: std.os.Fd, conns: std.sync.Channel<std.os.Fd>)
+    needs { std.sys.Net, std.tasks.Tasks, std.Log } {
+    loop {
+        let fd = std.sys.Net.accept(listener) catch {
+            std.sys.IoError { kind, .. } => {
+                // Out of descriptors or a reset handshake: wait, do not spin or exit.
+                if (try std.tasks.sleep(std.time.millis(50))) is .Err(_) { break }
+                std.Log.log(.Warn, "app", "accept failed: $kind")
+                continue
+            }
+        }
+        match move conns.send(move fd) {
+            .Ok(_) => {},
+            .Err(e) => match move e { .Full { item } | .Closed { item } => std.sys.Net.close_quiet(move item) },
+        }
+    }
+}
+
+
+/// Serves until SIGINT or SIGTERM, then lets open requests finish.
+pub fn serve(config: Config)
+    needs {
+        Kv, Cache, Fetch, Transformer, Jobs, JobQueue, DeepHealth, Slots, Socket,
+        std.sys.Net, std.sys.Fs, std.sys.Clock, std.sys.Signals, std.os.Libc, std.tasks.Tasks, std.Log,
+    }
+    fails { std.sys.IoError } {
+    let signals = std.sys.Signals.open([.Int, .Term])?
+    defer signals.close() ?? ()
+    let listener = http.listen_on(http.ANY_ADDR, config.port)?
+    defer std.sys.Net.close_quiet(move listener)
+    let conns = std.sync.Channel.new<std.os.Fd>(1)
+    defer std.sync.Channel.close_drain(move conns) { move fd => std.sys.Net.close_quiet(move fd) }
+    let draining = std.sync.Atomic.new<bool>(false)
+    std.Log.log(.Info, "app", "Images app listening on port ${config.port}")
+    scope {
+        let pool = fork {
+            std.tasks.for_n_bounded(POOL_GROUPS, POOL_GROUPS) { _ =>
+                let _ = std.tasks.for_n_bounded(POOL_GROUP_SIZE, POOL_GROUP_SIZE) { _ =>
+                    loop {
+                        let fd = conns.recv() catch { std.sync.ChannelClosed { .. } => break }
+                        serve_connection(move fd, config, draining)
+                    }
+                }
+            }
+        }
+        let workers = fork { std.tasks.for_n_bounded(config.max_concurrent, config.max_concurrent) { _ => run_worker(config) } }
+        let accepting = fork { accept_all(listener, conns) }
+        let stop = try std.sys.Signals.wait(signals, .None)
+        if stop is .Err(e) { std.Log.log(.Error, "app", "signal wait failed: ${e.kind}") }
+        accepting.cancel()
+        draining.store(true, .Release)
+        std.sync.Channel.close(conns)
+        std.Log.log(.Info, "app", "Stopping: finishing open requests")
+        let _ = pool.join_ok()
+        JobQueue.close()
+        let _ = workers.join_ok()
+    }
+}

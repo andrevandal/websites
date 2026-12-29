@@ -1,0 +1,14 @@
+namespace images
+
+// A ban here is a ban on the reverse proxy, which locks out every visitor.
+priv const PRIVATE_RANGES: [str; 6] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128"]
+
+/// Whether an active ban covers a private or trusted-proxy address.
+pub fn proxy_banned(banned: Vec<str>, trusted: Vec<str>) -> bool {
+    let ranges = trusted.clone()
+    for range in PRIVATE_RANGES { ranges.push(range.clone()) }
+    for ip in banned {
+        if is_in_cidrs(ip, ranges) { return true }
+    }
+    false
+}

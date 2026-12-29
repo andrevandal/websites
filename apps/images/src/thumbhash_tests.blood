@@ -1,0 +1,22 @@
+namespace images
+
+test "placeholder is a PNG of at most 32 px that keeps aspect and colours" {
+    provide { Native } {
+        let out = placeholder_png(png(quadrants(400, 300, 0xffff_ffff)).view_of())?
+        let img = decoded(out.view_of())?
+        assert img.w == 32 && img.h == 23
+        assert pixel(img, 2, 2) & 255 > 150
+        assert (pixel(img, 29, 2) >> 8) & 255 > 150
+    }
+}
+
+test "placeholder keeps transparency and handles a one pixel image" {
+    provide { Native } {
+        let clear = decoded(placeholder_png(png(quadrants(40, 40, 0)).view_of())?.view_of())?
+        assert clear.w == 32 && clear.h == 32
+        assert pixel(clear, 30, 30) >> 24 < 128
+        assert pixel(clear, 2, 2) >> 24 > 200
+        let dot = image.Image { w: 1, h: 1, pixels: [10, 20, 30, 255] }
+        assert decoded(placeholder_png(png(dot).view_of())?.view_of())?.w == 32
+    }
+}

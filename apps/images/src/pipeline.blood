@@ -1,0 +1,163 @@
+/// The still-image pipeline, matching v1's `Bun.Image` path: orient, rotate, flip, resize,
+/// modulate, encode.
+namespace images
+
+/// Largest still source and largest output. A 48 MP phone photo fits.
+priv const MAX_STILL_PIXELS: u64 = 64_000_000
+
+priv fn still_caps() -> image.Caps {
+    image.Caps { max_pixels: MAX_STILL_PIXELS }
+}
+
+/// Requested sides are clamped here so the size arithmetic cannot overflow.
+priv const MAX_SIDE_REQUEST: u64 = 1_000_000
+
+priv fn requested(side: Option<u32>) -> Option<u64> {
+    if side is .Some(v) { .Some(std.num.clamp(v.to_u64(), 1, MAX_SIDE_REQUEST)) } else { .None }
+}
+
+/// `a * b / c` rounded half up, at least 1.
+priv fn scaled(a: u64, b: u64, c: u64) -> u64 {
+    std.num.max((2 * a * b + c) / (2 * c), 1)
+}
+
+priv fn fit_box(sw: u64, sh: u64, w: u64, h: u64, stretch: bool, enlarge: bool) -> (u64, u64) {
+    if stretch {
+        return if !enlarge && (w > sw || h > sh) { (sw, sh) } else { (w, h) }
+    }
+    if !enlarge && w >= sw && h >= sh { return (sw, sh) }
+    if w * sh <= h * sw { (w, scaled(sh, w, sw)) } else { (scaled(sw, h, sh), h) }
+}
+
+/// Output size as `Bun.Image#resize` computes it in v1. `sw` and `sh` are the oriented source
+/// size, `w` and `h` the size after rotation, which is what gets resized.
+priv fn target_size(sw: u32, sh: u32, w: u32, h: u32, m: Modifiers) -> (u64, u64) {
+    let cur_w = w.to_u64()
+    let cur_h = h.to_u64()
+    let stretch = m.mode == .Stretch
+    let enlarge = m.scale == .Both
+    match (requested(m.width), requested(m.height)) {
+        (.Some(rw), .Some(rh)) => fit_box(cur_w, cur_h, rw, rh, stretch, enlarge),
+        // Width alone derives a height from the rotated image, rounding down.
+        (.Some(rw), .None) => fit_box(cur_w, cur_h, rw, std.num.max(cur_h * rw / cur_w, 1), stretch, enlarge),
+        // v1 derives the width from the unrotated source and then stretches.
+        (.None, .Some(rh)) => fit_box(cur_w, cur_h, scaled(sw.to_u64(), rh, sh.to_u64()), rh, true, enlarge),
+        (.None, .None) => (cur_w, cur_h),
+    }
+}
+
+priv fn filter_of(name: Option<str>) -> image.Filter {
+    let n = name ?? ""
+    if n == "nearest" {
+        .Nearest
+    } else if n == "box" {
+        .Box
+    } else if n == "bilinear" || n == "linear" {
+        .Bilinear
+    } else if n == "hamming" {
+        .Hamming
+    } else if n == "cubic" || n == "bicubic" || n == "mitchell" {
+        .Bicubic
+    } else if n == "mks2013" {
+        .Mks2013
+    } else if n == "mks2021" {
+        .Mks2021
+    } else {
+        .Lanczos
+    }
+}
+
+priv fn resize_to(move img: image.Image, w: u64, h: u64, filter: image.Filter) -> image.Image fails { TransformFailed } {
+    if w == img.w.to_u64() && h == img.h.to_u64() { return img }
+    if w > 65_535 || h > 65_535 || w * h > MAX_STILL_PIXELS {
+        fail TransformFailed { reason: "output ${w}x${h} is too large" }
+    }
+    let ow = w.to_u32()
+    let oh = h.to_u32()
+    // `resample` stops at 32 MP, counting its intermediate raster; past that only Lanczos3 is offered.
+    let largest = std.num.max(std.num.max(w, img.w.to_u64()) * std.num.max(h, img.h.to_u64()), 1)
+    try {
+        if largest > image.DEFAULT_MAX_PIXELS {
+            image.resize_with_cap(img, ow, oh, MAX_STILL_PIXELS)?
+        } else {
+            image.resample(img, ow, oh, filter)?
+        }
+    } catch { e => fail codec_error(e) }
+}
+
+priv fn channel(v: f64) -> u8 {
+    std.f64.floor(v + 0.5).to_u8()
+}
+
+/// `Bun.Image#modulate`: saturation mixes with BT.601 luma, then brightness multiplies.
+priv fn modulate(mut img: image.Image, brightness: f64, saturation: f64) {
+    let b = std.num.max(brightness, 0.0)
+    let s = std.num.max(saturation, 0.0)
+    let px = img.pixels.view_of_mut()
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        let r = px[at].to_f64()
+        let g = px[at + 1].to_f64()
+        let bl = px[at + 2].to_f64()
+        let luma = 0.299 * r + 0.587 * g + 0.114 * bl
+        px[at] = channel((luma + (r - luma) * s) * b)
+        px[at + 1] = channel((luma + (g - luma) * s) * b)
+        px[at + 2] = channel((luma + (bl - luma) * s) * b)
+        continue(at + 4)
+    }
+}
+
+/// Decodes a still image as it should be displayed: in sRGB, EXIF orientation applied.
+priv fn decode_oriented(bytes: [u8]) -> image.Image needs { Native } fails { TransformFailed } {
+    let img = try { image.decode(bytes, still_caps())? } catch { e => fail codec_error(e) }
+    to_srgb(mut img, bytes)
+    orient(move img, exif_orientation(bytes))
+}
+
+priv fn transform_still(bytes: [u8], m: Modifiers) -> image.Image needs { Native } fails { TransformFailed } {
+    let img = decode_oriented(bytes)?
+    let sw = img.w
+    let sh = img.h
+    img = orient(move img, rotate_code(m.rotate ?? 0))
+    img = orient(move img, flip_code(m.flip))
+    let (w, h) = target_size(sw, sh, img.w, img.h, m)
+    img = resize_to(move img, w, h, filter_of(m.filter))?
+    if m.brightness is .Some(_) || m.saturation is .Some(_) {
+        modulate(mut img, m.brightness ?? 1.0, m.saturation ?? 1.0)
+    }
+    img
+}
+
+priv fn encode_still(img: image.Image, m: Modifiers) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    try {
+        match m.format {
+            .Png => if m.compression is .Some(level) { encode_png(img, level)? } else { image.png_encode(img)? },
+            .Webp => encode_webp(img, quality(m.quality, 80))?,
+            .Avif => encode_avif(img, quality(m.quality, 50))?,
+            _ => image.jpeg_encode_420(img, quality(m.quality, 80))?,
+        }
+    } catch {
+        image.Error.Malformed | image.Error.Unsupported => fail TransformFailed { reason: "encode failed" },
+        image.Error.PixelLimit { w, h } => fail TransformFailed { reason: "${w}x${h} is too large to encode" },
+        e => fail e,
+    }
+}
+
+priv fn has_second_frame(bytes: [u8]) -> bool fails { image.Error } {
+    let reader = image.gif_open(bytes, still_caps())?
+    image.gif_next(bytes, mut reader)? is .Some(_) && image.gif_next(bytes, mut reader)? is .Some(_)
+}
+
+/// Anything that is not a readable GIF takes the still path, which reports what is wrong with it.
+priv fn is_animated_gif(bytes: [u8]) -> bool {
+    (try has_second_frame(bytes)).ok() ?? false
+}
+
+/// What the transform child runs for `apply`. `m.format` is already resolved.
+priv fn apply_transform(bytes: [u8], m: Modifiers, animated: bool) -> Vec<u8> needs { Native } fails { TransformFailed } {
+    if m.format == .Gif || (animated && is_animated_gif(bytes)) {
+        animate(bytes, m)?
+    } else {
+        encode_still(transform_still(bytes, m)?, m)?
+    }
+}

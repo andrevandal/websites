@@ -1,0 +1,33 @@
+namespace images
+
+test "http_date matches toUTCString" {
+    assert http_date(0) == "Thu, 01 Jan 1970 00:00:00 GMT"
+    assert http_date(1707993000123) == "Thu, 15 Feb 2024 10:30:00 GMT"
+    assert http_date(-1) == "Wed, 31 Dec 1969 23:59:59 GMT"
+    assert http_date(-86400001) == "Tue, 30 Dec 1969 23:59:59 GMT"
+    assert http_date(253402300799999) == "Fri, 31 Dec 9999 23:59:59 GMT"
+    assert http_date(951782400000) == "Tue, 29 Feb 2000 00:00:00 GMT"
+    let _ = http_date(std.i64.MAX)
+    let _ = http_date(std.i64.MIN)
+}
+
+test "cache control has max-age and s-maxage" {
+    assert cache_control(3600) == "public, max-age=3600, s-maxage=3600"
+    assert cache_control(0) == "public, max-age=0, s-maxage=0"
+}
+
+test "conditional requests" {
+    let at: i64 = 1707993000000
+    let etag = "\"abc\""
+    assert is_not_modified(.Some("\"abc\""), .None, etag, at)
+    assert !is_not_modified(.Some("abc"), .None, etag, at)
+    assert !is_not_modified(.None, .None, etag, at)
+    assert is_not_modified(.None, .Some(http_date(at)), etag, at)
+    assert is_not_modified(.None, .Some("2024-02-15T10:30:00Z"), etag, at)
+    assert !is_not_modified(.None, .Some(http_date(at - 1000)), etag, at)
+    // As in v1, a sub-second mtime is newer than the header that named it.
+    assert !is_not_modified(.None, .Some(http_date(at + 5)), etag, at + 5)
+    for bad in ["", "nonsense", "Thu, 99 Feb 2024 99:99:99 GMT", "Thu, 15 Feb 999999999 10:30:00 GMT"] {
+        assert !is_not_modified(.Some(""), .Some(bad.clone()), etag, at)
+    }
+}

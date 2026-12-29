@@ -34,15 +34,11 @@ const coverageConfig: CoverageConfig = {
   thresholds: { functions: 80, lines: 80 },
   projects: {
     images: {
+      // Written in Blood, which reports no lcov: nothing matches here, and the
+      // guard would read a missing entry as dropped coverage.
       include: ["src/**/*.ts"],
       exclude: [...TESTS, ...TYPE_ONLY],
-      allowlist: [
-        { file: "src/cache/backend.ts", issue: "#80" },
-        { file: "src/cache/select.ts", issue: "#80" },
-        { file: "src/handlers/image.ts", issue: "#80" },
-        { file: "src/index.ts", issue: "#80" },
-        { file: "src/transform/placeholder.ts", issue: "#80" },
-      ],
+      allowlist: [],
     },
     "sun-ui": {
       include: ["src/**/*.ts"],

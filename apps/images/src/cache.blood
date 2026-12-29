@@ -1,0 +1,57 @@
+/// The hot tier in `Kv` in front of S3 (`Http` sources) or local disk (`Fs` sources).
+namespace images
+
+/// S3 lookups in flight at once. A slow S3 then costs cache hits, not every connection.
+priv const MAX_S3_LOOKUPS: u64 = 64
+
+pub layer Cache.Tiered(move config: Config): Cache needs { Kv, CurlFfi, std.sys.Fs, std.sys.Clock, std.Log } {
+    let s3: S3Target = cache_s3_target(config)
+    let lookups: std.sync.Semaphore = std.sync.Semaphore.new(MAX_S3_LOOKUPS)
+
+    fn get(kind: SourceKind, key: str, format: str, source_mtime_ms: Option<i64>) -> Option<Entry> {
+        if Kv.get("$key.$format") is .Some(hot) {
+            let stale = match (source_mtime_ms, hot.last_modified_ms) {
+                (.Some(source), .Some(cached)) => source > cached,
+                _ => false,
+            }
+            if !stale {
+                return .Some(Entry {
+                    bytes: hot.value.clone(),
+                    etag: hot.etag.clone() ?? "",
+                    last_modified_ms: hot.last_modified_ms ?? 0,
+                })
+            }
+        }
+        let found = match kind {
+            .Fs => local_get(config.local_cache_dir, key, format, source_mtime_ms),
+            .Http => {
+                if !lookups.try_acquire_one() { return .None }
+                defer lookups.release(1)
+                s3_get(s3, key, format)
+            },
+        }
+        if found is .Some(entry) {
+            hot_put(config.kv_max_bytes, "$key.$format", entry.bytes, entry.etag, entry.last_modified_ms)
+        }
+        found
+    }
+
+    fn put(kind: SourceKind, key: str, format: str, bytes: [u8]) fails { CacheFailed } {
+        match kind {
+            .Fs => local_put(config.local_cache_dir, key, format, bytes)?,
+            .Http => s3_put(s3, key, format, bytes)?,
+        }
+        let now_ms = std.sys.Clock.wall().ns / 1_000_000
+        hot_put(config.kv_max_bytes, "$key.$format", bytes, "\"${bytes.len()}-$now_ms\"", now_ms)
+    }
+}
+
+priv fn cache_s3_target(config: Config) -> S3Target needs { CurlFfi, std.Log } {
+    s3_target(config.s3)
+}
+
+/// Entries above half the budget stay out, so one large transform can't flush the rest.
+priv fn hot_put(kv_max_bytes: u64, key: str, bytes: [u8], etag: str, last_modified_ms: i64) needs { Kv } {
+    if bytes.len() > kv_max_bytes / 2 { return }
+    Kv.set(key, bytes, .None, .Some(etag.clone()), .Some(last_modified_ms))
+}
