@@ -337,8 +337,9 @@ const { posts, hasGrid = false } = Astro.props
           slide.style.transform = `translateY(${(i - clamped) * 100}%)`
         })
       }
-      // Full when the section ends and the post grid begins.
-      const done = Math.min(1, Math.max(0, scrolled / section.offsetHeight))
+      // Full on the last slide; a lone slide has nothing left to scroll.
+      const span = last * height
+      const done = span > 0 ? Math.min(1, Math.max(0, scrolled / span)) : 1
       if (progressBar) progressBar.style.transform = `scaleX(${done})`
     }
 
