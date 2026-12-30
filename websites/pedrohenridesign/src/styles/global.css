@@ -28,9 +28,6 @@
   --color-green-600: #76b236;
   --color-green-950: #1c2c00;
 
-  --color-violet-*: initial;
-  --color-violet: #ff99d9;
-
   --color-link: #055fc8;
   --color-success: #009959;
   --color-error: #d44431;
@@ -70,6 +67,12 @@ html {
 a,
 button {
   touch-action: manipulation;
+}
+
+/* The open mobile menu holds the page still behind it. */
+html:has(#menu-button[aria-expanded="true"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Figma prototype: every navigation dissolves in 250ms ease-out. */
@@ -115,6 +118,96 @@ button {
   }
 }
 
+/* Highlight for a few words of a title: a brand green gradient, 50% opacity to
+   full, laid over the title colour (offwhite), so no dark background shows
+   through the text.
+   `box-decoration-break` restarts the gradient on each line of a wrapped
+   highlight. Without `background-clip: text` the text keeps its colour. */
+@utility text-gradient {
+  color: var(--color-offwhite);
+  background-color: var(--color-offwhite);
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-green) 50%, transparent),
+    var(--color-green)
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+
+/* A soft lime light: its alpha (`--glow-a`, at the centre) falls along an
+   eased curve over eleven stops, not a straight line: a two- or three-stop
+   gradient shows a visible edge and banding. Size and place it on the element. */
+@utility glow-lime {
+  --glow-a: 19%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-green) calc(var(--glow-a) * 1), transparent)
+      0%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.96),
+        transparent
+      )
+      10%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.86),
+        transparent
+      )
+      20%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.72),
+        transparent
+      )
+      30%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.56),
+        transparent
+      )
+      40%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.4),
+        transparent
+      )
+      50%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.26),
+        transparent
+      )
+      60%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.15),
+        transparent
+      )
+      70%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.07),
+        transparent
+      )
+      80%,
+    color-mix(
+        in srgb,
+        var(--color-green) calc(var(--glow-a) * 0.02),
+        transparent
+      )
+      90%,
+    transparent
+  );
+}
+
 @utility intro-portrait {
   animation: intro-portrait 900ms var(--ease-out) 260ms both;
 
@@ -157,6 +250,27 @@ button {
     transition-delay: calc(var(--i, 0) * 150ms + 800ms);
   }
 
+  /* A dot on the rule, one per step: pops in once the rule has reached it
+     (`--d` is how long that takes, from the rule's start). */
+  html.js .step-dot {
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 300ms ease,
+      scale 400ms var(--ease-out),
+      background-color 250ms ease,
+      box-shadow 250ms ease;
+    /* Only the entrance waits; the green states answer at once. */
+    transition-delay:
+      calc(var(--i, 0) * 150ms + 150ms + var(--d, 0ms)),
+      calc(var(--i, 0) * 150ms + 150ms + var(--d, 0ms)), 0s, 0s;
+  }
+
+  html.js [data-animate][data-visible] .step-dot {
+    opacity: 1;
+    scale: 1;
+  }
+
   html.js [data-animate][data-visible] .step-line {
     scale: 1;
   }
@@ -173,6 +287,11 @@ button {
     html.js .step-line {
       scale: none;
       opacity: 0;
+      transition: opacity 600ms ease;
+    }
+
+    html.js .step-dot {
+      scale: none;
       transition: opacity 600ms ease;
     }
 
