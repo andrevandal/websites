@@ -62,107 +62,109 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     <label id="menu-button" for="menu-opened">
       <span class="icon"></span>
     </label>
-    <ul id="menu">
-      {links.map(link =>
-        link.children.length === 0 ? (
-          <li>
-            <Button
-              as="a"
-              variant="secondary-inverted"
-              block
-              href={link.href}
-              target={link.target}
-              class="nav-link text-left xl:h-10"
-            >
-              {link.label}
-            </Button>
-          </li>
-        ) : (
-          <>
-            <li class="hidden xl:block">
+    <div id="menu-wrap">
+      <ul id="menu">
+        {links.map(link =>
+          link.children.length === 0 ? (
+            <li>
               <Button
-                as="button"
-                type="button"
+                as="a"
                 variant="secondary-inverted"
                 block
-                iconName="chevron-right"
+                href={link.href}
+                target={link.target}
                 class="nav-link text-left xl:h-10"
-                data-toggle-row={link.id}
-                aria-expanded="false"
-                aria-controls={`row-${link.id}`}
               >
                 {link.label}
               </Button>
             </li>
-            <NavGroup link={link} />
-          </>
-        )
-      )}
-      {more.length > 0 && (
-        <li class="hidden xl:block">
-          <Button
-            as="button"
-            type="button"
-            variant="secondary-inverted"
-            block
-            iconName="chevron-right"
-            class="nav-link text-left xl:h-10"
-            data-toggle-row="more"
-            aria-expanded="false"
-            aria-controls="row-more"
-          >
-            Mais Categorias
-          </Button>
-        </li>
-      )}
-      {more.map(link =>
-        link.children.length > 0 ? (
-          <NavGroup link={link} />
-        ) : (
-          <li class="xl:hidden">
+          ) : (
+            <>
+              <li class="hidden xl:block">
+                <Button
+                  as="button"
+                  type="button"
+                  variant="secondary-inverted"
+                  block
+                  iconName="chevron-right"
+                  class="nav-link text-left xl:h-10"
+                  data-toggle-row={link.id}
+                  aria-expanded="false"
+                  aria-controls={`row-${link.id}`}
+                >
+                  {link.label}
+                </Button>
+              </li>
+              <NavGroup link={link} />
+            </>
+          )
+        )}
+        {more.length > 0 && (
+          <li class="hidden xl:block">
             <Button
-              as="a"
+              as="button"
+              type="button"
               variant="secondary-inverted"
               block
-              href={link.href}
-              class="nav-link text-left"
+              iconName="chevron-right"
+              class="nav-link text-left xl:h-10"
+              data-toggle-row="more"
+              aria-expanded="false"
+              aria-controls="row-more"
             >
-              {link.label}
+              Mais Categorias
             </Button>
           </li>
-        )
-      )}
-      <li class="nav-cta-item" data-cta-variant={ctaVariant}>
-        {cta.kind === "whatsapp" ? (
-          <Button
-            as="a"
-            variant={variant === "green" ? "secondary" : "primary"}
-            block
-            centered
-            href={buildWhatsAppLink(
-              "Olá, Bruna! Quero ser sua aluna(o) de inglês."
-            )}
-            class="nav-cta track-conversion xl:h-10"
-            data-lead-type="whatsapp"
-            data-button-location="header"
-            iconName="whatsapp"
-          >
-            Seja Aluno!
-          </Button>
-        ) : (
-          <Button
-            as="a"
-            variant={ctaVariant === "green" ? "secondary" : "primary"}
-            block
-            centered
-            href={cta.href}
-            class="nav-cta xl:h-10"
-          >
-            {cta.label}
-          </Button>
         )}
-      </li>
-    </ul>
+        {more.map(link =>
+          link.children.length > 0 ? (
+            <NavGroup link={link} />
+          ) : (
+            <li class="xl:hidden">
+              <Button
+                as="a"
+                variant="secondary-inverted"
+                block
+                href={link.href}
+                class="nav-link text-left"
+              >
+                {link.label}
+              </Button>
+            </li>
+          )
+        )}
+        <li class="nav-cta-item" data-cta-variant={ctaVariant}>
+          {cta.kind === "whatsapp" ? (
+            <Button
+              as="a"
+              variant={variant === "green" ? "secondary" : "primary"}
+              block
+              centered
+              href={buildWhatsAppLink(
+                "Olá, Bruna! Quero ser sua aluna(o) de inglês."
+              )}
+              class="nav-cta track-conversion xl:h-10"
+              data-lead-type="whatsapp"
+              data-button-location="header"
+              iconName="whatsapp"
+            >
+              Seja Aluno!
+            </Button>
+          ) : (
+            <Button
+              as="a"
+              variant={ctaVariant === "green" ? "secondary" : "primary"}
+              block
+              centered
+              href={cta.href}
+              class="nav-cta xl:h-10"
+            >
+              {cta.label}
+            </Button>
+          )}
+        </li>
+      </ul>
+    </div>
   </div>
   {rowLinks.map(link => (
     <div id={`row-${link.id}`} data-category-row class="border-t px-8 py-6">
@@ -255,9 +257,16 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     @apply -top-2;
   }
 
+  /* Mobile: the wrapper animates its row from 0fr to 1fr, so the panel opens
+     and closes to its real height. Its top margin is constant, so nothing
+     jumps when the menu closes. At xl the wrapper drops out of the layout. */
+  #menu-wrap {
+    @apply col-span-2 mt-4 grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out xl:contents;
+  }
+
   #menu {
-    @apply col-span-2 clear-both box-border flex max-h-0 flex-col gap-2 overflow-hidden transition-[max-height] duration-200 ease-out will-change-auto;
-    @apply xl:mt-0 xl:max-h-fit xl:flex-row xl:items-center xl:gap-x-0 xl:overflow-visible xl:pt-0;
+    @apply box-border flex min-h-0 flex-col gap-2 overflow-hidden;
+    @apply xl:flex-row xl:items-center xl:gap-x-0 xl:overflow-visible;
   }
 
   #menu > .nav-cta-item {
@@ -373,15 +382,25 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     background-color: var(--navigation-cta);
   }
 
-  #menu-opened:checked ~ #menu {
-    @apply mt-4 max-h-[calc(100dvh-72px)] overflow-y-auto pt-2 pb-6 xl:mt-0 xl:max-h-fit xl:overflow-visible xl:p-0;
+  #menu-opened:checked ~ #menu-wrap {
+    grid-template-rows: 1fr;
   }
 
   /* Mobile: a full-width panel under the header bar, plain left-aligned links
      with a hairline between them, and a full-width CTA. */
   @media (max-width: 79.99rem) {
-    #navigation:has(#menu-opened:checked) > div:first-child {
+    #navigation > div:first-child {
       padding-bottom: 0;
+    }
+
+    #menu-opened:checked ~ #menu-wrap #menu {
+      max-height: calc(100dvh - 72px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    #navigation[data-variant] #menu > :global(li:first-child) {
+      margin-top: 0.5rem;
     }
 
     /* The shadow paints the panel edge to edge. The clip keeps it from
@@ -488,6 +507,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
 
     #navigation[data-variant] #menu > .nav-cta-item {
       margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
     }
 
     #navigation[data-variant] #menu :global(.nav-cta) {
@@ -501,6 +521,12 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   @media (min-width: 80rem) {
     #menu-scrim {
       display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #menu-wrap {
+      transition: none;
     }
   }
 
