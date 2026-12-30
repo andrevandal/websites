@@ -63,7 +63,7 @@ const { posts, hasGrid = false } = Astro.props
             <div class="my-auto flex flex-col gap-4 bg-white/85 px-4 py-6 text-center lg:w-[493px] lg:gap-6 lg:bg-transparent lg:p-0 lg:text-left">
               <Heading
                 as="h2"
-                class="text-tobago hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold lg:text-[2.5rem]"
+                class="text-tobago font-serif text-2xl leading-[1.2] font-bold transition-opacity duration-200 hover:opacity-70 group-focus-visible:opacity-70 lg:w-fit lg:text-[2.5rem]"
               >
                 {post.data.title}
               </Heading>
@@ -90,7 +90,7 @@ const { posts, hasGrid = false } = Astro.props
           type="button"
           data-carousel-next
           aria-label="Próximo destaque"
-          class="featured-next bg-tobago/80 pointer-events-auto cursor-pointer self-center rounded-full text-white backdrop-blur-sm transition-transform duration-150 active:scale-95 lg:self-start"
+          class="featured-next bg-tobago/45 pointer-events-auto cursor-pointer self-center rounded-full text-white backdrop-blur-sm transition-transform duration-150 active:scale-95 lg:self-start"
         >
           <span class="featured-chevron">
             <SunIcon
@@ -142,8 +142,9 @@ const { posts, hasGrid = false } = Astro.props
     display: block;
   }
 
-  /* Nudge down, then rest: the pause keeps it a hint, not a spinner. */
-  :global(.js) .featured-chevron {
+  /* Nudge the whole badge down, then rest: the pause keeps it a hint, not a
+     spinner. `translate` stays independent of the press `scale`. */
+  :global(.js) .featured-next {
     animation: featured-nudge 1.8s ease-in-out infinite;
   }
 
@@ -151,10 +152,10 @@ const { posts, hasGrid = false } = Astro.props
     0%,
     60%,
     100% {
-      transform: translateY(0);
+      translate: 0 0;
     }
     30% {
-      transform: translateY(5px);
+      translate: 0 8px;
     }
   }
 
@@ -219,7 +220,7 @@ const { posts, hasGrid = false } = Astro.props
       transition: none;
     }
 
-    :global(.js) .featured-chevron {
+    :global(.js) .featured-next {
       animation: featured-pulse 1.8s ease-in-out infinite;
     }
   }
