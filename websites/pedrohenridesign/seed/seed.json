@@ -581,7 +581,7 @@
           "hero_secondary_label": "Solicitar proposta",
           "contact_url": "https://wa.me/5511965712919",
           "nav_contact_label": "Contato",
-          "cta_title": "Faça do design sua vantagem competitiva.",
+          "cta_title": "Faça do design sua *vantagem competitiva.*",
           "cta_text": "Conte sobre o seu negócio e receba uma proposta.",
           "cta_button_label": "Solicite uma proposta"
         },
@@ -630,7 +630,7 @@
           },
           "showcase": 1,
           "cta_text": "Portfólio completo",
-          "tagline": "A forma como sua marca é reconhecida, lembrada e escolhida.",
+          "tagline": "A forma como sua marca é *reconhecida, lembrada e escolhida.*",
           "process": [
             {
               "_type": "process_stage",
@@ -688,7 +688,7 @@
           },
           "showcase": 2,
           "cta_text": "Portfólio completo",
-          "tagline": "Sua marca no ambiente onde a decisão de compra acontece.",
+          "tagline": "Sua marca no ambiente onde a *decisão de compra* acontece.",
           "process": [
             {
               "_type": "process_stage",
