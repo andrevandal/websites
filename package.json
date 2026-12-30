@@ -79,12 +79,12 @@
         "@tailwindcss/typography": "^0.5.20"
       },
       "astro": {
-        "astro": "^7.5.1",
+        "astro": "^7.5.3",
         "@astrojs/cloudflare": "^15.0.0",
         "@astrojs/check": "^0.9.12",
         "@astro-community/astro-embed-youtube": "^0.5.10",
         "@astrojs/ts-plugin": "^1.11.1",
-        "astro-iconset": "^0.0.6"
+        "astro-iconset": "^0.0.7"
       },
       "svelte": {
         "svelte": "^5.61.1",
