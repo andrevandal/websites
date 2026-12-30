@@ -132,7 +132,7 @@ updates:
     cooldown:
       default-days: 7
     # Most actions are pinned to a major tag (actions/checkout@v7), so their
-    # updates are major bumps. moonrepo/setup-toolchain and
+    # updates are major bumps. titon/setup-toolchain and
     # Infisical/secrets-action are pinned to exact versions and also get minor
     # and patch bumps. One PR for all of them keeps this quiet.
     groups:

@@ -4,7 +4,19 @@ description: "Install Node.js and bun, then install dependencies"
 runs:
   using: "composite"
   steps:
-    - uses: "moonrepo/setup-toolchain@v0.6.5"
+    # The moonrepo organization became titon, and ghcr.io does not redirect
+    # images, so the built-in plugin address of moon 2.6.10 and proto 0.65.0 is
+    # gone. Remove once both pinned versions default to the new address.
+    # https://moonrepo.dev/blog/titon-github-rename
+    - name: Use the renamed plugin registry
+      shell: bash
+      run: |
+        {
+          echo "MOON_BUILTIN_REGISTRY_NAMESPACE=titon"
+          echo "PROTO_BUILTIN_REGISTRY_NAMESPACE=titon"
+        } >> "$GITHUB_ENV"
+
+    - uses: "titon/setup-toolchain@v0.6.5"
       with:
         auto-install: true
         cache-base: main
