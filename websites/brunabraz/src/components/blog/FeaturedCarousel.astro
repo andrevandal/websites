@@ -67,10 +67,10 @@ const { posts, hasGrid = false } = Astro.props
               >
                 {post.data.title}
               </Heading>
-              <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29] lg:text-2xl lg:leading-[1.4]">
+              <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.5] lg:text-2xl">
                 {postExcerpt(post.data)}
               </p>
-              <span class="text-brown-leather hover:link-underline-dotted group-focus-visible:link-underline-dotted font-sans text-sm font-medium tracking-widest uppercase xl:w-fit">
+              <span class="text-brown-leather font-sans text-sm font-medium tracking-widest uppercase transition-opacity duration-200 group-focus-visible:opacity-70 hover:opacity-70 xl:w-fit">
                 Continuar lendo →
               </span>
             </div>
