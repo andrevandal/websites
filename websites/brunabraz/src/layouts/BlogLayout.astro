@@ -4,9 +4,9 @@ import Navigation from "@components/Navigation.astro"
 import { loadBlogNavigation } from "@/cms/nav"
 import type { ComponentProps } from "astro/types"
 
-type Props = ComponentProps<typeof Layout>
+type Props = ComponentProps<typeof Layout> & { progress?: boolean }
 
-const { props } = Astro
+const { progress = false, ...props } = Astro.props
 const { links, more } = await loadBlogNavigation()
 ---
 
@@ -18,6 +18,7 @@ const { links, more } = await loadBlogNavigation()
     home={{ href: "/blog", label: "Blog" }}
     cta={{ kind: "link", label: "Meu site", href: "/", variant: "green" }}
     opaque
+    progress={progress}
   />
   <main class="pt-18">
     <slot />

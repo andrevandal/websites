@@ -20,6 +20,7 @@ type Props = {
         variant?: "brown" | "green"
       }
   opaque?: boolean
+  progress?: boolean
 }
 
 const {
@@ -30,6 +31,7 @@ const {
   home = { href: "/", label: "Página Inicial" },
   cta,
   opaque = false,
+  progress = false,
 } = Astro.props
 
 const rowLinks = links.filter(link => link.children.length > 0)
@@ -243,19 +245,21 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       </div>
     </div>
   )}
-  <div
-    class:list="absolute"
-    data-document-progress
-    data-visible="false"
-    role="progressbar"
-    aria-label="Progresso da página"
-    aria-valuemin="0"
-    aria-valuemax="100"
-    aria-valuenow="0"
-    aria-hidden="true"
-  >
-    <span data-document-progress-bar></span>
-  </div>
+  {progress && (
+    <div
+      class:list="absolute"
+      data-document-progress
+      data-visible="false"
+      role="progressbar"
+      aria-label="Progresso da página"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      aria-hidden="true"
+    >
+      <span data-document-progress-bar></span>
+    </div>
+  )}
 </nav>
 <style>
   @reference "../styles/global.css";
@@ -423,17 +427,31 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     @apply opacity-100;
   }
 
+  /* Scroll-linked: no transition, so the bar tracks the scroll 1:1. Only
+     transform changes per frame, which keeps it off layout and paint. */
   [data-document-progress-bar] {
     display: block;
-    width: 0;
+    width: 100%;
     height: 100%;
     background-color: var(--navigation-progress);
-    transition: width 200ms ease-out;
+    transform: scaleX(0);
+    transform-origin: left;
+    will-change: transform;
   }
 
-  #navigation[data-variant] :global(.nav-link:hover),
+  /* Links only recolor the text; the CTA also swaps its background. */
   #navigation[data-variant] :global(.nav-link:focus-visible),
-  #navigation[data-variant] :global(.nav-link[aria-expanded="true"]),
+  #navigation[data-variant] :global(.nav-link[aria-expanded="true"]) {
+    color: var(--color-light-mushroom);
+  }
+
+  /* Touch fires :hover on tap and leaves the link stuck yellow. */
+  @media (hover: hover) and (pointer: fine) {
+    #navigation[data-variant] :global(.nav-link:hover) {
+      color: var(--color-light-mushroom);
+    }
+  }
+
   #navigation[data-variant] :global(.nav-cta:not(:disabled):hover),
   #navigation[data-variant] :global(.nav-cta:focus-visible) {
     background-color: var(--navigation-hover);
@@ -486,7 +504,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
         progress.dataset.visible = String(isActive)
         progress.setAttribute("aria-hidden", String(!isActive))
         progress.setAttribute("aria-valuenow", String(Math.round(percentage)))
-        progressBar.style.width = `${percentage}%`
+        progressBar.style.transform = `scaleX(${percentage / 100})`
       }
     }
 
