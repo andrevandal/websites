@@ -57,7 +57,7 @@ const imageUrl =
   )}
 
   <a href={`/blog/${post.id}`} class="group w-fit">
-    <h3 class="text-tobago group-hover:link-underline-dotted group-focus-visible:link-underline-dotted font-serif text-2xl leading-[1.2] font-bold">
+    <h3 class="text-tobago font-serif text-2xl leading-[1.2] font-bold transition-opacity duration-200 group-hover:opacity-70 group-focus-visible:opacity-70">
       {post.data.title}
     </h3>
   </a>
@@ -76,14 +76,14 @@ const imageUrl =
   </div>
 
   {excerpt && (
-    <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.29]">
+    <p class="text-brown-leather line-clamp-4 font-sans text-base leading-[1.5]">
       {excerpt}
     </p>
   )}
 
   <a
     href={`/blog/${post.id}`}
-    class="text-brown-leather hover:link-underline-dotted focus-visible:link-underline-dotted mt-auto w-fit font-sans text-sm font-medium tracking-widest uppercase"
+    class="text-brown-leather mt-auto w-fit font-sans text-sm font-medium tracking-widest uppercase transition-opacity duration-200 hover:opacity-70 focus-visible:opacity-70"
   >
     Continuar lendo →
   </a>

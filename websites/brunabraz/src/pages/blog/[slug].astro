@@ -30,6 +30,7 @@ const seo = getSeoMeta(post, {
 ---
 
 <BlogLayout
+  progress
   title={seo.title}
   description={seo.description ?? postExcerpt(post.data)}
   image={seo.ogImage ?? ""}

@@ -1,0 +1,56 @@
+---
+import type { NavLink } from "@/cms/nav"
+import Button from "./Button.astro"
+
+// Mobile accordion for a category with subcategories. The row toggles the
+// list; the last entry links to the parent category itself.
+type Props = { link: NavLink }
+
+const { link } = Astro.props
+const listId = `sub-${link.id}`
+---
+
+<li class="xl:hidden">
+  <Button
+    as="button"
+    type="button"
+    variant="secondary-inverted"
+    block
+    iconName="chevron-right"
+    class="nav-link nav-group-toggle text-left"
+    data-toggle-sub
+    aria-expanded="false"
+    aria-controls={listId}
+  >
+    {link.label}
+  </Button>
+  <div id={listId} class="nav-sub">
+    <ul>
+      {link.children.map(child => (
+        <li>
+          <Button
+            as="a"
+            variant="secondary-inverted"
+            block
+            href={child.href}
+            class="nav-link text-left"
+          >
+            {child.label}
+          </Button>
+        </li>
+      ))}
+      <li>
+        <Button
+          as="a"
+          variant="secondary-inverted"
+          block
+          href={link.href}
+          iconName="arrow-right"
+          class="nav-link nav-see-all text-left"
+        >
+          Ver tudo em {link.label}
+        </Button>
+      </li>
+    </ul>
+  </div>
+</li>

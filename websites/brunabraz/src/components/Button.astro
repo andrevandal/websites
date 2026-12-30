@@ -4,7 +4,12 @@ import type { ButtonProps } from "@vandal-websites/sun-ui/astro"
 import { cn } from "@vandal-websites/sun-ui"
 
 type Variant = "primary" | "secondary" | "secondary-inverted"
-type AllowedIcons = "globe-outline" | "whatsapp" | "chevron-right"
+type AllowedIcons =
+  | "globe-outline"
+  | "whatsapp"
+  | "chevron-right"
+  | "arrow-right"
+  | "plus"
 
 type Props = ButtonProps & {
   variant?: Variant

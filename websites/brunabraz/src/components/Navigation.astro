@@ -4,11 +4,15 @@ import { getSecret } from "astro:env/server"
 import type { NavLink } from "@/cms/nav"
 import { buildWhatsAppLink } from "@/data/whatsapp"
 import Button from "./Button.astro"
+import NavGroup from "./NavGroup.astro"
 
 type Props = {
   variant?: "brown" | "green"
   links: NavLink[]
+  /** Categories past the server-side split; the script re-splits by width. */
   more?: NavLink[]
+  /** Fit as many categories in the bar as the width allows; the rest go under "Mais". */
+  fit?: boolean
   align?: "end" | "center"
   home?: { href: string; label: string }
   cta:
@@ -20,19 +24,25 @@ type Props = {
         variant?: "brown" | "green"
       }
   opaque?: boolean
+  progress?: boolean
 }
 
 const {
   variant = "brown",
   links,
   more = [],
+  fit = false,
   align = "end",
   home = { href: "/", label: "Página Inicial" },
   cta,
   opaque = false,
+  progress = false,
 } = Astro.props
 
-const rowLinks = links.filter(link => link.children.length > 0)
+// Every category is rendered in the bar; the script hides the ones that do not
+// fit. Without it, the first `links.length` stay and the rest go under "Mais".
+const all = [...links, ...more]
+const rowLinks = all.filter(link => link.children.length > 0)
 const ctaVariant = (cta.kind === "link" && cta.variant) || variant
 ---
 
@@ -59,158 +69,116 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     <label id="menu-button" for="menu-opened">
       <span class="icon"></span>
     </label>
-    <ul id="menu">
-      {links.map(link =>
-        link.children.length === 0 ? (
-          <li>
-            <Button
-              as="a"
-              variant="secondary-inverted"
-              block
-              href={link.href}
-              target={link.target}
-              class="nav-link text-left xl:h-10"
+    <div id="menu-wrap">
+      <ul id="menu">
+        {all.map((link, index) =>
+          link.children.length === 0 ? (
+            <li
+              data-nav-item
+              data-overflow={index >= links.length ? "" : undefined}
             >
-              {link.label}
-            </Button>
-          </li>
-        ) : (
-          <>
-            <li class="hidden xl:block">
-              <Button
-                as="button"
-                type="button"
-                variant="secondary-inverted"
-                block
-                iconName="chevron-right"
-                class="nav-link text-left xl:h-10"
-                data-toggle-row={link.id}
-                aria-expanded="false"
-                aria-controls={`row-${link.id}`}
-              >
-                {link.label}
-              </Button>
-            </li>
-            <li class="xl:hidden">
               <Button
                 as="a"
                 variant="secondary-inverted"
                 block
                 href={link.href}
-                class="nav-link text-left"
+                target={link.target}
+                class="nav-link text-left xl:h-10"
               >
                 {link.label}
               </Button>
-              <ul class="mt-2 flex flex-col gap-2 pl-6">
-                {link.children.map(child => (
-                  <li>
-                    <Button
-                      as="a"
-                      variant="secondary-inverted"
-                      block
-                      href={child.href}
-                      class="nav-link text-left"
-                    >
-                      {child.label}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
             </li>
-          </>
-        )
-      )}
-      {more.length > 0 && (
-        <li class="hidden xl:block">
-          <Button
-            as="button"
-            type="button"
-            variant="secondary-inverted"
-            block
-            iconName="chevron-right"
-            class="nav-link text-left xl:h-10"
-            data-toggle-row="more"
-            aria-expanded="false"
-            aria-controls="row-more"
+          ) : (
+            <>
+              <li
+                class="hidden xl:block"
+                data-nav-item
+                data-overflow={index >= links.length ? "" : undefined}
+              >
+                <Button
+                  as="button"
+                  type="button"
+                  variant="secondary-inverted"
+                  block
+                  iconName="chevron-right"
+                  class="nav-link text-left xl:h-10"
+                  data-toggle-row={link.id}
+                  aria-expanded="false"
+                  aria-controls={`row-${link.id}`}
+                >
+                  {link.label}
+                </Button>
+              </li>
+              <NavGroup link={link} />
+            </>
+          )
+        )}
+        {fit && (
+          <li
+            class="hidden xl:block"
+            data-nav-more
+            data-empty={more.length === 0 ? "" : undefined}
           >
-            Mais Categorias
-          </Button>
-        </li>
-      )}
-      {more.map(link => (
-        <li class="xl:hidden">
-          <Button
-            as="a"
-            variant="secondary-inverted"
-            block
-            href={link.href}
-            class="nav-link text-left"
-          >
-            {link.label}
-          </Button>
-          {link.children.length > 0 && (
-            <ul class="mt-2 flex flex-col gap-2 pl-6">
-              {link.children.map(child => (
-                <li>
-                  <Button
-                    as="a"
-                    variant="secondary-inverted"
-                    block
-                    href={child.href}
-                    class="nav-link text-left"
-                  >
-                    {child.label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <Button
+              as="button"
+              type="button"
+              variant="secondary-inverted"
+              block
+              iconName="plus"
+              class="nav-link text-left xl:h-10"
+              data-toggle-row="more"
+              aria-expanded="false"
+              aria-controls="row-more"
+            >
+              Mais Categorias
+            </Button>
+          </li>
+        )}
+        <li class="nav-cta-item" data-cta-variant={ctaVariant}>
+          {cta.kind === "whatsapp" ? (
+            <Button
+              as="a"
+              variant={variant === "green" ? "secondary" : "primary"}
+              block
+              centered
+              href={buildWhatsAppLink(
+                "Olá, Bruna! Quero ser sua aluna(o) de inglês."
+              )}
+              class="nav-cta track-conversion xl:h-10"
+              data-lead-type="whatsapp"
+              data-button-location="header"
+              iconName="whatsapp"
+            >
+              Seja Aluno!
+            </Button>
+          ) : (
+            <Button
+              as="a"
+              variant={ctaVariant === "green" ? "secondary" : "primary"}
+              block
+              centered
+              href={cta.href}
+              class="nav-cta xl:h-10"
+            >
+              {cta.label}
+            </Button>
           )}
         </li>
-      ))}
-      <li class="nav-cta-item" data-cta-variant={ctaVariant}>
-        {cta.kind === "whatsapp" ? (
-          <Button
-            as="a"
-            variant={variant === "green" ? "secondary" : "primary"}
-            block
-            centered
-            href={buildWhatsAppLink(
-              "Olá, Bruna! Quero ser sua aluna(o) de inglês."
-            )}
-            class="nav-cta track-conversion xl:h-10"
-            data-lead-type="whatsapp"
-            data-button-location="header"
-            iconName="whatsapp"
-          >
-            Seja Aluno!
-          </Button>
-        ) : (
-          <Button
-            as="a"
-            variant={ctaVariant === "green" ? "secondary" : "primary"}
-            block
-            centered
-            href={cta.href}
-            class="nav-cta xl:h-10"
-          >
-            {cta.label}
-          </Button>
-        )}
-      </li>
-    </ul>
+      </ul>
+    </div>
   </div>
   {rowLinks.map(link => (
-    <div id={`row-${link.id}`} data-category-row class="border-t px-8 py-6">
-      <div class="container">
+    <div id={`row-${link.id}`} data-category-row class="border-t px-8">
+      <div class="container min-h-0 overflow-hidden">
         <Button
           as="a"
           variant="secondary-inverted"
           href={link.href}
-          class="nav-link text-left xl:h-10"
+          class="nav-link nav-row-parent mt-6 text-left xl:h-10"
         >
           {link.label}
         </Button>
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="mt-1 mb-7 flex flex-wrap gap-x-10 gap-y-1">
           {link.children.map(child => (
             <Button
               as="a"
@@ -225,37 +193,62 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       </div>
     </div>
   ))}
-  {more.length > 0 && (
-    <div id="row-more" data-category-row class="border-t px-8 py-6">
-      <div class="container">
-        <div class="flex flex-wrap gap-2">
-          {more.map(link => (
-            <Button
-              as="a"
-              variant="secondary-inverted"
-              href={link.href}
-              class="nav-link text-left xl:h-10"
+  {fit && (
+    <div id="row-more" data-category-row class="border-t px-8">
+      <div class="container min-h-0 overflow-hidden">
+        <p class="nav-row-title mt-6">Mais categorias</p>
+        <div class="mt-1 mb-7 flex flex-wrap items-start gap-x-10 gap-y-1">
+          {all.map((link, index) => (
+            <div
+              class="flex flex-col gap-y-1"
+              data-more-col
+              data-off={index < links.length ? "" : undefined}
             >
-              {link.label}
-            </Button>
+              <Button
+                as="a"
+                variant="secondary-inverted"
+                href={link.href}
+                class="nav-link nav-row-cat text-left xl:h-10"
+              >
+                {link.label}
+              </Button>
+              {link.children.map(child => (
+                <Button
+                  as="a"
+                  variant="secondary-inverted"
+                  href={child.href}
+                  class="nav-link nav-row-sub text-left xl:h-10"
+                >
+                  {child.label}
+                </Button>
+              ))}
+            </div>
           ))}
         </div>
       </div>
     </div>
   )}
-  <div
-    class:list="absolute"
-    data-document-progress
-    data-visible="false"
-    role="progressbar"
-    aria-label="Progresso da página"
-    aria-valuemin="0"
-    aria-valuemax="100"
-    aria-valuenow="0"
+  <label
+    id="menu-scrim"
+    for="menu-opened"
+    tabindex="-1"
     aria-hidden="true"
-  >
-    <span data-document-progress-bar></span>
-  </div>
+  ></label>
+  {progress && (
+    <div
+      class:list="absolute"
+      data-document-progress
+      data-visible="false"
+      role="progressbar"
+      aria-label="Progresso da página"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      aria-hidden="true"
+    >
+      <span data-document-progress-bar></span>
+    </div>
+  )}
 </nav>
 <style>
   @reference "../styles/global.css";
@@ -282,13 +275,20 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     @apply -top-2;
   }
 
+  /* Mobile: the wrapper animates its row from 0fr to 1fr, so the panel opens
+     and closes to its real height. Its top margin is constant, so nothing
+     jumps when the menu closes. At xl the wrapper drops out of the layout. */
+  #menu-wrap {
+    @apply col-span-2 mt-4 grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out xl:contents;
+  }
+
   #menu {
-    @apply col-span-2 clear-both box-border flex max-h-0 flex-col gap-2 overflow-hidden transition-[max-height] duration-200 ease-out will-change-auto;
-    @apply xl:mt-0 xl:max-h-fit xl:flex-row xl:items-center xl:gap-x-0 xl:overflow-visible xl:pt-0;
+    @apply box-border flex min-h-0 flex-col gap-2 overflow-hidden;
+    @apply xl:flex-row xl:items-center xl:gap-x-0 xl:overflow-visible;
   }
 
   #menu > .nav-cta-item {
-    @apply mt-2 xl:mt-0;
+    @apply mt-2 xl:mt-0 xl:pl-4;
   }
 
   #navigation[data-align="center"] #menu {
@@ -315,6 +315,8 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       transparent
     );
     --navigation-hover: var(--color-dark-green);
+    --navigation-panel: var(--color-ruddy-brown);
+    --navigation-panel-cta: var(--color-dark-green);
   }
 
   #navigation[data-variant="green"] {
@@ -328,6 +330,8 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       transparent
     );
     --navigation-hover: var(--color-tobago);
+    --navigation-panel: var(--color-cambridge);
+    --navigation-panel-cta: var(--color-ruddy-brown);
   }
 
   #navigation [data-cta-variant="brown"] {
@@ -335,9 +339,16 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     --navigation-hover: var(--color-dark-green);
   }
 
+  /* Plain tobago is the nav surface, so the hover would blend into it. Darken
+     the button only part of the way. The darker shade also lifts the hover
+     text contrast above 4.5:1. */
   #navigation [data-cta-variant="green"] {
     --navigation-cta: var(--color-ruddy-brown);
-    --navigation-hover: var(--color-tobago);
+    --navigation-hover: color-mix(
+      in srgb,
+      var(--color-ruddy-brown) 65%,
+      var(--color-tobago)
+    );
   }
 
   #navigation[data-variant] :global(.nav-link) {
@@ -347,7 +358,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   /* One line per label. Tighter padding and a 4px label-to-chevron gap keep the
      longest CMS category labels on the row at 1280. */
   #navigation :global(.nav-link) {
-    @apply xl:gap-x-1 xl:px-2 xl:whitespace-nowrap 2xl:px-3;
+    @apply xl:gap-x-2 xl:px-4 xl:whitespace-nowrap;
   }
 
   #navigation :global(.nav-cta) {
@@ -389,8 +400,152 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     background-color: var(--navigation-cta);
   }
 
-  #menu-opened:checked ~ #menu {
-    @apply mt-4 max-h-[calc(100dvh-88px)] overflow-y-auto pt-4 pb-3 xl:mt-0 xl:max-h-fit xl:overflow-visible xl:p-0;
+  #menu-opened:checked ~ #menu-wrap {
+    grid-template-rows: 1fr;
+  }
+
+  /* Mobile: a full-width panel under the header bar, plain left-aligned links
+     with a hairline between them, and a full-width CTA. */
+  @media (max-width: 79.99rem) {
+    #navigation > div:first-child {
+      padding-bottom: 0;
+    }
+
+    #menu-opened:checked ~ #menu-wrap #menu {
+      max-height: calc(100dvh - 72px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    #navigation[data-variant] #menu > :global(li:first-child) {
+      margin-top: 0.5rem;
+    }
+
+    /* The shadow paints the panel edge to edge. The clip keeps it from
+       spilling above or below the menu. */
+    #navigation[data-variant] #menu {
+      gap: 0;
+      background-color: var(--navigation-panel);
+      box-shadow: 0 0 0 100vmax var(--navigation-panel);
+      clip-path: inset(0 -100vmax);
+    }
+
+    #navigation[data-variant] #menu > :global(li:not(.nav-cta-item)) {
+      border-bottom: 1px solid var(--navigation-surface);
+    }
+
+    /* Dims the page under the open menu. A label, so a tap on it closes the
+       menu with no script. */
+    #menu-scrim {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
+      height: 100dvh;
+      background-color: rgb(0 0 0 / 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease-out;
+    }
+
+    #navigation:has(#menu-opened:checked) #menu-scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-link) {
+      background-color: transparent;
+      justify-content: flex-start;
+      padding-inline: 0;
+      padding-block: 0.875rem;
+      font-size: 1.125rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-group-toggle) {
+      justify-content: space-between;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub ul .nav-link) {
+      padding-block: 0.5rem;
+      font-size: 1rem;
+      opacity: 0.85;
+    }
+
+    /* Spacing lives inside the list so it collapses with it; a margin on the
+       list would leave a gap under every closed group. */
+    #navigation[data-variant] #menu :global(.nav-sub ul) {
+      padding-left: 1rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub li:last-child .nav-link) {
+      padding-bottom: 0.875rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-see-all) {
+      justify-content: space-between;
+      font-weight: 500;
+    }
+
+    /* Accordion: 0fr to 1fr animates the height without measuring it. The
+       hidden list is not focusable while collapsed. */
+    #navigation[data-variant] #menu :global(.nav-sub) {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub[data-open]) {
+      grid-template-rows: 1fr;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub > ul) {
+      min-height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      transition: visibility 0s 200ms;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub[data-open] > ul) {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+
+    /* Only the menu scrolls while it is open. */
+    :global(html:has(#menu-opened:checked)) {
+      overflow: hidden;
+    }
+
+    #menu {
+      overscroll-behavior: contain;
+    }
+
+    #menu-scrim {
+      touch-action: none;
+    }
+
+    #navigation[data-variant] #menu > .nav-cta-item {
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-cta) {
+      min-height: 2.75rem;
+      padding-block: 0.5rem;
+      background-color: var(--navigation-panel-cta);
+      font-size: 1.125rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    #menu-scrim {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #menu-wrap {
+      transition: none;
+    }
   }
 
   #menu-opened:checked ~ #menu-button .icon {
@@ -411,8 +566,89 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     background-color: var(--navigation-surface);
   }
 
-  [data-category-row][data-visible] {
-    @apply hidden xl:block;
+  /* Desktop only. Categories that do not fit in the bar wait in the "Mais"
+     panel; the script flips those attributes. The dropdown rows animate their
+     height from 0fr to 1fr and fade the content in a beat later; spacing is
+     margin on the content so it collapses with the row. */
+  @media (min-width: 80rem) {
+    #menu > [data-overflow],
+    #menu > [data-nav-more][data-empty],
+    [data-more-col][data-off] {
+      display: none;
+    }
+
+    [data-category-row] {
+      display: grid;
+      grid-template-rows: 0fr;
+      border-top-width: 0;
+      visibility: hidden;
+      transition:
+        grid-template-rows 220ms cubic-bezier(0.23, 1, 0.32, 1),
+        visibility 0s 220ms;
+    }
+
+    [data-category-row][data-visible] {
+      grid-template-rows: 1fr;
+      border-top-width: 1px;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+
+    /* Plain text rows: the links line up with the logo, the parent category
+       sits on top in the accent color, and the children follow in a line. */
+    #navigation [data-category-row] :global(.nav-link) {
+      padding-inline: 0;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-parent) {
+      color: var(--color-light-mushroom);
+      transition-property: color, opacity;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-parent:hover) {
+      opacity: 0.8;
+    }
+
+    /* "Mais categorias" panel: a title, then each category in bold with its
+       subcategories stacked underneath. */
+    #navigation [data-category-row] .nav-row-title {
+      display: flex;
+      height: 2.5rem;
+      align-items: center;
+      color: var(--color-light-mushroom);
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-cat) {
+      font-weight: 700;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-sub) {
+      font-weight: 400;
+    }
+
+    [data-category-row] > :global(.container) {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition:
+        opacity 160ms ease-out,
+        transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    [data-category-row][data-visible] > :global(.container) {
+      opacity: 1;
+      transform: none;
+      transition-delay: 60ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-category-row],
+    [data-category-row] > :global(.container) {
+      transition: none;
+    }
   }
 
   [data-document-progress] {
@@ -423,17 +659,64 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     @apply opacity-100;
   }
 
+  /* Scroll-linked: no transition, so the bar tracks the scroll 1:1. Only
+     transform changes per frame, which keeps it off layout and paint. */
   [data-document-progress-bar] {
     display: block;
-    width: 0;
+    width: 100%;
     height: 100%;
     background-color: var(--navigation-progress);
-    transition: width 200ms ease-out;
+    transform: scaleX(0);
+    transform-origin: left;
+    will-change: transform;
   }
 
-  #navigation[data-variant] :global(.nav-link:hover),
+  /* Links only recolor the text; the CTA also swaps its background. */
   #navigation[data-variant] :global(.nav-link:focus-visible),
-  #navigation[data-variant] :global(.nav-link[aria-expanded="true"]),
+  #navigation[data-variant] :global(.nav-link[aria-expanded="true"]) {
+    color: var(--color-light-mushroom);
+  }
+
+  /* Touch fires :hover on tap and leaves the link stuck yellow. */
+  @media (hover: hover) and (pointer: fine) {
+    #navigation[data-variant] :global(.nav-link:hover) {
+      color: var(--color-light-mushroom);
+    }
+  }
+
+  /* The chevron on a row toggle turns down when the row is open. */
+  #navigation :global(.nav-link[aria-expanded] svg) {
+    transition: rotate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  #navigation :global(.nav-link[aria-expanded="true"] svg) {
+    rotate: 90deg;
+  }
+
+  /* The plus does not turn: its vertical stroke shrinks away, leaving a minus. */
+  #navigation :global([data-toggle-row="more"][aria-expanded] svg) {
+    rotate: none;
+  }
+
+  #navigation :global([data-toggle-row="more"] svg .plus-v) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  #navigation
+    :global([data-toggle-row="more"][aria-expanded="true"] svg .plus-v) {
+    transform: scaleY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #navigation :global(.nav-link[aria-expanded] svg),
+    #navigation :global([data-toggle-row="more"] svg .plus-v),
+    #navigation[data-variant] #menu :global(.nav-sub) {
+      transition: none;
+    }
+  }
+
   #navigation[data-variant] :global(.nav-cta:not(:disabled):hover),
   #navigation[data-variant] :global(.nav-cta:focus-visible) {
     background-color: var(--navigation-hover);
@@ -486,7 +769,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
         progress.dataset.visible = String(isActive)
         progress.setAttribute("aria-hidden", String(!isActive))
         progress.setAttribute("aria-valuenow", String(Math.round(percentage)))
-        progressBar.style.width = `${percentage}%`
+        progressBar.style.transform = `scaleX(${percentage / 100})`
       }
     }
 
@@ -508,6 +791,89 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
         .querySelector(`#row-${button.dataset.toggleRow}`)
         ?.toggleAttribute("data-visible", open)
     }
+
+    // Desktop: show as many categories in the bar as the width allows, in
+    // order, and send the rest to the "Mais Categorias" panel. Widths are
+    // measured from the rendered text, so any label length and any font work.
+    const moreItem = nav.querySelector<HTMLElement>("[data-nav-more]")
+    const barItems = [
+      ...nav.querySelectorAll<HTMLElement>("#menu > [data-nav-item]"),
+    ]
+    const moreCols = [...nav.querySelectorAll<HTMLElement>("[data-more-col]")]
+    const desktop = window.matchMedia("(min-width: 80rem)")
+    const barRow = nav.firstElementChild as HTMLElement | null
+    const logo = barRow?.querySelector<HTMLElement>("a")
+    const ctaItem = nav.querySelector<HTMLElement>(".nav-cta-item")
+
+    const fitCategories = () => {
+      if (!moreItem || !barRow || !logo || !ctaItem || !desktop.matches) return
+      // Measure with everything in the bar and the toggle shown.
+      barItems.forEach(item => item.removeAttribute("data-overflow"))
+      moreItem.removeAttribute("data-empty")
+      const row = getComputedStyle(barRow)
+      const room =
+        barRow.clientWidth -
+        parseFloat(row.paddingLeft) -
+        parseFloat(row.paddingRight) -
+        logo.offsetWidth -
+        parseFloat(row.columnGap || "0") -
+        ctaItem.offsetWidth
+      const toggleWidth = moreItem.offsetWidth
+      let used = 0
+      let count = 0
+      for (const [i, item] of barItems.entries()) {
+        // Keep room for the toggle whenever something stays behind.
+        const reserve = i < barItems.length - 1 ? toggleWidth : 0
+        if (used + item.offsetWidth + reserve > room) break
+        used += item.offsetWidth
+        count++
+      }
+      barItems.forEach((item, i) =>
+        item.toggleAttribute("data-overflow", i >= count)
+      )
+      moreItem.toggleAttribute("data-empty", count === barItems.length)
+      moreCols.forEach((col, i) => col.toggleAttribute("data-off", i < count))
+      // A row whose trigger just left the bar cannot stay open.
+      rowToggles.forEach(button => {
+        if (button.offsetParent === null) setRow(button, false)
+      })
+    }
+
+    if (moreItem && barRow) {
+      let fitFrame: number | null = null
+      const scheduleFit = () => {
+        if (fitFrame !== null) return
+        fitFrame = window.requestAnimationFrame(() => {
+          fitFrame = null
+          fitCategories()
+        })
+      }
+      new ResizeObserver(scheduleFit).observe(barRow)
+      desktop.addEventListener("change", scheduleFit)
+      // Label widths change once the web font arrives.
+      void (async () => {
+        await document.fonts.ready
+        scheduleFit()
+      })()
+      scheduleFit()
+    }
+
+    const subToggles = nav.querySelectorAll<HTMLElement>("[data-toggle-sub]")
+
+    // Mobile accordion: one open category at a time.
+    const setSub = (button: HTMLElement, open: boolean) => {
+      button.setAttribute("aria-expanded", String(open))
+      nav
+        .querySelector(`#${button.getAttribute("aria-controls")}`)
+        ?.toggleAttribute("data-open", open)
+    }
+
+    subToggles.forEach(button => {
+      button.addEventListener("click", () => {
+        const open = button.getAttribute("aria-expanded") !== "true"
+        subToggles.forEach(other => setSub(other, other === button && open))
+      })
+    })
 
     rowToggles.forEach(button => {
       button.addEventListener("click", () => {
