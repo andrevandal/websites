@@ -167,17 +167,17 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     </div>
   </div>
   {rowLinks.map(link => (
-    <div id={`row-${link.id}`} data-category-row class="border-t px-8 py-6">
-      <div class="container">
+    <div id={`row-${link.id}`} data-category-row class="border-t px-8">
+      <div class="container min-h-0 overflow-hidden">
         <Button
           as="a"
           variant="secondary-inverted"
           href={link.href}
-          class="nav-link text-left xl:h-10"
+          class="nav-link mt-6 text-left xl:h-10"
         >
           {link.label}
         </Button>
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="mt-4 mb-6 flex flex-wrap gap-2">
           {link.children.map(child => (
             <Button
               as="a"
@@ -193,9 +193,9 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     </div>
   ))}
   {more.length > 0 && (
-    <div id="row-more" data-category-row class="border-t px-8 py-6">
-      <div class="container">
-        <div class="flex flex-wrap gap-2">
+    <div id="row-more" data-category-row class="border-t px-8">
+      <div class="container min-h-0 overflow-hidden">
+        <div class="my-6 flex flex-wrap gap-2">
           {more.map(link => (
             <Button
               as="a"
@@ -548,8 +548,47 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     background-color: var(--navigation-surface);
   }
 
-  [data-category-row][data-visible] {
-    @apply hidden xl:block;
+  /* Desktop dropdown rows: the row's height animates from 0fr to 1fr and the
+     content fades in a beat later. Spacing is margin on the content so it
+     collapses with the row. */
+  @media (min-width: 80rem) {
+    [data-category-row] {
+      display: grid;
+      grid-template-rows: 0fr;
+      border-top-width: 0;
+      visibility: hidden;
+      transition:
+        grid-template-rows 220ms cubic-bezier(0.23, 1, 0.32, 1),
+        visibility 0s 220ms;
+    }
+
+    [data-category-row][data-visible] {
+      grid-template-rows: 1fr;
+      border-top-width: 1px;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+
+    [data-category-row] > :global(.container) {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition:
+        opacity 160ms ease-out,
+        transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    [data-category-row][data-visible] > :global(.container) {
+      opacity: 1;
+      transform: none;
+      transition-delay: 60ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-category-row],
+    [data-category-row] > :global(.container) {
+      transition: none;
+    }
   }
 
   [data-document-progress] {
