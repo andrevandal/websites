@@ -339,9 +339,11 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     --navigation-hover: var(--color-dark-green);
   }
 
+  /* Tobago is the nav surface, so the hover would blend into it. Lighten the
+     button instead. */
   #navigation [data-cta-variant="green"] {
     --navigation-cta: var(--color-ruddy-brown);
-    --navigation-hover: var(--color-tobago);
+    --navigation-hover: color-mix(in srgb, var(--color-ruddy-brown) 86%, white);
   }
 
   #navigation[data-variant] :global(.nav-link) {
