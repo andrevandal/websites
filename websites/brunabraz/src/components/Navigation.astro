@@ -173,11 +173,11 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
           as="a"
           variant="secondary-inverted"
           href={link.href}
-          class="nav-link mt-6 text-left xl:h-10"
+          class="nav-link nav-row-parent mt-6 text-left xl:h-10"
         >
           {link.label}
         </Button>
-        <div class="mt-4 mb-6 flex flex-wrap gap-2">
+        <div class="mt-1 mb-7 flex flex-wrap gap-x-10 gap-y-1">
           {link.children.map(child => (
             <Button
               as="a"
@@ -195,7 +195,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   {more.length > 0 && (
     <div id="row-more" data-category-row class="border-t px-8">
       <div class="container min-h-0 overflow-hidden">
-        <div class="my-6 flex flex-wrap gap-2">
+        <div class="my-6 flex flex-wrap gap-x-10 gap-y-1">
           {more.map(link => (
             <Button
               as="a"
@@ -567,6 +567,21 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       border-top-width: 1px;
       visibility: visible;
       transition-delay: 0s;
+    }
+
+    /* Plain text rows: the links line up with the logo, the parent category
+       sits on top in the accent color, and the children follow in a line. */
+    #navigation [data-category-row] :global(.nav-link) {
+      padding-inline: 0;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-parent) {
+      color: var(--color-light-mushroom);
+      transition-property: color, opacity;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-parent:hover) {
+      opacity: 0.8;
     }
 
     [data-category-row] > :global(.container) {
