@@ -9,81 +9,480 @@ type Props = {
   class?: string
 }
 
+// Only the first dot, where the method starts, is green; the others take the
+// rule's color and the check at the end is green again.
+const dotColor = (stage: number, step: number) =>
+  stage === 0 && step === 0 ? "bg-green" : "bg-gray-600"
+
 const { stages, class: className } = Astro.props
 ---
 
 {!!stages?.length && (
-  <div
-    class={cn(
-      "flex flex-col gap-10 lg:grid lg:gap-x-6 lg:gap-y-10",
-      stages.length > 1 && "lg:grid-cols-2",
-      className
-    )}
-  >
-    {stages.map((stage, stageIndex) => (
-      // Below lg the stage is its own grid; at lg its rows join the root's,
-      // so headings, titles and descriptions line up across stages. The
-      // stage itself does not move: it starts its rule drawing and lets its
-      // steps rise in one after another.
-      <section
-        data-animate="group"
-        style={`--i:${stageIndex}`}
-        class="relative grid gap-y-6 pl-4 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-0 sm:pl-0 lg:row-span-4 lg:grid-rows-subgrid"
-      >
-        <hgroup class="flex flex-col gap-2 leading-none font-medium sm:col-span-full">
-          <p class="text-eyebrow text-violet leading-none">{stage.label}</p>
-          <h3 class="text-6 text-offwhite leading-none tracking-[-0.03em] text-balance">
-            {stage.title}
-          </h3>
-        </hgroup>
-        {/* Figma "Arrow 1": a 1px rule ending in the arrowhead icon. */}
-        <span aria-hidden="true" class="absolute inset-y-0 left-0 sm:hidden">
-          <span
-            class="step-line absolute top-0 bottom-[0.5px] left-0 w-px origin-top -translate-x-1/2 bg-gray-600 [--grow:1_0]"
+  <div class={cn("process-block", className)}>
+    <div
+      data-trace
+      class={cn(
+        "flex flex-col gap-10 lg:grid lg:gap-x-6 lg:gap-y-10",
+        stages.length > 1 && "lg:grid-cols-2"
+      )}
+    >
+      {stages.map((stage, stageIndex) => {
+        // The last stage ends in a check; the others keep the arrowhead.
+        const end = stageIndex === stages.length - 1 ? "check" : "arrow"
+        // The rule stops short of a check, leaving a gap before the icon.
+        const lineEnd = end === "arrow" ? "inset-0" : "inset-y-0 left-0 right-7"
+        const lineEndMobile = end === "arrow" ? "bottom-[0.5px]" : "bottom-7"
+        // The check starts grey, like the rule, and turns green when the method
+        // is done (`data-done` on the stage).
+        const checkClass =
+          "step-check grid size-5 place-items-center rounded-full bg-gray-600 text-offwhite"
+        return (
+          // Below lg the stage is its own grid; at lg its rows join the root's,
+          // so headings, titles and descriptions line up across stages. The
+          // stage itself does not move: it starts its rule drawing and lets its
+          // steps rise in one after another.
+          <section
+            data-animate="group"
+            data-stage={stageIndex}
             style={`--i:${stageIndex}`}
-          />
-          <span
-            class="step-arrow absolute bottom-0 left-0 h-[7.364px] w-[4.3px] -translate-x-1/2 translate-y-[1.532px] rotate-90 text-gray-600"
-            style={`--i:${stageIndex}`}
+            class="relative grid gap-y-6 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-0 lg:row-span-4 lg:grid-rows-subgrid"
           >
-            <SunIcon name="arrow" />
-          </span>
-        </span>
-        <span
-          aria-hidden="true"
-          class="relative my-[23.5px] mr-[0.5px] hidden h-px sm:col-span-full sm:block"
-        >
-          <span
-            class="step-line absolute inset-0 origin-left bg-gray-600"
-            style={`--i:${stageIndex}`}
-          />
-          <span
-            class="step-arrow absolute top-1/2 -right-[0.5px] h-[7.364px] w-[4.3px] -translate-y-1/2 text-gray-600"
-            style={`--i:${stageIndex}`}
-          >
-            <SunIcon name="arrow" />
-          </span>
-        </span>
-        <ol class="flex flex-col gap-6 sm:col-span-full sm:row-span-2 sm:grid sm:grid-cols-subgrid sm:grid-rows-subgrid sm:gap-y-0">
-          {stage.steps?.map((step, stepIndex) => (
-            <li
-              data-animate
-              style={`--i:${stageIndex * 2 + stepIndex + 1}`}
-              class="flex flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid"
-            >
-              <hgroup class="flex flex-col gap-2 uppercase">
-                <p class="text-eyebrow text-violet leading-none">{step.code}</p>
-                <h4 class="text-offwhite text-base leading-[1.2] font-bold">
-                  {step.title}
-                </h4>
-              </hgroup>
-              <p class="text-offwhite mt-2 leading-[1.2] tracking-[-0.03em]">
-                {step.description}
+            <hgroup class="flex flex-col gap-2 leading-none font-medium sm:col-span-full">
+              <p class="text-eyebrow text-gradient w-fit leading-none">
+                {stage.label}
               </p>
-            </li>
-          ))}
-        </ol>
-      </section>
-    ))}
+              <h3 class="text-6 text-offwhite leading-none tracking-[-0.03em] text-balance">
+                {stage.title}
+              </h3>
+            </hgroup>
+            {/* Figma "Arrow 1": a 2px rule (Figma: 1px) ending in the arrowhead icon. The head
+            is 7x12px (Figma: 4.3x7.364, same ratio); below sm it is turned
+            down, and its tip sits on the rule's end: translate-y = (h - w) / 2.
+            Below sm the stage heading is flush left and the vertical rule
+            starts at the steps, inside the list. */}
+            <span
+              aria-hidden="true"
+              class="relative my-[23px] mr-[0.5px] hidden h-0.5 sm:col-span-full sm:block"
+            >
+              <span
+                class={`step-line absolute ${lineEnd} origin-left bg-gray-600`}
+                style={`--i:${stageIndex}`}
+              />
+              <span class={`step-fill-h absolute ${lineEnd} bg-green`} />
+              {/* One dot per step, at the start of its column: the gap between the
+              two columns is 1.5rem (`gap-x-6`). They come in as the rule
+              reaches them. */}
+              {stage.steps?.map((_, stepIndex) => (
+                <span
+                  class={`step-dot absolute top-1/2 size-2.5 -translate-y-1/2 rounded-full ${dotColor(stageIndex, stepIndex)}`}
+                  style={`left: calc((100% + 1.5rem) / ${stage.steps?.length} * ${stepIndex}); --i:${stageIndex}; --d:${stepIndex * 350}ms`}
+                />
+              ))}
+              {end === "arrow" ? (
+                <span
+                  class="step-arrow step-arrow-plain absolute top-1/2 -right-[0.5px] h-3 w-[7px] -translate-y-1/2 text-gray-600"
+                  style={`--i:${stageIndex}`}
+                >
+                  <SunIcon name="arrow" />
+                </span>
+              ) : (
+                <span
+                  class={`step-arrow absolute top-1/2 right-0 -translate-y-1/2 ${checkClass}`}
+                  style={`--i:${stageIndex}`}
+                >
+                  <SunIcon name="check" width={14} height={14} />
+                </span>
+              )}
+            </span>
+            <ol class="relative flex flex-col gap-6 pl-6 sm:col-span-full sm:row-span-2 sm:grid sm:grid-cols-subgrid sm:grid-rows-subgrid sm:gap-y-0 sm:pl-0">
+              <span
+                aria-hidden="true"
+                class="step-rule-v absolute top-[7px] bottom-0 left-0 sm:hidden"
+              >
+                <span
+                  class={`step-line absolute top-0 ${lineEndMobile} left-0 w-0.5 origin-top -translate-x-1/2 bg-gray-600 [--grow:1_0]`}
+                  style={`--i:${stageIndex}`}
+                />
+                <span
+                  class={`step-fill-v absolute top-0 ${lineEndMobile} bg-green left-0 w-0.5 -translate-x-1/2`}
+                />
+                {end === "arrow" ? (
+                  <span
+                    class="step-arrow step-arrow-plain absolute bottom-0 left-0 h-3 w-[7px] -translate-x-1/2 translate-y-[2.5px] rotate-90 text-gray-600"
+                    style={`--i:${stageIndex}`}
+                  >
+                    <SunIcon name="arrow" />
+                  </span>
+                ) : (
+                  <span
+                    class={`step-arrow absolute bottom-0 left-0 -translate-x-1/2 ${checkClass}`}
+                    style={`--i:${stageIndex}`}
+                  >
+                    <SunIcon name="check" width={14} height={14} />
+                  </span>
+                )}
+              </span>
+              {stage.steps?.map((step, stepIndex) => (
+                <li
+                  data-step={stepIndex}
+                  data-animate
+                  style={`--i:${stageIndex * 2 + stepIndex + 1}`}
+                  class="relative flex flex-col sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+                >
+                  {/* Below sm: the dot sits on the vertical rule, level with the
+                  step's code. */}
+                  <span
+                    aria-hidden="true"
+                    class={`step-dot absolute top-0.5 -left-6 size-2.5 -translate-x-1/2 rounded-full sm:hidden ${dotColor(stageIndex, stepIndex)}`}
+                    style={`--i:${stageIndex * 2 + stepIndex + 1}`}
+                  />
+                  <hgroup class="flex flex-col gap-2 uppercase">
+                    <p class="text-eyebrow text-gradient w-fit leading-none">
+                      {step.code}
+                    </p>
+                    <h4 class="step-title text-offwhite text-base leading-[1.2] font-bold">
+                      {step.title}
+                    </h4>
+                  </hgroup>
+                  <p class="text-offwhite mt-2 leading-[1.5] tracking-[-0.03em]">
+                    {step.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      })}
+    </div>
   </div>
 )}
+
+<style is:global>
+  /* The block the stages sit in: a little lighter than the page, a thin edge
+     and a faint green wash in the bottom right corner with a light on the
+     bottom edge. 8px corners, like the footer card. */
+  .process-block {
+    border-radius: 8px;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid color-mix(in srgb, var(--color-offwhite) 5%, transparent);
+    background:
+      radial-gradient(
+        110% 100% at 100% 100%,
+        color-mix(in srgb, var(--color-green) 8%, transparent) 0%,
+        transparent 62%
+      ),
+      color-mix(in srgb, var(--color-offwhite) 4%, var(--color-gray-800));
+    box-shadow: inset 0 -1px 0
+      color-mix(in srgb, var(--color-green) 16%, transparent);
+  }
+
+  /* Below sm the block's left padding is 16px and the steps' own left padding
+     is 24px, so the text sits where it would with 24px + 16px while the rule
+     is 8px closer to the edge. */
+  @media (max-width: 639.98px) {
+    .process-block {
+      padding-left: 1rem;
+    }
+  }
+
+  /* Unlayered on purpose: these states must beat the `bg-*` and `text-*`
+     utilities on the same elements. */
+  .step-dot[data-lit] {
+    background-color: var(--color-green);
+  }
+
+  .step-dot[data-active] {
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-green) 25%, transparent);
+  }
+
+  /* The title of a step is painted green as its dot is. */
+  .step-title {
+    transition: color 300ms ease;
+  }
+
+  li[data-lit] .step-title {
+    color: var(--color-green);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step-title {
+      transition: none;
+    }
+  }
+
+  [data-full] .step-arrow-plain {
+    color: var(--color-green);
+  }
+
+  [data-done] .step-check {
+    background-color: var(--color-green);
+    color: var(--color-green-950);
+  }
+
+  /* Delivery, kept gentle: when the check turns green it swells to 1.45x and
+     settles back to its size, with no rebound, while two faint rings of light
+     drift outward and dissolve, leaving a soft glow behind. The rings are
+     transparent circles with a shadow, scaled up. The animation runs each time
+     the stage becomes `data-done`. */
+  @keyframes check-bounce {
+    0% {
+      transform: scale(1);
+      animation-timing-function: ease-out;
+    }
+    38% {
+      transform: scale(1.45);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes check-burst {
+    from {
+      opacity: var(--burst-o, 0.5);
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: var(--burst, 2.8);
+    }
+  }
+
+  .step-check::before,
+  .step-check::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-green) 40%, transparent),
+      0 0 18px 4px color-mix(in srgb, var(--color-green) 30%, transparent);
+  }
+
+  [data-done] .step-check {
+    box-shadow: 0 0 18px 2px
+      color-mix(in srgb, var(--color-green) 28%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-done] .step-check {
+      animation: check-bounce 800ms linear 60ms;
+    }
+
+    [data-done] .step-check::before {
+      animation: check-burst 1500ms var(--ease-out);
+    }
+
+    [data-done] .step-check::after {
+      --burst: 3.6;
+      --burst-o: 0.3;
+      animation: check-burst 2000ms var(--ease-out) 250ms backwards;
+    }
+  }
+
+  /* Keeps the entrance fade of `.step-arrow` (opacity, after the rule) and
+     adds the colour change. */
+  html.js .step-check {
+    transition:
+      opacity 300ms ease calc(var(--i, 0) * 150ms + 800ms),
+      background-color 300ms ease,
+      color 300ms ease,
+      box-shadow 700ms ease;
+  }
+
+  /* The green rule: a copy of the grey one, clipped to how far it is painted
+     (`--len-h` / `--len-v`, set on the stage by the script below). */
+  /* How far the rule is painted. Registered, so the stage can animate it. A
+     soft tip: the green fades over 28px before the painted point. Whole is
+     `100% + 28px`, which pushes the fade past the end of the rule. */
+  @property --len-h {
+    syntax: "<length-percentage>";
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  @property --len-v {
+    syntax: "<length-percentage>";
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  [data-stage] {
+    transition:
+      --len-h 450ms var(--ease-out),
+      --len-v 450ms var(--ease-out);
+  }
+
+  .step-fill-h {
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(var(--len-h) - 28px),
+      transparent var(--len-h)
+    );
+  }
+
+  .step-fill-v {
+    mask-image: linear-gradient(
+      180deg,
+      #000 calc(var(--len-v) - 28px),
+      transparent var(--len-v)
+    );
+  }
+
+  .step-arrow-plain {
+    transition: color 250ms ease;
+  }
+
+  /* Scrolling paints the rule 1:1: no easing, or it lags behind the page. */
+  [data-scroll] [data-stage] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-stage],
+    .step-arrow-plain {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Below sm there is no hover: the rule fills as the page scrolls. From sm the
+  // rule fills to the middle of the step under the pointer, as work in
+  // progress (earlier stages are filled whole). The last step fills the rule
+  // to the end and turns the check green.
+  // Painted to the end: the soft tip (28px) lands past the rule's end.
+  const WHOLE = "calc(100% + 28px)"
+  const mobile = matchMedia("(max-width: 639.98px)")
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+
+  document.querySelectorAll<HTMLElement>("[data-trace]").forEach(root => {
+    const stages = [...root.querySelectorAll<HTMLElement>("[data-stage]")]
+    const stepsOf = (stage: HTMLElement) => [
+      ...stage.querySelectorAll<HTMLElement>("li[data-step]"),
+    ]
+    // Only the dots on screen: the other layout's are `display: none`.
+    const dotsOf = (stage: HTMLElement) =>
+      [...stage.querySelectorAll<HTMLElement>(".step-dot")].filter(
+        dot => dot.offsetParent !== null
+      )
+
+    const reset = () => {
+      stages.forEach(stage => {
+        stage.style.removeProperty("--len-h")
+        stage.style.removeProperty("--len-v")
+        stage.removeAttribute("data-full")
+        stage.removeAttribute("data-done")
+        stepsOf(stage).forEach(li => li.removeAttribute("data-lit"))
+        dotsOf(stage).forEach(dot => {
+          dot.removeAttribute("data-lit")
+          dot.removeAttribute("data-active")
+        })
+      })
+    }
+
+    const hover = (event: PointerEvent) => {
+      if (mobile.matches) return
+      const step = (event.target as Element).closest<HTMLElement>(
+        "li[data-step]"
+      )
+      const here = step?.closest<HTMLElement>("[data-stage]")
+      if (!step || !here) return reset()
+      const stageNow = Number(here.dataset.stage)
+      const stepNow = Number(step.dataset.step)
+      stages.forEach(stage => {
+        const index = Number(stage.dataset.stage)
+        const dots = dotsOf(stage)
+        if (index < stageNow) {
+          stage.style.setProperty("--len-h", WHOLE)
+          stage.setAttribute("data-full", "")
+          stage.removeAttribute("data-done")
+          stepsOf(stage).forEach(li => li.setAttribute("data-lit", ""))
+          dots.forEach(dot => dot.setAttribute("data-lit", ""))
+        } else if (index === stageNow) {
+          const dot = dots[stepNow]
+          if (!dot) return
+          const centre = dot.offsetLeft + dot.offsetWidth / 2
+          const next = dots[stepNow + 1]
+          const finale = index === stages.length - 1 && !next
+          // Halfway to the next dot, or to the end of the rule after the last
+          // dot of a stage.
+          const nextCentre = next
+            ? next.offsetLeft + next.offsetWidth / 2
+            : (dot.offsetParent as HTMLElement).clientWidth
+          stage.style.setProperty(
+            "--len-h",
+            finale ? WHOLE : `${(centre + nextCentre) / 2}px`
+          )
+          stage.toggleAttribute("data-done", finale)
+          stage.removeAttribute("data-full")
+          dots.forEach((other, i) => {
+            other.toggleAttribute("data-lit", i <= stepNow)
+            other.toggleAttribute("data-active", i === stepNow)
+          })
+          stepsOf(stage).forEach((li, i) =>
+            li.toggleAttribute("data-lit", i <= stepNow)
+          )
+        } else {
+          stage.style.removeProperty("--len-h")
+          stage.removeAttribute("data-full")
+          stage.removeAttribute("data-done")
+          stepsOf(stage).forEach(li => li.removeAttribute("data-lit"))
+          dots.forEach(dot => {
+            dot.removeAttribute("data-lit")
+            dot.removeAttribute("data-active")
+          })
+        }
+      })
+    }
+
+    // The painted point follows a reading line 60% down the screen.
+    const scroll = () => {
+      if (!mobile.matches || reduced.matches) return
+      const line = innerHeight * 0.6
+      stages.forEach(stage => {
+        // The vertical rule starts at the steps, not at the stage heading.
+        const box = (
+          stage.querySelector<HTMLElement>(".step-rule-v") ?? stage
+        ).getBoundingClientRect()
+        const length = Math.min(Math.max(line - box.top, 0), box.height)
+        const full = length >= box.height - 1
+        stage.style.setProperty("--len-v", full ? WHOLE : `${length}px`)
+        stage.toggleAttribute("data-full", full)
+        stage.toggleAttribute(
+          "data-done",
+          full && stage === stages[stages.length - 1]
+        )
+        const steps = stepsOf(stage)
+        dotsOf(stage).forEach((dot, i) => {
+          const at = dot.getBoundingClientRect()
+          const on = at.top + at.height / 2 <= line
+          dot.toggleAttribute("data-lit", on)
+          steps[i]?.toggleAttribute("data-lit", on)
+        })
+      })
+    }
+
+    let frame = 0
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(scroll)
+    }
+    const sync = () => {
+      reset()
+      root.toggleAttribute("data-scroll", mobile.matches && !reduced.matches)
+      scroll()
+    }
+
+    root.addEventListener("pointerover", hover)
+    root.addEventListener("pointerleave", () => !mobile.matches && reset())
+    addEventListener("scroll", schedule, { passive: true })
+    addEventListener("resize", schedule)
+    mobile.addEventListener("change", sync)
+    sync()
+  })
+</script>

@@ -68,6 +68,7 @@ const heading = `Projetos de ${name}`
       class="container flex flex-col gap-10 sm:gap-12 lg:gap-14 xl:gap-16"
     >
       <CategoryHeading name={name} tagline={tagline} class="intro" />
+      <ProcessStages stages={process} />
       {items.length > 0 && (
         <CategoryProjects
           category={category.slug}
@@ -75,7 +76,6 @@ const heading = `Projetos de ${name}`
           nextHref={hasMore ? pageHref(Astro.url, page + 1) : undefined}
         />
       )}
-      <ProcessStages stages={process} />
     </section>
   </div>
 </Layout>
