@@ -319,6 +319,8 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       transparent
     );
     --navigation-hover: var(--color-dark-green);
+    --navigation-panel: var(--color-ruddy-brown);
+    --navigation-panel-cta: var(--color-dark-green);
   }
 
   #navigation[data-variant="green"] {
@@ -332,6 +334,8 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       transparent
     );
     --navigation-hover: var(--color-tobago);
+    --navigation-panel: var(--color-cambridge);
+    --navigation-panel-cta: var(--color-ruddy-brown);
   }
 
   #navigation [data-cta-variant="brown"] {
@@ -401,7 +405,61 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   }
 
   #menu-opened:checked ~ #menu {
-    @apply mt-4 max-h-[calc(100dvh-88px)] overflow-y-auto pt-4 pb-3 xl:mt-0 xl:max-h-fit xl:overflow-visible xl:p-0;
+    @apply mt-4 max-h-[calc(100dvh-72px)] overflow-y-auto pt-2 pb-6 xl:mt-0 xl:max-h-fit xl:overflow-visible xl:p-0;
+  }
+
+  /* Mobile: a full-width panel under the header bar, plain left-aligned links
+     with a hairline between them, and a full-width CTA. */
+  @media (max-width: 79.99rem) {
+    #navigation:has(#menu-opened:checked) > div:first-child {
+      padding-bottom: 0;
+    }
+
+    /* The shadow paints the panel edge to edge. The clip keeps it from
+       spilling above or below the menu. */
+    #navigation[data-variant] #menu {
+      gap: 0;
+      background-color: var(--navigation-panel);
+      box-shadow: 0 0 0 100vmax var(--navigation-panel);
+      clip-path: inset(0 -100vmax);
+    }
+
+    #navigation[data-variant] #menu > li:not(.nav-cta-item) {
+      border-bottom: 1px solid
+        color-mix(in srgb, var(--color-white-chocolate) 14%, transparent);
+    }
+
+    #navigation[data-variant] #menu :global(.nav-link) {
+      background-color: transparent;
+      justify-content: flex-start;
+      padding-inline: 0;
+      padding-block: 0.875rem;
+      font-size: 1.125rem;
+    }
+
+    #navigation[data-variant] #menu ul :global(.nav-link) {
+      padding-block: 0.5rem;
+      font-size: 1rem;
+      opacity: 0.85;
+    }
+
+    #navigation[data-variant] #menu ul {
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+      padding-left: 1rem;
+      gap: 0;
+    }
+
+    #navigation[data-variant] #menu > .nav-cta-item {
+      margin-top: 1.5rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-cta) {
+      min-height: 2.75rem;
+      padding-block: 0.5rem;
+      background-color: var(--navigation-panel-cta);
+      font-size: 1.125rem;
+    }
   }
 
   #menu-opened:checked ~ #menu-button .icon {
