@@ -6,18 +6,15 @@
 ### Features
 
 * **mjdtransporte:** build the institutional home page ([6599523](https://github.com/andrevandal/websites/commit/659952335d4e75d0d2e3b8b53928c7da75f0d67b))
-* **pedrohenridesign:** add the CtaButton pill ([4480751](https://github.com/andrevandal/websites/commit/44807510e181fa735af03c5f36db219c9cc1c9d1))
-* **pedrohenridesign:** add the process stages block ([9068042](https://github.com/andrevandal/websites/commit/90680420619bedefec21871c48aa945185922cca))
-* **pedrohenridesign:** highlight title words with * ([48ecfa6](https://github.com/andrevandal/websites/commit/48ecfa6fed29a365568cf94e471f83348ab509f8))
-* **pedrohenridesign:** refresh hero, header, footer ([5107d89](https://github.com/andrevandal/websites/commit/5107d89946f5724d4b9d0c453465491f81fd657e))
-* **pedrohenridesign:** use the up-right arrow on cards ([0f49165](https://github.com/andrevandal/websites/commit/0f49165b3235ba7d76c0897c3640d43053c7b68a))
+  * **sun-ui:** close useDisclosure on a media query ([9ce5fe7](https://github.com/andrevandal/websites/commit/9ce5fe7e80ced6da753525cda5ff05458db1ba73))
 * **pedrohenridesign:** visual refresh of hero, buttons, stages and footer ([e06ed8e](https://github.com/andrevandal/websites/commit/e06ed8e88b782eef54038d1e0d638b4aa4bc0bc9))
-* **sun-ui:** close useDisclosure on a media query ([9ce5fe7](https://github.com/andrevandal/websites/commit/9ce5fe7e80ced6da753525cda5ff05458db1ba73))
+  * **pedrohenridesign:** add the CtaButton pill ([4480751](https://github.com/andrevandal/websites/commit/44807510e181fa735af03c5f36db219c9cc1c9d1))
+  * **pedrohenridesign:** add the process stages block ([9068042](https://github.com/andrevandal/websites/commit/90680420619bedefec21871c48aa945185922cca))
+  * **pedrohenridesign:** highlight title words with * ([48ecfa6](https://github.com/andrevandal/websites/commit/48ecfa6fed29a365568cf94e471f83348ab509f8))
+  * **pedrohenridesign:** refresh hero, header, footer ([5107d89](https://github.com/andrevandal/websites/commit/5107d89946f5724d4b9d0c453465491f81fd657e))
+  * **pedrohenridesign:** use the up-right arrow on cards ([0f49165](https://github.com/andrevandal/websites/commit/0f49165b3235ba7d76c0897c3640d43053c7b68a))
+  * **pedrohenridesign:** pass lint in the hero typewriter ([fe33748](https://github.com/andrevandal/websites/commit/fe33748bedd967cca613c2fac7a670c5652c272b))
 
-
-### Bug Fixes
-
-* **pedrohenridesign:** pass lint in the hero typewriter ([fe33748](https://github.com/andrevandal/websites/commit/fe33748bedd967cca613c2fac7a670c5652c272b))
 
 ## [0.6.0](https://github.com/andrevandal/websites/compare/pedrohenridesign-v0.5.0...pedrohenridesign-v0.6.0) (2026-12-16)
 
