@@ -254,7 +254,6 @@
 
   @variant lg {
     max-width: 960px;
-    padding-inline: --spacing(8);
   }
 
   @variant xl {
