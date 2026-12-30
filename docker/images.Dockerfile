@@ -3,27 +3,37 @@ FROM rust:1.101.0-alpine3.25 AS toolchain
 RUN apk add --no-cache build-base nasm
 WORKDIR /app
 COPY apps/images/Cargo.toml apps/images/Cargo.lock ./
-# A stand-in crate root: each stage compiles the dependencies against it, in a layer
-# that only a manifest change rebuilds. CI's registry cache keeps layers, not cache mounts.
+# A stand-in crate root: `deps` compiles the dependencies against it, in a layer that
+# only a manifest change rebuilds. CI keeps layers between runs, not cache mounts.
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo fetch --locked
 
+# Every stage below builds with the release profile, so dependencies and their C code
+# compile once per run. Main CI caches this stage (.github/actions/images-deps).
+FROM toolchain AS deps
+RUN rustup component add clippy rustfmt \
+  && cargo build --release --locked \
+  && cargo test --release --locked --no-run \
+  && cargo clippy --release --all-targets --locked
+
 # moon run images:typecheck
-FROM toolchain AS check
-RUN rustup component add clippy rustfmt && cargo clippy --all-targets --locked
+FROM deps AS check
 COPY apps/images/src ./src
 # COPY keeps the context's mtimes, which can predate the stand-in build and hide the sources.
 RUN find src -name '*.rs' -exec touch {} + \
   && cargo fmt --check \
-  && cargo clippy --all-targets --locked
+  && cargo clippy --release --all-targets --locked
 
 # moon run images:test
-FROM toolchain AS test
-RUN cargo test --locked
+FROM deps AS test
 COPY apps/images/src ./src
-RUN find src -name '*.rs' -exec touch {} + && cargo test --locked
+# The release profile drops these checks; the override turns them back on for this crate
+# alone, so the dependencies compiled above are still the ones used.
+RUN find src -name '*.rs' -exec touch {} + \
+  && cargo test --release --locked \
+    --config 'profile.release.package.images.debug-assertions=true' \
+    --config 'profile.release.package.images.overflow-checks=true'
 
-FROM toolchain AS builder
-RUN cargo build --release --locked
+FROM deps AS builder
 # The binary contains these crates, and their licenses ask for the notices to travel with it.
 RUN { echo 'This software is based in part on the work of the Independent JPEG Group.'; \
     cd /usr/local/cargo/registry/src/*/ \

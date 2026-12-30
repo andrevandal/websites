@@ -26,7 +26,8 @@ fileGroups:
 # The Rust toolchain lives in the Dockerfile, so these need Docker and nothing else.
 tasks:
   build:
-    command: "docker build --file docker/images.Dockerfile --tag images-app:local ."
+    # --load keeps the tag in the local daemon when CI selects a container builder.
+    command: "docker build --load --file docker/images.Dockerfile --tag images-app:local ."
     inputs:
       - "@globs(rust)"
       - "public/**/*"
