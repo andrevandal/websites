@@ -188,8 +188,6 @@ const words = rawWords.map(
   const words = [...document.querySelectorAll<HTMLElement>(".tw-word")]
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-
   // Reveals the first `count` letters and moves the caret after the last one.
   const show = (word: HTMLElement, chars: HTMLElement[], count: number) => {
     chars.forEach((char, i) => char.classList.toggle("on", i < count))
@@ -201,28 +199,34 @@ const words = rawWords.map(
     word.style.setProperty("--cx", `${x}px`)
   }
 
-  const run = async () => {
-    await wait(START)
-    for (let i = 0; ; i = (i + 1) % words.length) {
-      const word = words[i]
-      if (!word) return
-      const chars = [...word.querySelectorAll<HTMLElement>(".tw-char")]
-      word.classList.add("active")
-      for (let n = 0; n <= chars.length; n++) {
-        show(word, chars, n)
-        await wait(TYPE)
-      }
-      word.setAttribute("data-hold", "")
-      await wait(HOLD)
-      word.removeAttribute("data-hold")
-      for (let n = chars.length - 1; n >= 0; n--) {
-        show(word, chars, n)
-        await wait(ERASE)
-      }
-      await wait(GAP)
-      word.classList.remove("active")
+  // Each tick shows one step, then schedules the next one.
+  const step = (i: number, n: number, erasing: boolean) => {
+    const word = words[i]
+    if (!word) return
+    const chars = [...word.querySelectorAll<HTMLElement>(".tw-char")]
+    if (n === 0 && !erasing) word.classList.add("active")
+    show(word, chars, n)
+
+    if (!erasing && n < chars.length)
+      return void setTimeout(step, TYPE, i, n + 1, false)
+    if (erasing && n > 0) return void setTimeout(step, ERASE, i, n - 1, true)
+
+    if (!erasing) {
+      setTimeout(() => {
+        word.setAttribute("data-hold", "")
+        setTimeout(() => {
+          word.removeAttribute("data-hold")
+          step(i, n - 1, true)
+        }, HOLD)
+      }, TYPE)
+      return
     }
+
+    setTimeout(() => {
+      word.classList.remove("active")
+      step((i + 1) % words.length, 0, false)
+    }, ERASE + GAP)
   }
 
-  if (words.length > 1 && !reduced) void run()
+  if (words.length > 1 && !reduced) setTimeout(step, START, 0, 0, false)
 </script>
