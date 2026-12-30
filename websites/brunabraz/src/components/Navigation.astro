@@ -9,7 +9,10 @@ import NavGroup from "./NavGroup.astro"
 type Props = {
   variant?: "brown" | "green"
   links: NavLink[]
+  /** Categories past the server-side split; the script re-splits by width. */
   more?: NavLink[]
+  /** Fit as many categories in the bar as the width allows; the rest go under "Mais". */
+  fit?: boolean
   align?: "end" | "center"
   home?: { href: string; label: string }
   cta:
@@ -28,6 +31,7 @@ const {
   variant = "brown",
   links,
   more = [],
+  fit = false,
   align = "end",
   home = { href: "/", label: "Página Inicial" },
   cta,
@@ -35,7 +39,10 @@ const {
   progress = false,
 } = Astro.props
 
-const rowLinks = links.filter(link => link.children.length > 0)
+// Every category is rendered in the bar; the script hides the ones that do not
+// fit. Without it, the first `links.length` stay and the rest go under "Mais".
+const all = [...links, ...more]
+const rowLinks = all.filter(link => link.children.length > 0)
 const ctaVariant = (cta.kind === "link" && cta.variant) || variant
 ---
 
@@ -64,9 +71,12 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     </label>
     <div id="menu-wrap">
       <ul id="menu">
-        {links.map(link =>
+        {all.map((link, index) =>
           link.children.length === 0 ? (
-            <li>
+            <li
+              data-nav-item
+              data-overflow={index >= links.length ? "" : undefined}
+            >
               <Button
                 as="a"
                 variant="secondary-inverted"
@@ -80,7 +90,11 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
             </li>
           ) : (
             <>
-              <li class="hidden xl:block">
+              <li
+                class="hidden xl:block"
+                data-nav-item
+                data-overflow={index >= links.length ? "" : undefined}
+              >
                 <Button
                   as="button"
                   type="button"
@@ -99,8 +113,12 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
             </>
           )
         )}
-        {more.length > 0 && (
-          <li class="hidden xl:block">
+        {fit && (
+          <li
+            class="hidden xl:block"
+            data-nav-more
+            data-empty={more.length === 0 ? "" : undefined}
+          >
             <Button
               as="button"
               type="button"
@@ -115,23 +133,6 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
               Mais Categorias
             </Button>
           </li>
-        )}
-        {more.map(link =>
-          link.children.length > 0 ? (
-            <NavGroup link={link} />
-          ) : (
-            <li class="xl:hidden">
-              <Button
-                as="a"
-                variant="secondary-inverted"
-                block
-                href={link.href}
-                class="nav-link text-left"
-              >
-                {link.label}
-              </Button>
-            </li>
-          )
         )}
         <li class="nav-cta-item" data-cta-variant={ctaVariant}>
           {cta.kind === "whatsapp" ? (
@@ -192,13 +193,17 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       </div>
     </div>
   ))}
-  {more.length > 0 && (
+  {fit && (
     <div id="row-more" data-category-row class="border-t px-8">
       <div class="container min-h-0 overflow-hidden">
         <p class="nav-row-title mt-6">Mais categorias</p>
         <div class="mt-1 mb-7 flex flex-wrap items-start gap-x-10 gap-y-1">
-          {more.map(link => (
-            <div class="flex flex-col gap-y-1">
+          {all.map((link, index) => (
+            <div
+              class="flex flex-col gap-y-1"
+              data-more-col
+              data-off={index < links.length ? "" : undefined}
+            >
               <Button
                 as="a"
                 variant="secondary-inverted"
@@ -561,10 +566,17 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     background-color: var(--navigation-surface);
   }
 
-  /* Desktop dropdown rows: the row's height animates from 0fr to 1fr and the
-     content fades in a beat later. Spacing is margin on the content so it
-     collapses with the row. */
+  /* Desktop only. Categories that do not fit in the bar wait in the "Mais"
+     panel; the script flips those attributes. The dropdown rows animate their
+     height from 0fr to 1fr and fade the content in a beat later; spacing is
+     margin on the content so it collapses with the row. */
   @media (min-width: 80rem) {
+    #menu > [data-overflow],
+    #menu > [data-nav-more][data-empty],
+    [data-more-col][data-off] {
+      display: none;
+    }
+
     [data-category-row] {
       display: grid;
       grid-template-rows: 0fr;
@@ -778,6 +790,69 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       nav
         .querySelector(`#row-${button.dataset.toggleRow}`)
         ?.toggleAttribute("data-visible", open)
+    }
+
+    // Desktop: show as many categories in the bar as the width allows, in
+    // order, and send the rest to the "Mais Categorias" panel. Widths are
+    // measured from the rendered text, so any label length and any font work.
+    const moreItem = nav.querySelector<HTMLElement>("[data-nav-more]")
+    const barItems = [
+      ...nav.querySelectorAll<HTMLElement>("#menu > [data-nav-item]"),
+    ]
+    const moreCols = [...nav.querySelectorAll<HTMLElement>("[data-more-col]")]
+    const desktop = window.matchMedia("(min-width: 80rem)")
+    const barRow = nav.firstElementChild as HTMLElement | null
+    const logo = barRow?.querySelector<HTMLElement>("a")
+    const ctaItem = nav.querySelector<HTMLElement>(".nav-cta-item")
+
+    const fitCategories = () => {
+      if (!moreItem || !barRow || !logo || !ctaItem || !desktop.matches) return
+      // Measure with everything in the bar and the toggle shown.
+      barItems.forEach(item => item.removeAttribute("data-overflow"))
+      moreItem.removeAttribute("data-empty")
+      const row = getComputedStyle(barRow)
+      const room =
+        barRow.clientWidth -
+        parseFloat(row.paddingLeft) -
+        parseFloat(row.paddingRight) -
+        logo.offsetWidth -
+        parseFloat(row.columnGap || "0") -
+        ctaItem.offsetWidth
+      const toggleWidth = moreItem.offsetWidth
+      let used = 0
+      let count = 0
+      for (const [i, item] of barItems.entries()) {
+        // Keep room for the toggle whenever something stays behind.
+        const reserve = i < barItems.length - 1 ? toggleWidth : 0
+        if (used + item.offsetWidth + reserve > room) break
+        used += item.offsetWidth
+        count++
+      }
+      barItems.forEach((item, i) =>
+        item.toggleAttribute("data-overflow", i >= count)
+      )
+      moreItem.toggleAttribute("data-empty", count === barItems.length)
+      moreCols.forEach((col, i) => col.toggleAttribute("data-off", i < count))
+      // A row whose trigger just left the bar cannot stay open.
+      rowToggles.forEach(button => {
+        if (button.offsetParent === null) setRow(button, false)
+      })
+    }
+
+    if (moreItem && barRow) {
+      let fitFrame: number | null = null
+      const scheduleFit = () => {
+        if (fitFrame !== null) return
+        fitFrame = window.requestAnimationFrame(() => {
+          fitFrame = null
+          fitCategories()
+        })
+      }
+      new ResizeObserver(scheduleFit).observe(barRow)
+      desktop.addEventListener("change", scheduleFit)
+      // Label widths change once the web font arrives.
+      void document.fonts.ready.then(scheduleFit)
+      scheduleFit()
     }
 
     const subToggles = nav.querySelectorAll<HTMLElement>("[data-toggle-sub]")
