@@ -245,6 +245,12 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       </div>
     </div>
   )}
+  <label
+    id="menu-scrim"
+    for="menu-opened"
+    tabindex="-1"
+    aria-hidden="true"
+  ></label>
   {progress && (
     <div
       class:list="absolute"
@@ -425,8 +431,26 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     }
 
     #navigation[data-variant] #menu > li:not(.nav-cta-item) {
-      border-bottom: 1px solid
-        color-mix(in srgb, var(--color-white-chocolate) 14%, transparent);
+      border-bottom: 1px solid var(--navigation-surface);
+    }
+
+    /* Dims the page under the open menu. A label, so a tap on it closes the
+       menu with no script. */
+    #menu-scrim {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
+      height: 100dvh;
+      background-color: rgb(0 0 0 / 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease-out;
+    }
+
+    #navigation:has(#menu-opened:checked) #menu-scrim {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     #navigation[data-variant] #menu :global(.nav-link) {
@@ -459,6 +483,12 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       padding-block: 0.5rem;
       background-color: var(--navigation-panel-cta);
       font-size: 1.125rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    #menu-scrim {
+      display: none;
     }
   }
 
