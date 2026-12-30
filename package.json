@@ -87,9 +87,9 @@
         "astro-iconset": "^0.0.6"
       },
       "svelte": {
-        "svelte": "^5.61.1",
+        "svelte": "^5.63.0",
         "@astrojs/svelte": "^9.1.7",
-        "bits-ui": "^2.24.1"
+        "bits-ui": "^2.24.3"
       },
       "react": {
         "react": "^19.3.1",
