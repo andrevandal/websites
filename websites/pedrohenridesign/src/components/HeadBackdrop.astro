@@ -1,0 +1,192 @@
+---
+import topoHorizontal from "@/assets/topografia-horizontal.svg?raw"
+import topoVertical from "@/assets/topografia-vertical.svg?raw"
+
+type Props = {
+  // Starts the reveal when an ancestor gets `data-visible` (scrolled into
+  // view) instead of on load.
+  deferred?: boolean
+  // Stacking: the caller puts it behind the portrait.
+  class?: string
+}
+
+const { deferred = false, class: className } = Astro.props
+---
+
+<!-- The head's box: the parent is sized like the portrait, so the lines and the
+     glow are placed in head widths. Inline SVG, so the lines can be masked. -->
+<div
+  class:list={["hb", deferred && "hb-deferred", className]}
+  aria-hidden="true"
+>
+  <div class="hero-topo">
+    <div class="hero-reveal-topo size-full lg:hidden" set:html={topoVertical} />
+    <div
+      class="hero-reveal-topo hidden size-full lg:block"
+      set:html={topoHorizontal}
+    />
+  </div>
+  <div class="hero-glow glow-lime"></div>
+</div>
+
+<style>
+  .hb {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    pointer-events: none;
+  }
+
+  /* A soft lime light behind the green ring under the head (about 70% down
+     the portrait), sized in head widths like the topographic lines. It sits
+     above the lines (-z-10) and below the portrait. Its alpha (`--glow-a`, at
+     the centre) falls along an eased curve over eleven stops, not a straight
+     line: a two- or three-stop gradient shows a visible edge and banding. */
+  .hero-glow {
+    position: absolute;
+    z-index: 1;
+    left: 48%;
+    top: 70%;
+    width: 175%;
+    aspect-ratio: 1.15;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  /* The glow and the topographic lines come out from behind the portrait: a
+     round mask with a soft edge grows from its centre (the glow's centre; the
+     head, for the lines) until the whole thing shows. `--hero-reveal` goes
+     from 0 to 1 and 1 reaches the farthest corner. Reduced motion shows both
+     at once. */
+  @property --hero-reveal {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+  }
+
+  @keyframes hero-reveal {
+    from {
+      --hero-reveal: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-glow {
+      mask-image: radial-gradient(
+        circle at 50% 50%,
+        #000 calc(var(--hero-reveal) * 120% - 20%),
+        transparent calc(var(--hero-reveal) * 120%)
+      );
+      animation: hero-reveal 2000ms var(--ease-out) var(--reveal-delay, 450ms)
+        both;
+    }
+
+    .hero-reveal-topo {
+      mask-image: radial-gradient(
+        circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%),
+        #000 calc(var(--hero-reveal) * 120% - 20%),
+        transparent calc(var(--hero-reveal) * 120%)
+      );
+      animation: hero-reveal 2800ms var(--ease-out) var(--reveal-delay, 450ms)
+        both;
+    }
+  }
+
+  /* Deferred: the footer card starts the reveal when it scrolls into view
+     (`data-visible`, set by the scroll observer), not on load. Until then it
+     is hidden. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .hb-deferred {
+      --reveal-delay: 150ms;
+    }
+
+    :global(html.js) .hb-deferred .hero-glow,
+    :global(html.js) .hb-deferred .hero-reveal-topo {
+      animation: none;
+      --hero-reveal: 0;
+    }
+
+    :global(html.js [data-visible]) .hb-deferred .hero-glow {
+      --hero-reveal: 1;
+      animation: hero-reveal 2000ms var(--ease-out) var(--reveal-delay) both;
+    }
+
+    :global(html.js [data-visible]) .hb-deferred .hero-reveal-topo {
+      --hero-reveal: 1;
+      animation: hero-reveal 2800ms var(--ease-out) var(--reveal-delay) both;
+    }
+  }
+
+  .hero-topo :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Placement is plan section 3: the box is `--k` head widths wide and its
+     focal point (`--fx`, `--fy`, as fractions of the box) sits on the head's
+     centre. Below lg the portrait asset is 1:2 and `--k` counts its long
+     side. Values come from the Figma frames (375, 640, 1024, 1280). */
+  .hero-topo {
+    --fx: 0.5131;
+    --fy: 0.3472;
+    --k: 4.1;
+    /* Head width / head height (natural 1080x1246). */
+    --head-ratio: calc(1080 / 1246);
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.3;
+    width: calc(var(--k) / 2 * 100%);
+    aspect-ratio: 1 / 2;
+    left: calc((0.5 - var(--fx) * var(--k) / 2) * 100%);
+    top: calc((0.5 - var(--fy) * var(--k) * var(--head-ratio)) * 100%);
+  }
+
+  @media (min-width: 640px) {
+    .hero-topo {
+      --fx: 0.5;
+      --fy: 0.3582;
+      --k: 4.5714;
+    }
+  }
+
+  /* The vertical asset fades only at top and bottom (the Figma frames never
+     show its sides), but wider viewports do. Fade the sides over the bare
+     margin: zero at the Figma widths, so 375 and 640 are untouched. */
+  @media (max-width: 1023.98px) {
+    .hero-topo {
+      --fade: clamp(
+        0px,
+        calc((100vw - var(--k) / 2 * var(--hb-w, 280px)) / 2),
+        120px
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade),
+        #000 calc(100% - var(--fade)),
+        transparent
+      );
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero-topo {
+      --fx: 0.5897;
+      --fy: 0.41;
+      --k: 3.8646;
+      width: calc(var(--k) * 100%);
+      aspect-ratio: 2 / 1;
+      left: calc((0.5 - var(--fx) * var(--k)) * 100%);
+      top: calc((0.5 - var(--fy) * var(--k) * var(--head-ratio) / 2) * 100%);
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .hero-topo {
+      --fx: 0.5954;
+      --fy: 0.4338;
+      --k: 4.0742;
+    }
+  }
+</style>
