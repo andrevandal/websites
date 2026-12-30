@@ -22,7 +22,8 @@ libwebp-sys = "0.14.5"
 mimalloc = "3.7.3"
 moxcms = "0.9.3"
 percent-encoding = "2.3.2"
-png = "0.18.1"
+# zlib-rs: deflates two to three times faster than the default, at equal or smaller size.
+png = { version = "0.18.1", features = ["zlib-rs"] }
 ravif = "0.13.0"
 # TLS is rustls with aws-lc, whose crypto is C and is compiled in.
 reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }

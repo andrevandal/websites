@@ -5,15 +5,7 @@ use image::RgbaImage;
 use super::{TransformError, encode, error, still};
 
 pub(super) fn render(source: &[u8]) -> Result<Vec<u8>, TransformError> {
-    let mut img = still::decode_oriented(source)?;
-    let longest = u64::from(img.width().max(img.height()));
-    if longest > 100 {
-        let side = |v: u32| (u64::from(v) * 100 / longest).max(1);
-        let size = (side(img.width()), side(img.height()));
-        if let Some(small) = still::resize(&img, size, Some("box"))? {
-            img = small;
-        }
-    }
+    let img = still::decode_thumbnail(source, 100)?;
     let hash = thumbhash::rgba_to_thumb_hash(img.width() as usize, img.height() as usize, &img);
     let (w, h, pixels) =
         thumbhash::thumb_hash_to_rgba(&hash).map_err(|()| error("bad thumbhash"))?;

@@ -6,7 +6,10 @@ use std::io::Cursor;
 use fast_image_resize::images::{Image, ImageRef};
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use image::metadata::Orientation;
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, RgbaImage};
+use image::{
+    ColorType, DynamicImage, GrayAlphaImage, GrayImage, ImageDecoder, ImageFormat, ImageReader,
+    Limits, RgbImage, RgbaImage,
+};
 
 use super::{MAX_STILL_PIXELS, TransformError, color, error};
 use crate::types::{Flip, Mode, Modifiers, Scale};
@@ -21,8 +24,14 @@ const MAX_PNG_ALLOC: u64 = 32 << 20;
 /// Requested sides are clamped here so the size arithmetic cannot overflow.
 const MAX_SIDE_REQUEST: u32 = 1_000_000;
 
-/// Decodes a still image as it should be displayed: in sRGB, EXIF orientation applied.
-pub(super) fn decode_oriented(source: &[u8]) -> Result<RgbaImage, TransformError> {
+/// A header that passed the pixel limit, with no pixel decoded yet.
+struct Opened<'a> {
+    format: Option<ImageFormat>,
+    decoder: Box<dyn ImageDecoder + 'a>,
+    orientation: Orientation,
+}
+
+fn open(source: &[u8]) -> Result<Opened<'_>, TransformError> {
     let mut reader = ImageReader::new(Cursor::new(source))
         .with_guessed_format()
         .map_err(error)?;
@@ -42,22 +51,146 @@ pub(super) fn decode_oriented(source: &[u8]) -> Result<RgbaImage, TransformError
     if pixels == 0 || pixels > MAX_STILL_PIXELS {
         return Err(error(format_args!("{w}x{h} exceeds the pixel limit")));
     }
-    let icc = decoder.icc_profile().ok().flatten();
     // Like v1, only JPEG carries an orientation that is applied.
-    let orientation = if format == Some(ImageFormat::Jpeg) {
-        decoder.orientation().ok()
-    } else {
-        None
+    let orientation = match format {
+        Some(ImageFormat::Jpeg) => decoder.orientation().ok(),
+        _ => None,
     };
-    let mut img = DynamicImage::from_decoder(decoder)
-        .map_err(error)?
-        .into_rgba8();
-    if let Some(icc) = icc.filter(|p| p.len() <= MAX_ICC_BYTES) {
-        color::to_srgb(&mut img, &icc);
+    Ok(Opened {
+        format,
+        decoder: Box::new(decoder),
+        orientation: orientation.unwrap_or(Orientation::NoTransforms),
+    })
+}
+
+fn swaps_sides(o: Orientation) -> bool {
+    use Orientation::{Rotate90, Rotate90FlipH, Rotate270, Rotate270FlipH};
+    matches!(o, Rotate90 | Rotate270 | Rotate90FlipH | Rotate270FlipH)
+}
+
+fn swapped<T>((w, h): (T, T), swap: bool) -> (T, T) {
+    if swap { (h, w) } else { (w, h) }
+}
+
+/// Decoded pixels in the layout of the file, so that a large source is not held twice.
+struct Decoded {
+    pixels: DynamicImage,
+    icc: Option<Vec<u8>>,
+    orientation: Orientation,
+}
+
+impl Decoded {
+    fn new(source: &[u8]) -> Result<Self, TransformError> {
+        let Opened {
+            mut decoder,
+            orientation,
+            ..
+        } = open(source)?;
+        let icc = decoder.icc_profile().ok().flatten();
+        let pixels = DynamicImage::from_decoder(decoder).map_err(error)?;
+        // Deeper than 8 bits is reduced first, keeping the channels.
+        let pixels = match pixels.color() {
+            ColorType::L8 | ColorType::La8 | ColorType::Rgb8 | ColorType::Rgba8 => pixels,
+            ColorType::L16 => pixels.into_luma8().into(),
+            ColorType::La16 => pixels.into_luma_alpha8().into(),
+            ColorType::Rgb16 | ColorType::Rgb32F => pixels.into_rgb8().into(),
+            _ => pixels.into_rgba8().into(),
+        };
+        Ok(Self {
+            pixels,
+            icc,
+            orientation,
+        })
     }
-    Ok(match orientation {
-        Some(o) => orient(img, o),
-        None => img,
+
+    /// The size as displayed.
+    fn size(&self) -> (u32, u32) {
+        swapped(
+            (self.pixels.width(), self.pixels.height()),
+            swaps_sides(self.orientation),
+        )
+    }
+
+    /// The displayed image at `size`, in sRGB. It is resized first, so that only the output is
+    /// ever held as RGBA.
+    fn render(self, size: (u64, u64), filter: Option<&str>) -> Result<RgbaImage, TransformError> {
+        let size = swapped(size, swaps_sides(self.orientation));
+        let (w, h) = (self.pixels.width(), self.pixels.height());
+        let layout = match self.pixels.color().channel_count() {
+            1 => PixelType::U8,
+            2 => PixelType::U8x2,
+            3 => PixelType::U8x3,
+            _ => PixelType::U8x4,
+        };
+        let pixels = match resize_raw(self.pixels.as_bytes(), (w, h), layout, size, filter)? {
+            Some((w, h, data)) => {
+                let resized = match layout {
+                    PixelType::U8 => GrayImage::from_raw(w, h, data).map(DynamicImage::from),
+                    PixelType::U8x2 => GrayAlphaImage::from_raw(w, h, data).map(DynamicImage::from),
+                    PixelType::U8x3 => RgbImage::from_raw(w, h, data).map(DynamicImage::from),
+                    _ => RgbaImage::from_raw(w, h, data).map(DynamicImage::from),
+                };
+                // The source is freed here, before the output grows to RGBA.
+                drop(self.pixels);
+                resized.ok_or_else(|| error("resize failed"))?
+            }
+            None => self.pixels,
+        };
+        let mut img = pixels.into_rgba8();
+        if let Some(icc) = self.icc.filter(|p| p.len() <= MAX_ICC_BYTES) {
+            color::to_srgb(&mut img, &icc);
+        }
+        Ok(orient(img, self.orientation))
+    }
+}
+
+/// Decodes a still image as it should be displayed: in sRGB, EXIF orientation applied.
+pub(super) fn decode_oriented(source: &[u8]) -> Result<RgbaImage, TransformError> {
+    let decoded = Decoded::new(source)?;
+    let (w, h) = decoded.size();
+    decoded.render((w.into(), h.into()), None)
+}
+
+/// Decodes at most `longest` pixels on the long side, never enlarging.
+pub(super) fn decode_thumbnail(source: &[u8], longest: u32) -> Result<RgbaImage, TransformError> {
+    let decoded = Decoded::new(source)?;
+    let (w, h) = decoded.size();
+    let long = w.max(h);
+    let side = |v: u32| {
+        if long > longest {
+            (u64::from(v) * u64::from(longest) / u64::from(long)).max(1)
+        } else {
+            v.into()
+        }
+    };
+    decoded.render((side(w), side(h)), Some("box"))
+}
+
+/// What the header says a transform will hold in memory.
+pub(super) struct Header {
+    pub format: Option<ImageFormat>,
+    pub pixels: u64,
+    /// Bytes of the decoded source, in the layout of the file.
+    pub decoded: u64,
+    /// Pixels of the still output of `m`.
+    pub output: u64,
+}
+
+pub(super) fn probe(source: &[u8], m: &Modifiers) -> Option<Header> {
+    let Opened {
+        format,
+        decoder,
+        orientation,
+    } = open(source).ok()?;
+    let (w, h) = decoder.dimensions();
+    let displayed = swapped((w, h), swaps_sides(orientation));
+    let turned = swapped(displayed, turns_sideways(m));
+    let (ow, oh) = target_size(displayed, turned, m);
+    Some(Header {
+        format,
+        pixels: u64::from(w) * u64::from(h),
+        decoded: decoder.total_bytes(),
+        output: ow.saturating_mul(oh),
     })
 }
 
@@ -87,6 +220,10 @@ pub(super) fn flip(img: RgbaImage, flip: Flip) -> RgbaImage {
         Flip::Y => orient(img, Orientation::FlipHorizontal),
         Flip::Xy => orient(img, Orientation::Rotate180),
     }
+}
+
+fn turns_sideways(m: &Modifiers) -> bool {
+    matches!(m.rotate.unwrap_or(0).rem_euclid(360), 90 | 270)
 }
 
 fn requested(side: Option<u32>) -> Option<u64> {
@@ -168,13 +305,32 @@ fn algorithm(name: Option<&str>) -> ResizeAlg {
 /// `None` when the size already matches. Alpha is premultiplied while filtering.
 pub(super) fn resize(
     img: &RgbaImage,
-    (w, h): (u64, u64),
+    size: (u64, u64),
     filter: Option<&str>,
 ) -> Result<Option<RgbaImage>, TransformError> {
-    if (w, h) == (u64::from(img.width()), u64::from(img.height())) {
+    let resized = resize_raw(
+        img.as_raw(),
+        img.dimensions(),
+        PixelType::U8x4,
+        size,
+        filter,
+    )?;
+    resized
+        .map(|(w, h, data)| RgbaImage::from_raw(w, h, data).ok_or_else(|| error("resize failed")))
+        .transpose()
+}
+
+fn resize_raw(
+    pixels: &[u8],
+    (width, height): (u32, u32),
+    layout: PixelType,
+    (w, h): (u64, u64),
+    filter: Option<&str>,
+) -> Result<Option<(u32, u32, Vec<u8>)>, TransformError> {
+    if (w, h) == (u64::from(width), u64::from(height)) {
         return Ok(None);
     }
-    let from = u64::from(img.width()) * u64::from(img.height());
+    let from = u64::from(width) * u64::from(height);
     if w > 65_535
         || h > 65_535
         || w * h > MAX_STILL_PIXELS
@@ -183,26 +339,23 @@ pub(super) fn resize(
         return Err(error(format_args!("output {w}x{h} is too large")));
     }
     let (w, h) = (w as u32, h as u32);
-    let src =
-        ImageRef::new(img.width(), img.height(), img.as_raw(), PixelType::U8x4).map_err(error)?;
-    let mut dst = Image::new(w, h, PixelType::U8x4);
+    let src = ImageRef::new(width, height, pixels, layout).map_err(error)?;
+    let mut dst = Image::new(w, h, layout);
     let options = ResizeOptions::new().resize_alg(algorithm(filter));
     Resizer::new()
         .resize(&src, &mut dst, &options)
         .map_err(error)?;
-    RgbaImage::from_raw(w, h, dst.into_vec())
-        .map(Some)
-        .ok_or_else(|| error("resize failed"))
+    Ok(Some((w, h, dst.into_vec())))
 }
 
 pub(super) fn transform(source: &[u8], m: &Modifiers) -> Result<RgbaImage, TransformError> {
-    let mut img = decode_oriented(source)?;
-    let oriented = img.dimensions();
-    img = flip(rotate(img, m.rotate.unwrap_or(0)), m.flip);
-    let size = target_size(oriented, img.dimensions(), m);
-    if let Some(resized) = resize(&img, size, m.filter.as_deref())? {
-        img = resized;
-    }
+    let decoded = Decoded::new(source)?;
+    let oriented = decoded.size();
+    let size = target_size(oriented, swapped(oriented, turns_sideways(m)), m);
+    // The size is that of the turned image, and it is turned after the resize.
+    let size = swapped(size, turns_sideways(m));
+    let img = decoded.render(size, m.filter.as_deref())?;
+    let mut img = flip(rotate(img, m.rotate.unwrap_or(0)), m.flip);
     if m.brightness.is_some() || m.saturation.is_some() {
         color::modulate(
             &mut img,
@@ -335,6 +488,32 @@ mod tests {
             };
             assert_eq!(first(m), want);
         }
+    }
+
+    #[test]
+    fn resizing_before_turning_keeps_size_and_corners() {
+        // Stored 32x16 with orientation 6, so displayed 16x32, then turned to 32x16.
+        let m = Modifiers {
+            rotate: Some(90),
+            ..modifiers(Some(16), None)
+        };
+        let img = transform(&tagged_jpeg(6), &m).expect("transforms");
+        assert_eq!(img.dimensions(), (16, 8));
+        let full = decode_oriented(&tagged_jpeg(6)).expect("decodes");
+        let turned = corners(&rotate(full, 90));
+        for (got, want) in corners(&img).into_iter().zip(turned) {
+            assert!(near(got, want, 40), "{got:?} {want:?}");
+        }
+    }
+
+    #[test]
+    fn a_probe_weighs_the_header_and_the_output() {
+        let header = |m| probe(&png_header(8000, 6000), &m).expect("probes");
+        let small = header(modifiers(Some(800), None));
+        assert_eq!((small.pixels, small.output), (48_000_000, 800 * 600));
+        assert!(small.decoded >= 48_000_000);
+        assert_eq!(header(modifiers(None, None)).output, 48_000_000);
+        assert!(probe(&png_header(8001, 8000), &modifiers(None, None)).is_none());
     }
 
     #[test]

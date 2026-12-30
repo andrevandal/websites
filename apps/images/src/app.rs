@@ -20,11 +20,11 @@ use tokio_util::io::ReaderStream;
 
 use crate::cache::{Cache, Entry};
 use crate::config::Config;
-use crate::jobs::{Cpu, Job, Jobs};
+use crate::jobs::{self, Cpu, Job, Jobs};
 use crate::kv::Kv;
 use crate::riapi::{self, format_name};
 use crate::security::{self, RATE_LIMIT_BODY};
-use crate::source::{self, Fetcher, Location, Source};
+use crate::source::{self, Fetcher, Location, Payload, Source};
 use crate::transform;
 
 const HOME: &str = "\n  <html>\n    <head>\n      <meta charset=\"UTF-8\" />\n      <title>websites Images</title>\n      <meta name=\"description\" content=\"Optimizing images on-the-fly, RIAPI-compliant\" />\n    </head>\n    <body>\n      <h1>Hello world!</h1>\n    </body>\n  </html>\n";
@@ -67,7 +67,7 @@ impl App {
             cache: Arc::new(Cache::new(kv.clone(), &config).map_err(client)?),
             fetcher: Arc::new(Fetcher::new().map_err(client)?),
             jobs: Arc::new(Jobs::new(config.max_concurrent)),
-            cpu: Cpu::new(config.max_concurrent),
+            cpu: Cpu::new(config.max_concurrent, jobs::memory_budget()),
             waiting: Semaphore::new(MAX_WAITING_REQUESTS),
             deep: Mutex::new(None),
             kv,
@@ -177,6 +177,14 @@ fn healthy(app: &App) -> Response {
     }
 }
 
+async fn make_placeholder(app: &App, bytes: Payload) -> Result<Vec<u8>, String> {
+    let weight = transform::placeholder_weight(&bytes);
+    let memory = app.cpu.reserve(weight).await?;
+    app.cpu
+        .run(memory, move || transform::placeholder(&bytes))
+        .await
+}
+
 async fn health_image_ok(app: &App) -> bool {
     let checked = async {
         let source = source::resolve(app.config.health_image_url.clone(), &app.config)
@@ -186,7 +194,7 @@ async fn health_image_ok(app: &App) -> bool {
             return Err("not an http source".to_owned());
         }
         let bytes = app.fetcher.read(&source).await?;
-        app.cpu.run(move || transform::placeholder(&bytes)).await
+        make_placeholder(app, bytes).await
     }
     .await;
     match checked {
@@ -260,7 +268,7 @@ async fn placeholder(app: &App, source: &Source, max_age: u64, headers: &HeaderM
     };
     let computed = async {
         let bytes = app.fetcher.read(source).await?;
-        let png = app.cpu.run(move || transform::placeholder(&bytes)).await?;
+        let png = make_placeholder(app, bytes).await?;
         let png = Bytes::from(png);
         app.cache.put(source, &key, "png", png.clone()).await?;
         Ok::<_, String>(png)

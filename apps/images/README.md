@@ -58,7 +58,7 @@ flowchart TD
 
 ### Queue and concurrency
 
-The queue lives in memory. At most `MAX_CONCURRENT` transforms run at a time, and up to 1000 more wait. When the queue is full, a new job is dropped with a warning in the log.
+The queue lives in memory. At most `MAX_CONCURRENT` transforms run at a time, and up to 1000 more wait. A large transform that waits for [memory](#memory) does not count towards `MAX_CONCURRENT`, so small ones keep running. When the queue is full, a new job is dropped with a warning in the log.
 
 Requests for the same source, modifiers and output format share one job while that job is queued or running, so a burst of requests queues one job, not N.
 
@@ -84,7 +84,18 @@ Each transform and each placeholder runs on a blocking thread inside the server 
 
 The `503` carries `Retry-After` and applies to uncached placeholders. `/healthy/deep` runs one check at a time, and parallel probes share its result. An S3 lookup over its limit counts as a miss.
 
-The 256 MiB cover the source bytes of all running and waiting work, and more work waits for room. A remote source reserves its announced length, or 64 MiB when it announces none. Decoding needs memory beyond that, bounded by `MAX_CONCURRENT` and the pixel limits.
+The 256 MiB cover the source bytes of all running and waiting work, and more work waits for room. A remote source reserves its announced length, or 64 MiB when it announces none.
+
+### Memory
+
+Decoded pixels have their own budget: half of the container's memory limit (cgroup), or 1 GiB when there is no limit. Before it allocates anything, each transform and placeholder is weighed from the image header: twice the decoded source, plus 10 bytes per output pixel (20 for AVIF). Animations weigh 24 bytes per canvas pixel.
+
+- Work of 32 MiB or less, such as a thumbnail of a small photo, needs no share and never waits for one.
+- Larger work waits its turn in arrival order, so smaller jobs cannot overtake a large one for ever.
+- Work heavier than the whole budget runs alone among the large jobs. The budget cannot protect a container that is too small for that single image, so keep the limit at 1 GiB or more if sources can be tens of megapixels.
+- After a large job, the freed memory goes back to the system.
+
+To change the budget, change the container's memory limit (`docker run --memory`, or `mem_limit` in Compose).
 
 A valid source over a limit is never transformed: the client keeps getting the raw source. A file of any size is served raw, streamed from disk.
 

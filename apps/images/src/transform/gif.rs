@@ -14,7 +14,7 @@ use crate::types::Modifiers;
 /// memory is bounded by the canvas and output limits below.
 const MAX_ANIMATION_PIXELS: u64 = 640_000_000;
 /// A canvas, source or output, is held several times over (up to 4 bytes per pixel each).
-const MAX_CANVAS_PIXELS: u64 = 16_000_000;
+pub(super) const MAX_CANVAS_PIXELS: u64 = 16_000_000;
 /// libwebp's muxer is quadratic in the number of frames.
 const MAX_ANIMATION_FRAMES: u32 = 5000;
 /// Compressed GIF frames wait in memory for the shared colour table, so their total is capped.

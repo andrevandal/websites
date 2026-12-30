@@ -61,6 +61,8 @@ type RunOptions = {
   /** Container port to publish on a random loopback port. */
   port?: number
   args?: string[]
+  /** `docker run` flags such as `--cpus` and `--memory`. */
+  limits?: string[]
 }
 
 type Container = { name: string; base: string; hostPort: number }
@@ -73,7 +75,15 @@ const uniqueName = (label: string): string => {
 
 const runContainer = async (
   label: string,
-  { image, env = {}, mounts = [], network, port = 3000, args = [] }: RunOptions
+  {
+    image,
+    env = {},
+    mounts = [],
+    network,
+    port = 3000,
+    args = [],
+    limits = [],
+  }: RunOptions
 ): Promise<Container> => {
   const name = uniqueName(label)
   containers.add(name)
@@ -87,6 +97,7 @@ const runContainer = async (
     "-p",
     `127.0.0.1::${port}`,
     ...(network ? ["--network", network] : []),
+    ...limits,
     ...mounts.flatMap(mount => ["-v", mount]),
     ...Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
     image,
