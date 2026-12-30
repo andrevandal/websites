@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "astro/types"
 import { cn } from "@vandal-websites/sun-ui"
 import type { MediaValue } from "@vandal-websites/sun-ui-emdash"
 import type { Category } from "../../emdash-env"
-import BaseButton from "./BaseButton.astro"
+import CtaButton from "./CtaButton.astro"
 import CategoryHeading from "./CategoryHeading.astro"
 import ProcessStages from "./ProcessStages.astro"
 import ProjectCard from "./ProjectCard.astro"
@@ -82,18 +82,20 @@ const portfolioUrl = `/categorias/${id}/`
   <div class="container flex flex-col gap-12 sm:gap-14 xl:gap-16">
     <div class="flex items-end justify-between gap-6" data-animate>
       <CategoryHeading name={name} tagline={tagline} />
+      {/* Wrappers show and hide the buttons: a button's own `display` beats
+          `hidden`. */}
       {!!ctaText && (
-        <BaseButton
-          href={portfolioUrl}
-          variant="outline"
-          icon="arrow-right-up"
-          class="hidden shrink-0 sm:flex"
-        >
-          {ctaText}
-        </BaseButton>
+        <div class="hidden shrink-0 sm:block">
+          <CtaButton
+            href={portfolioUrl}
+            variant="outline"
+            icon="arrow-right-up"
+          >
+            {ctaText}
+          </CtaButton>
+        </div>
       )}
     </div>
-    <ProcessStages stages={process} />
     {cards.length > 0 && (
       <ul
         role="list"
@@ -122,15 +124,18 @@ const portfolioUrl = `/categorias/${id}/`
         ))}
       </ul>
     )}
+    <ProcessStages stages={process} />
     {!!ctaText && (
-      <BaseButton
-        href={portfolioUrl}
-        variant="outline"
-        icon="arrow-right-up"
-        class="w-full sm:hidden"
-      >
-        {ctaText}
-      </BaseButton>
+      <div class="sm:hidden">
+        <CtaButton
+          href={portfolioUrl}
+          variant="outline"
+          icon="arrow-right-up"
+          class="w-full"
+        >
+          {ctaText}
+        </CtaButton>
+      </div>
     )}
   </div>
 </section>

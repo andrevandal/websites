@@ -3,6 +3,9 @@ import { sanitizeHref } from "emdash"
 import type { SiteChrome } from "@/cms/queries"
 import { fileUrl } from "@/utils/images"
 import BaseButton from "@/components/BaseButton.astro"
+import CtaButton from "@/components/CtaButton.astro"
+import HeadBackdrop from "@/components/HeadBackdrop.astro"
+import HighlightedText from "@/components/HighlightedText.astro"
 import PortraitHead from "@/components/PortraitHead.astro"
 
 type Props = { chrome: SiteChrome; siteTitle?: string }
@@ -21,14 +24,18 @@ const year = new Date().getFullYear()
       <div class="cta relative" data-animate>
         <div
           aria-hidden="true"
-          class="absolute inset-0 overflow-clip rounded-lg bg-gray-900"
+          class="absolute inset-0 overflow-clip rounded-[8px] bg-gray-900"
         >
-          <div class="cta-glow" />
+          {/* The head's box: the lines and the glow are placed in head widths,
+              as in the hero, and reveal when the card scrolls into view. */}
+          <div class="absolute top-(--head-top) left-[calc(var(--head-cx)_-_var(--head-w)/2)] h-(--head-h) w-(--head-w) [--hb-w:var(--head-w)]">
+            <HeadBackdrop deferred />
+          </div>
         </div>
         <div class="relative flex flex-col items-center gap-6 px-4 pt-48 pb-4 text-center sm:px-6 sm:pt-42 sm:pb-10 lg:items-start lg:justify-center lg:p-10 lg:text-left">
           <div class="flex w-full flex-col gap-4 text-balance text-shadow-[-1px_1px_0_#12140f] lg:w-128 xl:w-139">
             <h2 class="text-8 sm:text-10 text-offwhite leading-[1.1] font-semibold tracking-[-0.03em]">
-              {home.cta_title}
+              <HighlightedText text={home.cta_title} />
             </h2>
             {home.cta_text && (
               <p class="text-base leading-[1.3] text-gray-300 sm:text-xl">
@@ -37,14 +44,14 @@ const year = new Date().getFullYear()
             )}
           </div>
           {home.contact_url && home.cta_button_label && (
-            <BaseButton
+            <CtaButton
               href={sanitizeHref(home.contact_url)}
-              variant="primary"
               icon="chat-alt-2"
+              size="lg"
               class="w-full sm:w-fit"
             >
               {home.cta_button_label}
-            </BaseButton>
+            </CtaButton>
           )}
         </div>
         <PortraitHead
@@ -81,7 +88,6 @@ const year = new Date().getFullYear()
             <li class="min-w-0 flex-1 sm:flex-none">
               <BaseButton
                 href={item.url}
-                variant="link"
                 class="w-full sm:w-fit"
                 {...(item.target && { target: item.target })}
               >
@@ -102,10 +108,9 @@ const year = new Date().getFullYear()
 <style>
   @reference "../styles/global.css";
 
-  /* Figma "Section/Footer" CTA. The head and the glow are both placed from
-     these properties, in the card's own coordinates, so they move together
-     at every width: the head by its center and top, the glow by its offset
-     from the head's center and its size, both in head widths. Figma's
+  /* Figma "Section/Footer" CTA. The head and the backdrop (lines and glow)
+     are placed from these properties, in the card's own coordinates, so they
+     move together at every width: the head by its center and top. Figma's
      per-frame numbers: 375, 640, 1024 and 1280. */
   .cta {
     --head-w: 217px;
@@ -113,53 +118,21 @@ const year = new Date().getFullYear()
     --head-h: calc(var(--head-w) * 1.1537);
     --head-cx: calc(50% + 1px);
     --head-top: -81.5px;
-    /* Long diameter and center offset (x, y) of the glow. */
-    --glow-d: 1.7055;
-    --glow-dx: 0.0017;
-    --glow-dy: 0.1217;
 
     @variant sm {
       --head-cx: calc(50% + 0.5px);
       --head-top: -105px;
-      --glow-d: 2.379;
-      --glow-dx: -0.0185;
-      --glow-dy: -0.1414;
     }
 
     @variant lg {
       --head-w: 286px;
       --head-cx: calc(50% + 256px);
       --head-top: -87.5px;
-      --glow-d: 1.805;
-      --glow-dx: -0.0124;
-      --glow-dy: 0.2798;
     }
 
     @variant xl {
       --head-cx: calc(50% + 260px);
       --head-top: -90.5px;
-      --glow-d: 2.314;
-      --glow-dx: 0.0474;
-      --glow-dy: 0.2815;
     }
-  }
-
-  /* Figma "detalhe-bg": a radial gradient (opacity .25), an ellipse of
-     185 x 149 units tilted 29.6deg, fading to nothing at its edge. */
-  .cta-glow {
-    position: absolute;
-    left: calc(var(--head-cx) + var(--glow-dx) * var(--head-w));
-    top: calc(
-      var(--head-top) + var(--head-h) / 2 + var(--glow-dy) * var(--head-w)
-    );
-    width: calc(var(--head-w) * var(--glow-d));
-    aspect-ratio: 1.2441;
-    translate: -50% -50%;
-    rotate: 29.609deg;
-    background: radial-gradient(
-      closest-side,
-      rgb(164 219 87 / 0.25),
-      rgb(164 219 87 / 0)
-    );
   }
 </style>
