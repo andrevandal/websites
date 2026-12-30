@@ -3,7 +3,7 @@ import type { NavLink } from "@/cms/nav"
 import Button from "./Button.astro"
 
 // Mobile accordion for a category with subcategories. The row toggles the
-// list; the first entry links to the parent category itself.
+// list; the last entry links to the parent category itself.
 type Props = { link: NavLink }
 
 const { link } = Astro.props
@@ -26,17 +26,6 @@ const listId = `sub-${link.id}`
   </Button>
   <div id={listId} class="nav-sub">
     <ul>
-      <li>
-        <Button
-          as="a"
-          variant="secondary-inverted"
-          block
-          href={link.href}
-          class="nav-link text-left"
-        >
-          Ver tudo em {link.label}
-        </Button>
-      </li>
       {link.children.map(child => (
         <li>
           <Button
@@ -50,6 +39,18 @@ const listId = `sub-${link.id}`
           </Button>
         </li>
       ))}
+      <li>
+        <Button
+          as="a"
+          variant="secondary-inverted"
+          block
+          href={link.href}
+          iconName="arrow-right"
+          class="nav-link nav-see-all text-left"
+        >
+          Ver tudo em {link.label}
+        </Button>
+      </li>
     </ul>
   </div>
 </li>

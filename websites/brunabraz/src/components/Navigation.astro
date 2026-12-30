@@ -434,9 +434,19 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       opacity: 0.85;
     }
 
+    /* Spacing lives inside the list so it collapses with it; a margin on the
+       list would leave a gap under every closed group. */
     #navigation[data-variant] #menu :global(.nav-sub ul) {
-      margin-bottom: 0.75rem;
       padding-left: 1rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-sub li:last-child .nav-link) {
+      padding-bottom: 0.875rem;
+    }
+
+    #navigation[data-variant] #menu :global(.nav-see-all) {
+      justify-content: space-between;
+      font-weight: 500;
     }
 
     /* Accordion: 0fr to 1fr animates the height without measuring it. The
