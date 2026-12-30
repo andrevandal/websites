@@ -106,7 +106,7 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
               type="button"
               variant="secondary-inverted"
               block
-              iconName="chevron-right"
+              iconName="plus"
               class="nav-link text-left xl:h-10"
               data-toggle-row="more"
               aria-expanded="false"
@@ -195,16 +195,29 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
   {more.length > 0 && (
     <div id="row-more" data-category-row class="border-t px-8">
       <div class="container min-h-0 overflow-hidden">
-        <div class="my-6 flex flex-wrap gap-x-10 gap-y-1">
+        <p class="nav-row-title mt-6">Mais categorias</p>
+        <div class="mt-1 mb-7 flex flex-wrap items-start gap-x-10 gap-y-1">
           {more.map(link => (
-            <Button
-              as="a"
-              variant="secondary-inverted"
-              href={link.href}
-              class="nav-link text-left xl:h-10"
-            >
-              {link.label}
-            </Button>
+            <div class="flex flex-col gap-y-1">
+              <Button
+                as="a"
+                variant="secondary-inverted"
+                href={link.href}
+                class="nav-link nav-row-cat text-left xl:h-10"
+              >
+                {link.label}
+              </Button>
+              {link.children.map(child => (
+                <Button
+                  as="a"
+                  variant="secondary-inverted"
+                  href={child.href}
+                  class="nav-link nav-row-sub text-left xl:h-10"
+                >
+                  {child.label}
+                </Button>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -584,6 +597,26 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       opacity: 0.8;
     }
 
+    /* "Mais categorias" panel: a title, then each category in bold with its
+       subcategories stacked underneath. */
+    #navigation [data-category-row] .nav-row-title {
+      display: flex;
+      height: 2.5rem;
+      align-items: center;
+      color: var(--color-light-mushroom);
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-cat) {
+      font-weight: 700;
+    }
+
+    #navigation [data-category-row] :global(.nav-row-sub) {
+      font-weight: 400;
+    }
+
     [data-category-row] > :global(.container) {
       opacity: 0;
       transform: translateY(-6px);
@@ -648,8 +681,24 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
     rotate: 90deg;
   }
 
+  /* The plus does not turn: its vertical stroke shrinks away, leaving a minus. */
+  #navigation :global([data-toggle-row="more"][aria-expanded] svg) {
+    rotate: none;
+  }
+
+  #navigation :global([data-toggle-row="more"] svg .plus-v) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  #navigation :global([data-toggle-row="more"][aria-expanded="true"] svg .plus-v) {
+    transform: scaleY(0);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     #navigation :global(.nav-link[aria-expanded] svg),
+    #navigation :global([data-toggle-row="more"] svg .plus-v),
     #navigation[data-variant] #menu :global(.nav-sub) {
       transition: none;
     }
