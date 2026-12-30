@@ -84,20 +84,19 @@ const { posts, hasGrid = false } = Astro.props
           </div>
         </a>
       ))}
-      {/* On desktop the arrow lines up with the text column: image width + gap,
-          minus the 10px of empty space inside the icon box. */}
+      {/* On desktop the arrow lines up with the text column: image width + gap. */}
       <div class="pointer-events-none absolute inset-x-0 bottom-6 container">
         <button
           type="button"
           data-carousel-next
           aria-label="Próximo destaque"
-          class="featured-next text-brown-leather pointer-events-auto cursor-pointer self-center lg:self-start"
+          class="featured-next bg-tobago/80 pointer-events-auto cursor-pointer self-center rounded-full text-white backdrop-blur-sm transition-transform duration-150 active:scale-95 lg:self-start"
         >
           <span class="featured-chevron">
             <SunIcon
               name="chevron-right"
-              width={48}
-              height={48}
+              width={32}
+              height={32}
               class="rotate-90"
             />
           </span>
@@ -135,7 +134,7 @@ const { posts, hasGrid = false } = Astro.props
     }
 
     .featured-next {
-      margin-left: calc(var(--image-width) + var(--image-gap) - 10px);
+      margin-left: calc(var(--image-width) + var(--image-gap));
     }
   }
 
@@ -155,7 +154,7 @@ const { posts, hasGrid = false } = Astro.props
       transform: translateY(0);
     }
     30% {
-      transform: translateY(8px);
+      transform: translateY(5px);
     }
   }
 
@@ -205,7 +204,10 @@ const { posts, hasGrid = false } = Astro.props
   }
 
   :global(.js) .featured-next {
-    display: block;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
   }
 
   :global(.js) .featured-next[data-hidden] {
