@@ -70,6 +70,7 @@
   ],
   "ignorePatterns": [
     "dist/",
+    "target/",
     ".cloudflare/",
     "test/snapshots/**",
     "coverage/",

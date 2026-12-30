@@ -9,6 +9,7 @@ playwright-report
 *.db-wal
 *.db-shm
 **/.data/**
+**/target
 .docker
 .env
 .env.*

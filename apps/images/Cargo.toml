@@ -1,0 +1,51 @@
+[package]
+name = "images"
+# release-please owns the released version, in package.json.
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+publish = false
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+fast_image_resize = "6.2.0"
+gif = "0.14.2"
+httpdate = "1.0.4"
+hyper = { version = "1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "0.1.23", features = ["server-graceful", "service", "tokio"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
+ipnet = "2.12.3"
+jpeg-encoder = { version = "0.7.1", features = ["simd"] }
+# The one image codec in C: no maintained lossy WebP encoder in Rust has a permissive license.
+libwebp-sys = "0.14.5"
+mimalloc = "3.7.3"
+moxcms = "0.9.3"
+percent-encoding = "2.3.2"
+png = "0.18.1"
+ravif = "0.13.0"
+# TLS is rustls with aws-lc, whose crypto is C and is compiled in.
+reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rusty-s3 = { version = "0.12.0", default-features = false, features = ["rustcrypto"] }
+serde_json = "1.0.157"
+thiserror = "2.0.27"
+thumbhash = "0.1.0"
+tokio = { version = "1.55.1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-io-timeout = "1.2.1"
+tokio-util = { version = "0.7", features = ["io"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+url = "2.5.9"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = "deny"
+unwrap_used = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = "symbols"

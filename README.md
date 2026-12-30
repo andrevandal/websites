@@ -29,7 +29,7 @@ Installation synchronizes Moon projects. Local checks and standard builds do not
 
 | Path                                                                 | Purpose                                             |
 | -------------------------------------------------------------------- | --------------------------------------------------- |
-| [apps/images](apps/images)                                           | Hono and Bun.Image image service                    |
+| [apps/images](apps/images)                                           | Image transformation service, written in Rust       |
 | [packages/sun-ui](packages/sun-ui)                                   | Headless Astro/Svelte UI and runtime asset helpers  |
 | [packages/sun-ui-emdash](packages/sun-ui-emdash)                     | EmDash-aware UI and content helpers                 |
 | [packages/robots-sitemap](packages/robots-sitemap)                   | Host-aware robots and sitemap integration           |
@@ -65,7 +65,7 @@ bun run docs
 bun test scripts
 ```
 
-`check` includes formatting, lint, type checks, tests, coverage and documentation checks. Moon builds workspace dependencies for project tasks. Use `moon run <key>:typecheck` or `moon run <key>:test` for a targeted check. Start the image service with `moon run images:dev` and build it with `moon run images:build`.
+`check` includes formatting, lint, type checks, tests, coverage and documentation checks. Moon builds workspace dependencies for project tasks. Use `moon run <key>:typecheck` or `moon run <key>:test` for a targeted check. The image service builds and tests through Docker: `moon run images:build`, `moon run images:test` and `moon run images:dev`.
 
 ## Public assets and runtime configuration
 

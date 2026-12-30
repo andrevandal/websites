@@ -2,6 +2,7 @@
 coverage/
 
 # compiled output
+target/
 dist
 .astro/
 tmp
