@@ -23,6 +23,9 @@ const { posts, hasGrid = false } = Astro.props
     <div class="featured-progress" aria-hidden="true">
       <span data-carousel-progress></span>
     </div>
+    {Array.from({ length: posts.length + 1 }, (_, i) => (
+      <span class="featured-snap" aria-hidden="true" style={`--i: ${i}`} />
+    ))}
     <div class="featured-frame" data-carousel-frame>
       {posts.map((post, index) => (
         <a
@@ -187,7 +190,29 @@ const { posts, hasGrid = false } = Astro.props
   }
 
   :global(.js) .featured {
+    position: relative;
     height: calc(var(--slides) * (100svh - 72px));
+  }
+
+  /* One snap point per slide, plus one where the grid starts. With mandatory
+     snapping and `stop: always`, a swipe either carries to the next point or
+     springs back, and one fling never skips a slide. The script turns
+     snapping on only while the page is inside this range. */
+  .featured-snap {
+    display: none;
+  }
+
+  :global(.js) .featured-snap {
+    position: absolute;
+    top: calc(var(--i) * (100svh - 72px));
+    left: 0;
+    display: block;
+    /* Chrome ignores zero-sized snap areas, so the marker is 1px. */
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   :global(.js) .featured-frame {
@@ -197,11 +222,27 @@ const { posts, hasGrid = false } = Astro.props
     overflow: hidden;
   }
 
+  /* The slides ride the scroll position 1:1: no transition, so they are the
+     finger. Where scroll-driven animations exist this runs on the compositor;
+     elsewhere the script writes the same transform. */
   :global(.js) .featured-slide {
     position: absolute;
     inset: 0;
-    transform: translateY(calc((var(--index) - var(--active, 0)) * 100%));
-    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateY(calc(var(--index) * 100%));
+  }
+
+  @supports (animation-timeline: scroll()) {
+    :global(.js) .featured-slide {
+      animation: featured-slide linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px calc((var(--slides) - 1) * (100svh - 72px));
+    }
+  }
+
+  @keyframes featured-slide {
+    to {
+      transform: translateY(calc((var(--index) - var(--slides) + 1) * 100%));
+    }
   }
 
   :global(.js) .featured-next {
@@ -216,10 +257,6 @@ const { posts, hasGrid = false } = Astro.props
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(.js) .featured-slide {
-      transition: none;
-    }
-
     :global(.js) .featured-next {
       animation: featured-pulse 1.8s ease-in-out infinite;
     }
@@ -239,7 +276,10 @@ const { posts, hasGrid = false } = Astro.props
       "[data-carousel-progress]"
     )
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const timelineDriven = CSS.supports("animation-timeline: scroll()")
+    const root = document.documentElement
     const navHeight = 72
+    let snapping = false
     let active = -1
 
     // Scroll offset at which the frame starts sticking under the nav.
@@ -250,7 +290,6 @@ const { posts, hasGrid = false } = Astro.props
     const setActive = (index: number) => {
       if (index === active) return
       active = index
-      section.style.setProperty("--active", String(index))
       // The last slide has no arrow unless the grid follows it.
       next?.toggleAttribute(
         "data-hidden",
@@ -261,10 +300,28 @@ const { posts, hasGrid = false } = Astro.props
       })
     }
 
+    // Snap only from the first slide to where the grid starts; past that the
+    // page scrolls freely, or mandatory snapping would trap it.
+    const setSnapping = (on: boolean) => {
+      if (on === snapping) return
+      snapping = on
+      root.style.scrollSnapType = on ? "y mandatory" : ""
+      root.style.scrollPaddingTop = on ? `${navHeight}px` : ""
+    }
+
     const update = () => {
+      const height = slideHeight()
       const scrolled = window.scrollY - start()
-      const progress = scrolled / slideHeight()
-      setActive(Math.min(slides.length - 1, Math.max(0, Math.round(progress))))
+      const progress = scrolled / height
+      const last = slides.length - 1
+      setActive(Math.min(last, Math.max(0, Math.round(progress))))
+      setSnapping(scrolled <= slides.length * height + 8)
+      if (!timelineDriven) {
+        const clamped = Math.min(last, Math.max(0, progress))
+        slides.forEach((slide, i) => {
+          slide.style.transform = `translateY(${(i - clamped) * 100}%)`
+        })
+      }
       // Full when the section ends and the post grid begins.
       const done = Math.min(1, Math.max(0, scrolled / section.offsetHeight))
       if (progressBar) progressBar.style.transform = `scaleX(${done})`
@@ -279,6 +336,43 @@ const { posts, hasGrid = false } = Astro.props
       })
 
     next?.addEventListener("click", () => scrollToSlide(active + 1))
+
+    // A mouse-wheel notch is a small scroll (100px), which snapping would
+    // undo, so it pages instead. Trackpads send small fractional deltas and
+    // use the native snapping. The lock swallows the rest of a notch burst
+    // while the smooth scroll runs.
+    let wheelLockedUntil = 0
+    window.addEventListener(
+      "wheel",
+      event => {
+        const notch =
+          event.deltaMode === 1 ||
+          (event.deltaY !== 0 && event.deltaY % 100 === 0)
+        if (!notch || event.ctrlKey) return
+        const height = slideHeight()
+        const scrolled = window.scrollY - start()
+        // Only while the pager is in play, from the first slide to the grid.
+        if (scrolled < -1 || scrolled > slides.length * height + 1) return
+        // Snap points sit at whole multiples of the slide height; the last
+        // one is where the grid starts.
+        const position = scrolled / height
+        const index =
+          event.deltaY > 0
+            ? Math.floor(position + 0.02) + 1
+            : Math.ceil(position - 0.02) - 1
+        if (index < 0) return
+        if (index > slides.length) {
+          // Leaving the pager downwards: free scroll, or snapping pulls back.
+          setSnapping(false)
+          return
+        }
+        event.preventDefault()
+        if (Date.now() < wheelLockedUntil) return
+        wheelLockedUntil = Date.now() + 650
+        scrollToSlide(index)
+      },
+      { passive: false }
+    )
 
     // Up/down move one slide while the carousel is pinned; at either end the
     // keys fall through to normal page scrolling.
