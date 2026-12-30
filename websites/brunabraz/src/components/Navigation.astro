@@ -851,7 +851,10 @@ const ctaVariant = (cta.kind === "link" && cta.variant) || variant
       new ResizeObserver(scheduleFit).observe(barRow)
       desktop.addEventListener("change", scheduleFit)
       // Label widths change once the web font arrives.
-      void document.fonts.ready.then(scheduleFit)
+      void (async () => {
+        await document.fonts.ready
+        scheduleFit()
+      })()
       scheduleFit()
     }
 
