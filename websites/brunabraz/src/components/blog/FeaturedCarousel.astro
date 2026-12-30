@@ -88,7 +88,7 @@ const { posts, hasGrid = false } = Astro.props
         </a>
       ))}
       {/* On desktop the arrow lines up with the text column: image width + gap. */}
-      <div class="pointer-events-none absolute inset-x-0 bottom-6 container">
+      <div class="featured-next-wrap pointer-events-none absolute inset-x-0 container">
         <button
           type="button"
           data-carousel-next
@@ -112,10 +112,25 @@ const { posts, hasGrid = false } = Astro.props
 <style>
   /* Without JavaScript the slides stack, one per viewport, so every link is
      reachable. With it, the frame sticks under the nav and scroll progress
-     through the section picks the active slide. */
+     through the section picks the active slide.
+
+     Everything is sized to the large viewport (browser toolbars hidden). On a
+     phone the address bar slides away while you scroll, and a frame sized to
+     the small viewport would leave an empty strip where the bar was. `--bar`
+     is the bar height (0 on desktop); the content keeps clear of it so it
+     stays centered in the area that is visible while the bar shows. */
+  .featured {
+    --bar: calc(100lvh - 100svh);
+  }
+
   .featured-slide {
     position: relative;
-    height: calc(100svh - 72px);
+    height: calc(100lvh - 72px);
+    padding-bottom: var(--bar);
+  }
+
+  .featured-next-wrap {
+    bottom: calc(1.5rem + var(--bar));
   }
 
   .featured-next,
@@ -127,7 +142,7 @@ const { posts, hasGrid = false } = Astro.props
      viewport at 3:4. The cap leaves 26rem for the text and the gap on tall or
      very wide windows; there the image crops instead. */
   .featured {
-    --image-width: min(calc((100svh - 72px) * 3 / 4), calc(100% - 26rem));
+    --image-width: min(calc((100lvh - 72px) * 3 / 4), calc(100% - 26rem));
     --image-gap: 4rem;
   }
 
@@ -191,7 +206,7 @@ const { posts, hasGrid = false } = Astro.props
 
   :global(.js) .featured {
     position: relative;
-    height: calc(var(--slides) * (100svh - 72px));
+    height: calc(var(--slides) * (100lvh - 72px));
   }
 
   /* One snap point per slide, plus one where the grid starts. With mandatory
@@ -204,7 +219,7 @@ const { posts, hasGrid = false } = Astro.props
 
   :global(.js) .featured-snap {
     position: absolute;
-    top: calc(var(--i) * (100svh - 72px));
+    top: calc(var(--i) * (100lvh - 72px));
     left: 0;
     display: block;
     /* Chrome ignores zero-sized snap areas, so the marker is 1px. */
@@ -218,7 +233,7 @@ const { posts, hasGrid = false } = Astro.props
   :global(.js) .featured-frame {
     position: sticky;
     top: 72px;
-    height: calc(100svh - 72px);
+    height: calc(100lvh - 72px);
     overflow: hidden;
   }
 
@@ -235,7 +250,7 @@ const { posts, hasGrid = false } = Astro.props
     :global(.js) .featured-slide {
       animation: featured-slide linear both;
       animation-timeline: scroll(root block);
-      animation-range: 0px calc((var(--slides) - 1) * (100svh - 72px));
+      animation-range: 0px calc((var(--slides) - 1) * (100lvh - 72px));
     }
   }
 
