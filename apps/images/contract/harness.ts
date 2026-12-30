@@ -211,6 +211,40 @@ const solid = (background: string) =>
     .png()
     .toBuffer()
 
+/** 60 frames: a ring that moves for 40 of them, then rests. */
+const movingRing = async (): Promise<Buffer> => {
+  const frames = Array.from({ length: 60 }, (_, i) => {
+    const x = 80 + 6 * Math.min(i, 40)
+    return Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+        <rect width="400" height="300" fill="#e9eff2"/>
+        <circle cx="${x}" cy="150" r="60" fill="none" stroke="#7a3b10" stroke-width="9"/>
+      </svg>`
+    )
+  })
+  return sharp(frames, { join: { animated: true } })
+    .gif({ delay: frames.map(() => 50), loop: 0 })
+    .toBuffer()
+}
+
+/** 1600x900 with 181 frames, as real portfolio GIFs have: 260 million pixels. */
+const longGif = async (): Promise<Buffer> => {
+  const one = await sharp({
+    create: { width: 1600, height: 900, channels: 3, background: "#f00" },
+  })
+    .gif()
+    .toBuffer()
+  // The header and its colour table, then the one frame, repeated.
+  const flags = one[10] ?? 0
+  const start = 13 + (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0)
+  const frame = one.subarray(start, -1)
+  return Buffer.concat([
+    one.subarray(0, start),
+    ...Array.from({ length: 181 }, () => frame),
+    Buffer.from([0x3b]),
+  ])
+}
+
 const writeFixtures = async (dir: string): Promise<void> => {
   const frames = await Promise.all(["#f00", "#0f0", "#00f"].map(solid))
   const jpeg = () => quadrants(400, 200).jpeg({ quality: 95 })
@@ -230,6 +264,8 @@ const writeFixtures = async (dir: string): Promise<void> => {
       .gif({ delay: [100, 100, 100], loop: 0 })
       .toFile(path.join(dir, "anim.gif")),
     quadrants(60, 40).gif().toFile(path.join(dir, "still.gif")),
+    Bun.write(path.join(dir, "ring.gif"), await movingRing()),
+    Bun.write(path.join(dir, "long.gif"), await longGif()),
     Bun.write(path.join(dir, "broken.jpg"), "this is not a jpeg"),
   ])
 }

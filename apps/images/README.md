@@ -71,7 +71,7 @@ Each transform and each placeholder runs in a child process of the same binary, 
 | Limit                                     | Value                           |
 | ----------------------------------------- | ------------------------------- |
 | Still image, source and output            | 64 million pixels               |
-| Animation, source plus output, all frames | 256 million pixels              |
+| Animation, source plus output, all frames | 640 million pixels              |
 | Remote source                             | 64 MiB, 30 seconds, 5 redirects |
 | Open client connections served at once    | 200                             |
 | Requests waiting on a source or transform | 64, then `503`                  |
@@ -259,7 +259,7 @@ Outputs are limited to `gif` and `webp`:
 - `f=auto` takes the first match in the `Accept` header: WebP for `image/webp` or a wildcard, GIF for `image/gif`. With no match or no header it returns GIF.
 - `f=jpeg`, `f=png`, or `f=avif` returns WebP for `.gif` source paths.
 
-GIF has 256 colors per frame, so frames with more colors are reduced. A GIF with one frame follows the same format rules and gives a still image.
+GIF has 256 colors per frame, so frames with more colors are reduced. To keep files small, a frame stores only the area that changed, frames that change nothing extend the one before, and frames share one color table while their colors fit in it. The total duration never changes, but the output can have fewer frames than the source. A GIF with one frame follows the same format rules and gives a still image.
 
 ## AVIF support
 

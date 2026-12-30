@@ -869,6 +869,28 @@ describe("default configuration", () => {
         expect(image.corners()[0]).toBe("red")
       }
     )
+
+    test("a resized GIF is small and keeps its duration", async () => {
+      const { bytes } = await transformed(app, "/w_300,f_gif/ring.gif")
+      const { delay = [] } = await sharp(bytes, { animated: true }).metadata()
+
+      expect(delay.reduce((sum, ms) => sum + ms, 0)).toBe(3000)
+      // The 19 frames at rest add nothing.
+      expect(delay.length).toBeLessThanOrEqual(42)
+      // 1.x gives 99 kB; frames stored without sharing colours give 123 kB.
+      expect(bytes.byteLength).toBeLessThan(105_000)
+    })
+
+    test.each(["gif", "webp"])("a long GIF is resized to %s", async format => {
+      const { type, image } = await transformed(
+        app,
+        `/w_160,f_${format}/long.gif`
+      )
+
+      expect(type).toBe(`image/${format}`)
+      expect(image).toMatchObject({ width: 160, height: 90 })
+      expect(image.corners()[0]).toBe("red")
+    })
   })
 })
 

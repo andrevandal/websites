@@ -1,14 +1,24 @@
 namespace images
 
 priv fn still(move img: image.Image) -> Vec<u8> fails { TransformFailed } {
-    gif_frame(mut img)?
+    reduce_colors(mut img)
+    try { image.gif_encode(img)? } catch { e => fail codec_error(e) }
 }
 
 /// Three frames: a square with a hole, the same with it filled, then with one corner changed.
-priv fn animation(loop_count: Option<u32>) -> Vec<u8> fails { TransformFailed } {
-    let out = gif_header(16, 16, loop_count)
-    for fourth in [0x0000_0000u32, 0xffff_ffff, 0xff00_0000] {
-        push_frame(mut out, still(quadrants(16, 16, fourth))?.view_of(), 70)
+priv fn animation(loop_count: Option<u32>) -> Vec<u8> {
+    animation_of([0x0000_0000, 0xffff_ffff, 0xff00_0000], [70, 70, 70], loop_count)
+}
+
+/// One 16x16 frame per entry of `fourths` (the colour of the last quadrant) and `delays`.
+priv fn animation_of(fourths: [u32], delays: [u32], loop_count: Option<u32>) -> Vec<u8> {
+    let table: Vec<u32> = [0, 0xff00_00ff, 0xff00_ff00, 0xffff_0000]
+    for v in fourths { if v != 0 { table.push(v) } }
+    let out = gif_header(16, 16, table.view_of(), loop_count)
+    for i in 0u64..fourths.len() {
+        let img = quadrants(16, 16, fourths[i])
+        let frame = Pending { img, area: Area { x: 0, y: 0, w: 16, h: 16 }, delay_ms: delays[i] }
+        push_frame(mut out, frame, table.view_of(), true)
     }
     out.push(0x3b)
     out
@@ -38,7 +48,7 @@ priv fn play(gif: [u8]) -> Seen fails { image.Error } {
 test "animated GIF output keeps frames, delays, loop count and transparency" {
     provide { Native } {
         for loops in [Option.Some(0u32), .Some(3), .None] {
-            let src = animation(loops)?
+            let src = animation(loops)
             let seen = play(animate_gif(src.view_of(), Modifiers { width: .Some(8), format: .Gif })?.view_of())?
             assert seen.w == 8
             assert seen.delays == [70, 70, 70]
@@ -50,9 +60,55 @@ test "animated GIF output keeps frames, delays, loop count and transparency" {
     }
 }
 
+test "frames that change nothing extend the one before" {
+    provide { Native } {
+        let white: u32 = 0xffff_ffff
+        let black: u32 = 0xff00_0000
+        let gif = Modifiers { format: .Gif }
+        let src = animation_of([white, white, 0xfffe_fefe, black, black, white], [50, 60, 70, 80, 90, 100], .Some(0))
+        let seen = play(animate_gif(src.view_of(), gif)?.view_of())?
+        assert seen.delays == [180, 170, 100]
+        assert seen.corners == [white, black, white]
+
+        // Browsers play delays under 20 ms slower, so those frames stay apart.
+        let fast = animation_of([white, white, black], [10, 10, 10], .Some(0))
+        let kept = play(animate_gif(fast.view_of(), gif)?.view_of())?
+        assert kept.delays == [10, 10, 10]
+        assert kept.corners == [white, white, black]
+    }
+}
+
+test "small steps do not add up to a wrong colour" {
+    provide { Native } {
+        let fourths: Vec<u32> = []
+        let delays: Vec<u32> = []
+        for i in 0u32..40 {
+            fourths.push(0xff00_0000 | (i * 3))
+            delays.push(50)
+        }
+        let src = animation_of(fourths.view_of(), delays.view_of(), .Some(0))
+        let seen = play(animate_gif(src.view_of(), Modifiers { format: .Gif })?.view_of())?
+        let last = seen.corners[seen.corners.len() - 1]
+        assert near(last, 0xff00_0075, GIF_TOLERANCE)
+        let total: u32 = 0
+        for d in seen.delays { total += d }
+        assert total == 2000
+    }
+}
+
+test "a pixel that becomes transparent is cleared, whatever was drawn since" {
+    provide { Native } {
+        let src = animation_of([0xffff_ffff, 0xff00_0000, 0, 0, 0xffff_ffff], [50, 50, 50, 50, 50], .Some(0))
+        let seen = play(animate_gif(src.view_of(), Modifiers { format: .Gif })?.view_of())?
+        assert seen.delays == [50, 50, 100, 50]
+        assert seen.corners[1] == 0xff00_0000 && seen.corners[3] == 0xffff_ffff
+        assert seen.corners[2] >> 24 == 0
+    }
+}
+
 test "rotate, flip and modulate apply to every frame" {
     provide { Native } {
-        let src = animation(.Some(0))?
+        let src = animation(.Some(0))
         let out = animate_gif(src.view_of(), Modifiers { rotate: .Some(180), saturation: .Some(0.0), format: .Gif })?
         let reader = image.gif_open(out.view_of(), image.Caps.default())?
         while image.gif_next(out.view_of(), mut reader)? is .Some(_) {
@@ -84,6 +140,20 @@ test "a frame with more than 256 colours is quantised close to the source" {
     assert total / (4096 * 4) < 6
 }
 
+test "flat areas keep their colour next to many shades and a lot of black" {
+    let img = quadrants(64, 64, 0xff00_0000)
+    let px = img.pixels.view_of_mut()
+    // Black everywhere but a flat patch and a gradient of more than 256 colours.
+    for i in 0u64..4096 { std.bytes.store_u32_le_slice(mut px, i * 4, 0xff00_0000) }
+    for i in 0u64..512 { std.bytes.store_u32_le_slice(mut px, i * 4, 0xffee_dcc8) }
+    for i in 0u32..512 {
+        std.bytes.store_u32_le_slice(mut px, (512 + i.to_u64()) * 4, 0xff00_0000 | ((i / 2) << 8) | (i % 200))
+    }
+    let out = decoded(still(img)?.view_of())?
+    assert pixel(out, 5, 5) == 0xffee_dcc8
+    assert pixel(out, 5, 60) == 0xff00_0000
+}
+
 priv fn le24(b: [u8], at: u64) -> u32 {
     b[at].to_u32() | (b[at + 1].to_u32() << 8) | (b[at + 2].to_u32() << 16)
 }
@@ -91,7 +161,7 @@ priv fn le24(b: [u8], at: u64) -> u32 {
 test "animated WebP keeps frames, delays and the number of plays" {
     provide { Native } {
         for (loops, plays) in [(Option.Some(0u32), 0u32), (.Some(3), 4), (.None, 1)] {
-            let src = animation(loops)?
+            let src = animation(loops)
             let out = apply_transform(src.view_of(), Modifiers { width: .Some(8), format: .Webp }, true)?
             let frames: u32 = 0
             let seen_plays: u32 = 99
@@ -115,5 +185,5 @@ test "animated WebP keeps frames, delays and the number of plays" {
 test "a one-frame GIF is not treated as animated" {
     let still = still(quadrants(8, 8, 0xffff_ffff))?
     assert !is_animated_gif(still.view_of())
-    assert is_animated_gif(animation(.None)?.view_of())
+    assert is_animated_gif(animation(.None).view_of())
 }

@@ -2,8 +2,17 @@
 /// differently from the still path: resize, flip, rotate, then modulate in LCh.
 namespace images
 
-/// Ceiling on source plus output pixels over all frames.
-priv const MAX_ANIMATION_PIXELS: u64 = 256_000_000
+/// Ceiling on source plus output pixels over all frames. Frames stream, so this bounds time and
+/// not memory.
+priv const MAX_ANIMATION_PIXELS: u64 = 640_000_000
+/// How far a colour channel may be from the wanted value before the pixel is sent again.
+priv const GIF_TOLERANCE: u32 = 3
+/// The same for a colour and the one that replaces it from the shared table.
+priv const PALETTE_TOLERANCE: u32 = 12
+/// A colour a frame draws on at least one in this many pixels of the canvas is kept nearly exact.
+priv const FLAT_SHARE: u64 = 400
+/// Colours that differ by fewer steps than this, of 32 per channel, may share a palette entry.
+priv const MIN_SPREAD: u64 = 2
 
 priv fn sharp_size(sw: u32, sh: u32, m: Modifiers) -> (u64, u64) {
     let cw = sw.to_u64()
@@ -98,7 +107,8 @@ priv fn channel_of(bin: u32, c: u32) -> u64 {
     ((bin >> (10 - 5 * c)) & 31).to_u64()
 }
 
-/// Splits the box with the widest weighted channel at its median; false when none can split.
+/// Splits the box with the widest weighted channel at its median; false when every box is
+/// narrow enough for one colour.
 priv fn split_widest(mut boxes: Vec<Vec<u32>>, count: [u64]) -> bool {
     let best: u64 = 0
     let pick: u64 = 0
@@ -114,7 +124,7 @@ priv fn split_widest(mut boxes: Vec<Vec<u32>>, count: [u64]) -> bool {
                 lo = std.num.min(lo, channel_of(bin, c))
                 hi = std.num.max(hi, channel_of(bin, c))
             }
-            if hi > lo && (hi - lo) * weight > best {
+            if hi - lo >= MIN_SPREAD && (hi - lo) * weight > best {
                 best = (hi - lo) * weight
                 pick = i
                 axis = c
@@ -187,11 +197,18 @@ priv fn median_cut(mut img: image.Image) {
     for colors in boxes {
         let n: u64 = 0
         let total = [0u64; 3]
+        let main = colors[0].to_u64()
         for bin in colors {
             n += count[bin.to_u64()]
             for c in 0u64..3 { total[c] += sums[bin.to_u64() * 3 + c] }
+            if count[bin.to_u64()] > count[main] { main = bin.to_u64() }
         }
         if n == 0 { continue }
+        // A flat area keeps its colour instead of being tinted by the shades of its edges.
+        if count[main] * 2 > n {
+            n = count[main]
+            for c in 0u64..3 { total[c] = sums[main * 3 + c] }
+        }
         let word = (total[0] / n) | ((total[1] / n) << 8) | ((total[2] / n) << 16) | 0xff00_0000
         for bin in colors { palette[bin.to_u64()] = word.to_u32() }
     }
@@ -204,38 +221,111 @@ priv fn median_cut(mut img: image.Image) {
     }
 }
 
-/// GIF alpha is on or off. Returns whether the frame is fully opaque.
-priv fn snap_alpha(mut img: image.Image) -> bool {
+/// GIF alpha is on or off.
+priv fn snap_alpha(mut img: image.Image) {
     let px = img.pixels.view_of_mut()
-    let opaque = true
     loop (at: u64 = 0) {
         if at + 4 > px.len() { break }
         if px[at + 3] < 128 {
             std.bytes.store_u32_le_slice(mut px, at, 0)
-            opaque = false
         } else {
             px[at + 3] = 255
         }
         continue(at + 4)
     }
-    opaque
 }
 
-/// Makes the pixels that match the previous frame transparent, which LZW packs to almost nothing.
-priv fn drop_unchanged(mut img: image.Image, previous: [u8]) {
-    let px = img.pixels.view_of_mut()
-    loop (at: u64 = 0) {
-        if at + 4 > px.len() { break }
-        if std.bytes.load_u32_le(px, at) == std.bytes.load_u32_le(previous, at) { std.bytes.store_u32_le_slice(mut px, at, 0) }
+/// Part of the canvas; `w` is 0 when it is empty.
+@derive(Copy)
+priv struct Area { x: u32, y: u32, w: u32, h: u32 }
+
+/// Whether a pixel on show has to become transparent again, which drawing over it cannot do.
+priv fn needs_clear(px: [u8], shown: [u8]) -> bool {
+    loop (at: u64 = 3) {
+        if at >= px.len() { return false }
+        if px[at] == 0 && shown[at] != 0 { return true }
         continue(at + 4)
     }
 }
 
-/// One frame as a single-image GIF, colours reduced only if needed.
-priv fn gif_frame(mut img: image.Image) -> Vec<u8> fails { TransformFailed } {
-    if (try image.gif_encode(img)).ok() is .Some(exact) { return exact }
+/// The largest difference in one channel, alpha included.
+priv fn distance(a: u32, b: u32) -> u32 {
+    let most: u32 = 0
+    for shift in [0u32, 8, 16, 24] {
+        let x = (a >> shift) & 255
+        let y = (b >> shift) & 255
+        most = std.num.max(most, std.num.max(x, y) - std.num.min(x, y))
+    }
+    most
+}
+
+/// Makes transparent every pixel the canvas already shows, which LZW packs to almost nothing, and
+/// returns the area that still changes. `previous` is the last frame before colour reduction, so
+/// a still pixel is not sent again only because its reduced colour is off; `shown` is what a
+/// viewer sees, so the tolerance cannot add up over frames.
+priv fn drop_unchanged(mut img: image.Image, previous: [u8], shown: [u8]) -> Area {
+    let w = img.w.to_u64()
+    let h = img.h.to_u64()
+    let px = img.pixels.view_of_mut()
+    let left = w
+    let right: u64 = 0
+    let top = h
+    let bottom: u64 = 0
+    for y in 0u64..h {
+        for x in 0u64..w {
+            let at = (y * w + x) * 4
+            let v = std.bytes.load_u32_le(px, at)
+            if v == std.bytes.load_u32_le(previous, at) || distance(v, std.bytes.load_u32_le(shown, at)) <= GIF_TOLERANCE {
+                std.bytes.store_u32_le_slice(mut px, at, 0)
+                continue
+            }
+            left = std.num.min(left, x)
+            right = std.num.max(right, x + 1)
+            top = std.num.min(top, y)
+            bottom = y + 1
+        }
+    }
+    if right == 0 { return Area { x: 0, y: 0, w: 0, h: 0 } }
+    Area { x: left.to_u32(), y: top.to_u32(), w: (right - left).to_u32(), h: (bottom - top).to_u32() }
+}
+
+/// Draws the opaque pixels of `px` on `shown`.
+priv fn draw_over(px: [u8], mut shown: Vec<u8>) {
+    let dst = shown.view_of_mut()
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        if px[at + 3] != 0 { std.bytes.store_u32_le_slice(mut dst, at, std.bytes.load_u32_le(px, at)) }
+        continue(at + 4)
+    }
+}
+
+priv fn crop(img: view image.Image, area: Area) -> image.Image {
+    let row = img.w.to_u64() * 4
+    let start = area.x.to_u64() * 4
+    let px = img.pixels.view_of()
+    let pixels: Vec<u8> = Vec.with_capacity_u8(area.w.to_u64() * area.h.to_u64() * 4)
+    for y in area.y.to_u64()..area.y.to_u64() + area.h.to_u64() {
+        pixels.push_bytes(px[y * row + start..y * row + start + area.w.to_u64() * 4])
+    }
+    image.Image { w: area.w, h: area.h, pixels }
+}
+
+/// Reduces the frame to 255 colours and transparency, unless it already fits.
+priv fn reduce_colors(mut img: image.Image) {
+    let seen: Set<u32> = Set.new()
+    let px = img.pixels.view_of()
+    let last: u32 = 0
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { return }
+        let v = std.bytes.load_u32_le(px, at)
+        if v != last {
+            last = v
+            if v >> 24 != 0 { seen.insert(v) }
+            if seen.len() > 255 { break }
+        }
+        continue(at + 4)
+    }
     median_cut(mut img)
-    try { image.gif_encode(img)? } catch { e => fail codec_error(e) }
 }
 
 priv fn push_le16(mut out: Vec<u8>, v: u32) {
@@ -243,37 +333,199 @@ priv fn push_le16(mut out: Vec<u8>, v: u32) {
     out.push((v >> 8).to_u8())
 }
 
-/// Appends the single image of `still` (from `gif_encode`) as one animation frame, moving its
-/// global colour table to a local one. Returns where its disposal byte is.
-priv fn push_frame(mut out: Vec<u8>, still: [u8], delay_ms: u32) -> u64 {
-    let packed = still[10] & 7
-    let table = 3u64 << (packed + 1)
-    let at = 13 + table
-    let transparent = still[at] == 0x21
-    let index = if transparent { still[at + 6] } else { 0 }
-    if transparent { at += 8 }
+/// The size field of a colour table that holds `n` entries: it has `2 << field` of them.
+priv fn table_field(n: u64) -> u8 {
+    let field: u8 = 0
+    while (2u64 << field) < n { field += 1 }
+    field
+}
+
+priv fn push_table(mut out: Vec<u8>, table: [u32]) {
+    for i in 0u64..2u64 << table_field(table.len()) {
+        let v = if i < table.len() { table[i] } else { 0 }
+        out.push(v.to_u8())
+        out.push((v >> 8).to_u8())
+        out.push((v >> 16).to_u8())
+    }
+}
+
+/// Replaces the colours of a reduced frame with close ones from `table`, adding those it lacks.
+/// Returns the frame's own table when they do not fit. Entry 0 is the transparent one.
+priv fn share_colors(mut img: image.Image, mut table: Vec<u32>) -> Option<Vec<u32>> {
+    let px = img.pixels.view_of_mut()
+    // Pixels per colour, then the colour that replaces each.
+    let known: Map<u32, u32> = Map.new()
+    let own: Vec<u32> = [0]
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        let v = std.bytes.load_u32_le(px, at)
+        if v != 0 {
+            let n = known.get(v) ?? 0
+            if n == 0 { own.push(v) }
+            known.insert(v, n + 1)
+        }
+        continue(at + 4)
+    }
+    let had = table.len()
+    for v in own.view_of()[1..] {
+        let best: u32 = 0
+        // A shift shows on a flat area, not on the few pixels of an edge.
+        let flat = (known.get(v) ?? 0).to_u64() * FLAT_SHARE >= px.len() / 4
+        let error = if flat { 2 } else { PALETTE_TOLERANCE + 1 }
+        for entry in table.view_of()[1..] {
+            let e = distance(v, entry)
+            if e < error {
+                error = e
+                best = entry
+            }
+        }
+        if best == 0 {
+            if table.len() == 256 {
+                table.truncate(had)
+                return .Some(own)
+            }
+            table.push(v)
+            best = v
+        }
+        known.insert(v, best)
+    }
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        let v = std.bytes.load_u32_le(px, at)
+        if v != 0 { std.bytes.store_u32_le_slice(mut px, at, known.get(v) ?? v) }
+        continue(at + 4)
+    }
+    .None
+}
+
+priv struct BitWriter { out: Vec<u8>, acc: u64 = 0, used: u32 = 0 }
+
+priv fn put_bits(mut b: BitWriter, code: u32, width: u32) {
+    b.acc = b.acc | (code.to_u64() << b.used)
+    b.used += width
+    while b.used >= 8 {
+        b.out.push((b.acc & 255).to_u8())
+        b.acc = b.acc >> 8
+        b.used -= 8
+    }
+}
+
+/// GIF's LZW over `indices`, all below `1 << min_code`. `image.gif_encode` has one too, but it
+/// numbers the colours itself, which rules out a shared table.
+priv fn lzw(indices: [u8], min_code: u32) -> Vec<u8> {
+    let clear = 1u32 << min_code
+    let next = clear + 2
+    let width = min_code + 1
+    let bits = BitWriter { out: [] }
+    // Open addressing; a slot holds `(prefix << 8 | suffix) << 12 | code`, and no code is 0.
+    let dict: Vec<u32> = Vec.filled(16_384, 0)
+    put_bits(mut bits, clear, width)
+    let prefix = indices[0].to_u32()
+    for suffix in indices[1..] {
+        let key = (prefix << 8) | suffix.to_u32()
+        let slot = ((key.wrapping_mul(0x9e37_79b1)) >> 18).to_u64()
+        while dict[slot] != 0 && dict[slot] >> 12 != key { slot = (slot + 1) & 16_383 }
+        if dict[slot] != 0 {
+            prefix = dict[slot] & 4095
+            continue
+        }
+        put_bits(mut bits, prefix, width)
+        prefix = suffix.to_u32()
+        if next < 4096 {
+            dict[slot] = (key << 12) | next
+            // The reader learns each entry one code later.
+            if next == 1u32 << width { width += 1 }
+            next += 1
+        } else {
+            put_bits(mut bits, clear, width)
+            dict = Vec.filled(16_384, 0)
+            next = clear + 2
+            width = min_code + 1
+        }
+    }
+    put_bits(mut bits, prefix, width)
+    if next == 1u32 << width && width < 12 { width += 1 }
+    put_bits(mut bits, clear + 1, width)
+    put_bits(mut bits, 0, 7)
+    bits.out
+}
+
+/// A frame held back until the next one tells how long it stays and whether it must be cleared.
+priv struct Pending {
+    /// The whole canvas, transparent where nothing changes.
+    img: image.Image,
+    area: Area,
+    delay_ms: u32,
+    /// Its colours, when they are not in the shared table.
+    own: Option<Vec<u32>> = .None,
+}
+
+/// Appends `frame`. `clear` empties the canvas before the next one.
+priv fn push_frame(mut out: Vec<u8>, frame: view Pending, shared: [u32], clear: bool) {
+    // Clearing has to reach the whole canvas, and an empty image is not valid.
+    let area = if clear { Area { x: 0, y: 0, w: frame.img.w, h: frame.img.h } }
+        else if frame.area.w == 0 { Area { x: 0, y: 0, w: 1, h: 1 } }
+        else { frame.area }
+    let table = match frame.own { .Some(own) => own.view_of(), .None => shared }
     out.push(0x21)
     out.push(0xf9)
     out.push(4)
-    // Disposal 2 (clear) until the next frame turns out to be a delta.
-    let flags_at = out.len()
-    out.push(if transparent { 9 } else { 8 })
-    push_le16(mut out, delay_ms / 10)
-    out.push(index)
+    out.push(if clear { 9 } else { 5 })
+    push_le16(mut out, frame.delay_ms / 10)
     out.push(0)
-    out.push_bytes(still[at..at + 9])
-    out.push(0x80 | packed)
-    out.push_bytes(still[13..13 + table])
-    out.push_bytes(still[at + 10..still.len() - 1])
-    flags_at
+    out.push(0)
+    out.push(0x2c)
+    push_le16(mut out, area.x)
+    push_le16(mut out, area.y)
+    push_le16(mut out, area.w)
+    push_le16(mut out, area.h)
+    if frame.own is .Some(_) {
+        out.push(0x80 | table_field(table.len()))
+        push_table(mut out, table)
+    } else { out.push(0) }
+    let index: Map<u32, u8> = Map.new()
+    for i in 0u64..table.len() { index.insert(table[i], i.to_u8()) }
+    let part = crop(frame.img, area)
+    let px = part.pixels.view_of()
+    let indices: Vec<u8> = Vec.with_capacity_u8(px.len() / 4)
+    let last: u32 = 0
+    let last_index: u8 = 0
+    let highest: u8 = 0
+    loop (at: u64 = 0) {
+        if at + 4 > px.len() { break }
+        let v = std.bytes.load_u32_le(px, at)
+        if v != last {
+            last = v
+            last_index = index.get(v) ?? 0
+            highest = std.num.max(highest, last_index)
+        }
+        indices.push(last_index)
+        continue(at + 4)
+    }
+    let min_code = std.num.max(2u32, table_field(highest.to_u64() + 1).to_u32() + 1)
+    out.push(min_code.to_u8())
+    let packed = lzw(indices.view_of(), min_code)
+    loop (at: u64 = 0) {
+        if at >= packed.len() { break }
+        let n = std.num.min(255, packed.len() - at)
+        out.push(n.to_u8())
+        out.push_bytes(packed.view_of()[at..at + n])
+        continue(at + n)
+    }
+    out.push(0)
 }
 
-priv fn gif_header(w: u32, h: u32, loop_count: Option<u32>) -> Vec<u8> {
+/// Browsers stretch delays under 20 ms, so joining those would change the speed.
+priv fn joinable(a: u32, b: u32) -> bool { a >= 20 && b >= 20 && a + b <= 655_350 }
+
+priv fn gif_header(w: u32, h: u32, table: [u32], loop_count: Option<u32>) -> Vec<u8> {
     let out: Vec<u8> = []
     out.push_bytes(b"GIF89a")
     push_le16(mut out, w)
     push_le16(mut out, h)
-    out.push_bytes(b"\0\0\0")
+    out.push(0x80 | table_field(table.len()))
+    out.push_bytes(b"\0\0")
+    push_table(mut out, table)
     if loop_count is .Some(n) {
         out.push_bytes(b"\x21\xff\x0bNETSCAPE2.0\x03\x01")
         push_le16(mut out, n)
@@ -332,30 +584,52 @@ priv fn spend(mut budget: u64, img: image.Image) fails { TransformFailed } {
 priv fn animate_gif(bytes: [u8], m: Modifiers) -> Vec<u8> needs { Native } fails { TransformFailed } {
     let clip = open_clip(bytes)?
     let budget = MAX_ANIMATION_PIXELS
-    let out: Vec<u8> = []
-    // The previous frame's pixels, empty when it had transparency and so cannot be built on.
+    let frames: Vec<u8> = []
+    let table: Vec<u32> = [0]
+    let size: (u32, u32) = (0, 0)
     let previous: Vec<u8> = []
-    let flags_at: u64 = 0
+    let shown: Vec<u8> = []
+    let pending: Option<Pending> = .None
     loop {
         spend(mut budget, clip.first)?
         let img = transform_frame(copy_image(clip.first), m)?
         spend(mut budget, img)?
-        if out.is_empty() {
+        if shown.is_empty() {
             if img.w > 65_535 || img.h > 65_535 { fail TransformFailed { reason: "GIF output is too large" } }
-            // v1 keeps the source's loop extension, or its absence.
-            out = gif_header(img.w, img.h, clip.loop_count)
+            size = (img.w, img.h)
+            previous = Vec.filled(img.pixels.len(), 0)
+            shown = Vec.filled(img.pixels.len(), 0)
         }
-        let opaque = snap_alpha(mut img)
-        let current: Vec<u8> = if opaque { img.pixels.clone() } else { [] }
-        if opaque && !previous.is_empty() {
-            drop_unchanged(mut img, previous.view_of())
-            // Disposal 1: keep the canvas under this delta.
-            out[flags_at] = (out[flags_at] & 1) | 4
+        snap_alpha(mut img)
+        let current = img.pixels.clone()
+        let clear = needs_clear(img.pixels.view_of(), shown.view_of())
+        if clear {
+            previous = Vec.filled(current.len(), 0)
+            shown = Vec.filled(current.len(), 0)
         }
-        flags_at = push_frame(mut out, gif_frame(mut img)?.view_of(), clip.delay_ms)
+        let area = drop_unchanged(mut img, previous.view_of(), shown.view_of())
         previous = current
+        let held = std.mem.replace(mut pending, .None)
+        let delay_ms = clip.delay_ms
+        if move held is .Some(last) {
+            if !clear && area.w == 0 && joinable(last.delay_ms, delay_ms) {
+                last.delay_ms += delay_ms
+                pending = .Some(move last)
+                if !next_frame(bytes, mut clip)? { break }
+                continue
+            }
+            push_frame(mut frames, last, table.view_of(), clear)
+        }
+        reduce_colors(mut img)
+        let own = share_colors(mut img, mut table)
+        draw_over(img.pixels.view_of(), mut shown)
+        pending = .Some(Pending { img, area, delay_ms, own })
         if !next_frame(bytes, mut clip)? { break }
     }
+    if pending is .Some(last) { push_frame(mut frames, last, table.view_of(), false) }
+    // v1 keeps the source's loop extension, or its absence.
+    let out = gif_header(size.0, size.1, table.view_of(), clip.loop_count)
+    out.push_bytes(frames.view_of())
     out.push(0x3b)
     out
 }
