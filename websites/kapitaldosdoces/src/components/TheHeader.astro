@@ -1,5 +1,5 @@
 ---
-import logo from "@assets/brand/horizontal_w-bg.webp"
+import logo from "@assets/brand/horizontal_w-bg.svg"
 import seal from "@assets/brand/selo.svg"
 
 // Pages fill this slot with their own menu row (the catalogue's brands). It
@@ -17,7 +17,7 @@ const filters = (await Astro.slots.render("filters")).trim()
       : "data-[hidden]:-translate-y-full",
   ]}
 >
-  <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2">
+  <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2 sm:pt-4">
     <a
       href="/catalogo"
       aria-label="Kapital dos Doces, ir para o catálogo"
