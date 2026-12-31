@@ -13,6 +13,7 @@ on:
             brunabraz,
             clinicamauricioaraujo,
             gruice,
+            kapitaldosdoces,
             mjdtransporte,
             pedrohenridesign,
             transportugal,
@@ -20,7 +21,7 @@ on:
           ]
         required: true
       environment:
-        description: Target environment (websites to staging build the selected ref without CI, the CMS sites brunabraz and pedrohenridesign from main only; to production promote a Main CI build)
+        description: Target environment (websites to staging build the selected ref without CI, the CMS sites brunabraz, kapitaldosdoces and pedrohenridesign from main only; to production promote a Main CI build)
         type: choice
         options: [staging, production]
         default: staging
@@ -57,7 +58,7 @@ jobs:
     # a site that writes no data) keeps a group per run: the deploy action
     # refuses a CMS branch dispatch, which must not replace a pending main one.
     concurrency:
-      group: website-${{ inputs.target }}-${{ github.ref == 'refs/heads/main' && (inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign') && 'staging' || format('staging-run-{0}', github.run_id) }}
+      group: website-${{ inputs.target }}-${{ github.ref == 'refs/heads/main' && (inputs.target == 'brunabraz' || inputs.target == 'pedrohenridesign' || inputs.target == 'kapitaldosdoces') && 'staging' || format('staging-run-{0}', github.run_id) }}
       cancel-in-progress: false
     permissions:
       contents: read

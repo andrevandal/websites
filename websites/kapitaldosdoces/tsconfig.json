@@ -1,0 +1,47 @@
+{
+  "extends": ["astro/tsconfigs/strict", "../../tsconfig.bundler.json"],
+  "compilerOptions": {
+    "paths": {
+      "#/*": ["./src/*"],
+      "@components/*": ["./src/components/*"],
+      "@assets/*": ["./src/assets/*"],
+      "@styles/*": ["./src/styles/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@pages/*": ["./src/pages/*"],
+      "@utils": ["./src/utils"],
+      "@utils/*": ["./src/utils/*"],
+      "@/*": ["./src/*"]
+    },
+    "outDir": "../../.moon/cache/types/websites/kapitaldosdoces",
+    "plugins": [
+      {
+        "name": "@astrojs/ts-plugin"
+      }
+    ]
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  // Rollouts import root scripts; the root tsconfig checks them outside this composite project.
+  "exclude": [
+    "dist",
+    "astro.config.js",
+    "cloudflare.config.ts",
+    "seed/migrations"
+  ],
+  "references": [
+    {
+      "path": "../../packages/emdash-plugin-analytics"
+    },
+    {
+      "path": "../../packages/emdash-plugin-jmap"
+    },
+    {
+      "path": "../../packages/robots-sitemap"
+    },
+    {
+      "path": "../../packages/sun-ui"
+    },
+    {
+      "path": "../../packages/sun-ui-emdash"
+    }
+  ]
+}

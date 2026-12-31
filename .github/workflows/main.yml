@@ -146,7 +146,7 @@ jobs:
     # none of their pushes is dropped. Previews are scoped to their pull
     # request.
     concurrency:
-      group: website-${{ matrix.app }}-${{ github.ref == 'refs/heads/main' && ((matrix.app == 'brunabraz' || matrix.app == 'pedrohenridesign') && 'staging' || format('staging-run-{0}', github.run_id)) || format('preview-pr-{0}', github.event.pull_request.number) }}
+      group: website-${{ matrix.app }}-${{ github.ref == 'refs/heads/main' && ((matrix.app == 'brunabraz' || matrix.app == 'pedrohenridesign' || matrix.app == 'kapitaldosdoces') && 'staging' || format('staging-run-{0}', github.run_id)) || format('preview-pr-{0}', github.event.pull_request.number) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -173,9 +173,9 @@ jobs:
           mode: ${{ github.ref == 'refs/heads/main' && 'staging' || 'preview' }}
           target: ${{ matrix.app }}
           pr: ${{ github.event.pull_request.number }}
-          access-team-domain: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz') && secrets.CF_ACCESS_TEAM_DOMAIN || '' }}
-          access-client-id: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz') && secrets.CF_ACCESS_CLIENT_ID || '' }}
-          access-client-secret: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz') && secrets.CF_ACCESS_CLIENT_SECRET || '' }}
+          access-team-domain: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz' || matrix.app == 'kapitaldosdoces') && secrets.CF_ACCESS_TEAM_DOMAIN || '' }}
+          access-client-id: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz' || matrix.app == 'kapitaldosdoces') && secrets.CF_ACCESS_CLIENT_ID || '' }}
+          access-client-secret: ${{ github.ref != 'refs/heads/main' && (matrix.app == 'pedrohenridesign' || matrix.app == 'brunabraz' || matrix.app == 'kapitaldosdoces') && secrets.CF_ACCESS_CLIENT_SECRET || '' }}
           infisical-identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           infisical-project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
           infisical-domain: ${{ vars.INFISICAL_DOMAIN }}

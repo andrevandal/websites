@@ -1,6 +1,6 @@
 # EmDash local development
 
-The CMS website keys are `brunabraz` and `pedrohenridesign`. Commands below run from the repository root unless a website directory is specified. Use the pinned toolchain in `.prototools`.
+The CMS website keys are `brunabraz`, `kapitaldosdoces` and `pedrohenridesign`. Commands below run from the repository root unless a website directory is specified. Use the pinned toolchain in `.prototools`.
 
 ## Local, standard and preview providers
 

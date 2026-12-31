@@ -1,0 +1,6 @@
+# EmDash build output (migration manifest)
+.emdash/
+# Downloaded seed assets (preview builds only); the site's own icons stay tracked.
+public/*
+!public/favicon.*
+!public/apple-touch-icon.png

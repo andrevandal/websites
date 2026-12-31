@@ -1,0 +1,21 @@
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-print-brand] > h2 {
+    break-after: avoid;
+  }
+
+  [data-print-item] {
+    break-inside: avoid;
+  }
+}

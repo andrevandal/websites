@@ -1,0 +1,120 @@
+---
+import "@styles/print.css"
+
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+import logo from "@assets/brand/horizontal.webp"
+import Layout from "@/layouts/Layout.astro"
+import { loadCatalog } from "@/cms/queries"
+import { groupByBrand } from "../../catalog/group"
+import { formatBRL } from "../../catalog/money"
+
+const url = new URL(Astro.request.url)
+// Printed prices must be today's: never serve a stale page.
+Astro.response.headers.set("Cache-Control", "no-cache")
+
+const { brands, products } = await loadCatalog(Astro)
+const groups = groupByBrand(brands, products)
+const generatedAt = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "long",
+  timeZone: "America/Sao_Paulo",
+}).format(new Date())
+---
+
+<Layout
+  title="Catálogo para impressão - Kapital dos Doces"
+  description="Catálogo completo de produtos da Kapital dos Doces."
+  url={url}
+  chrome={false}
+>
+  <meta slot="head" name="robots" content="noindex" />
+
+  <div class="mx-auto max-w-3xl px-4 py-6 print:max-w-none print:p-0">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <a href="/catalogo" class="text-caramel text-lg font-bold underline">
+        Voltar ao catálogo
+      </a>
+      <button
+        id="baixar-pdf"
+        type="button"
+        class="bg-orange hover:bg-caramel rounded-full px-6 py-3 text-xl font-bold text-white"
+      >
+        Baixar PDF
+      </button>
+    </div>
+
+    <header class="border-orange flex items-center justify-between gap-4 border-b-4 pb-4">
+      <img
+        src={logo.src}
+        width={logo.width}
+        height={logo.height}
+        alt="Kapital dos Doces"
+        class="h-16 w-auto"
+      />
+      <div class="text-right">
+        <h1 class="font-display text-caramel text-3xl">Catálogo de produtos</h1>
+        <p class="text-base">Gerado em {generatedAt}</p>
+      </div>
+    </header>
+
+    {groups.length === 0 && (
+      <p class="mt-8 text-xl">Catálogo em atualização. Volte em breve.</p>
+    )}
+
+    {groups.map(({ brand, products: items }) => (
+      <section data-print-brand class="mt-8">
+        <h2 class="bg-brown font-display rounded-lg px-4 py-2 text-2xl text-white">
+          {brand.name}
+        </h2>
+        <ul class="divide-brown/15 mt-2 divide-y">
+          {items.map(product => (
+            <li data-print-item class="flex items-center gap-4 py-2">
+              <div class="size-16 shrink-0">
+                {product.image ? (
+                  <SunPicture
+                    src={product.image}
+                    alt=""
+                    width={64}
+                    height={64}
+                    loading="eager"
+                    wrapperClass="size-full"
+                    class="size-full object-contain"
+                  />
+                ) : null}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-lg font-bold">{product.name}</p>
+                {product.packaging && (
+                  <p class="text-sm">{product.packaging}</p>
+                )}
+              </div>
+              <p class="shrink-0 text-xl font-extrabold">
+                {product.priceCents === null
+                  ? "Consultar"
+                  : formatBRL(product.priceCents)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <p class="border-brown/15 mt-8 border-t pt-3 text-sm">
+      Preços sujeitos a alteração. Valores por embalagem, confirmados pela
+      Kapital no pedido. Gerado em {generatedAt}.
+    </p>
+  </div>
+
+  <script>
+    // Images must be decoded before the print dialog opens, or the PDF has holes.
+    document
+      .querySelector("#baixar-pdf")
+      ?.addEventListener("click", async () => {
+        await Promise.all(
+          [...document.images].map(image =>
+            image.decode().catch(() => undefined)
+          )
+        )
+        window.print()
+      })
+  </script>
+</Layout>

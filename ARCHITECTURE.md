@@ -2,7 +2,7 @@
 
 ## Applications and packages
 
-All eight websites are Astro server applications deployed to Cloudflare Workers. `brunabraz` and `pedrohenridesign` use EmDash; `bellypao`, `clinicamauricioaraujo`, `gruice`, `mjdtransporte`, `transportugal` and `vandallabs` use repository-managed content. Canonical customer domains are independent of project keys and Worker names.
+All nine websites are Astro server applications deployed to Cloudflare Workers. `brunabraz`, `kapitaldosdoces` and `pedrohenridesign` use EmDash; `bellypao`, `clinicamauricioaraujo`, `gruice`, `mjdtransporte`, `transportugal` and `vandallabs` use repository-managed content. Canonical customer domains are independent of project keys and Worker names.
 
 The five workspace packages are private implementation boundaries:
 

@@ -193,7 +193,7 @@ const target = {
 }
 
 describe("preview resources", () => {
-  test.each(["pedrohenridesign", "brunabraz"])(
+  test.each(["pedrohenridesign", "brunabraz", "kapitaldosdoces"])(
     "%s binds isolated native resources only under previews and reuses edited state",
     async worker => {
       const state = createDeps()
@@ -247,18 +247,20 @@ describe("preview resources", () => {
   test("Worker and PR identities isolate resources", async () => {
     const state = createDeps()
     const ids = new Set<string>()
-    for (const worker of ["pedrohenridesign", "brunabraz"]) {
+    for (const worker of ["pedrohenridesign", "brunabraz", "kapitaldosdoces"]) {
       for (const pr of [1, 2]) {
         await deployPreview({ ...target, worker, pr, vars: {} }, state.deps)
         ids.add(state.writtenConfig().env.DB.id)
       }
     }
 
-    expect(ids.size).toBe(4)
-    expect(state.kv.size).toBe(4)
+    expect(ids.size).toBe(6)
+    expect(state.kv.size).toBe(6)
     expect([...state.r2.keys()].sort()).toEqual([
       "brunabraz-pr-1-media",
       "brunabraz-pr-2-media",
+      "kapitaldosdoces-pr-1-media",
+      "kapitaldosdoces-pr-2-media",
       "pedrohenridesign-pr-1-media",
       "pedrohenridesign-pr-2-media",
     ])
@@ -977,7 +979,7 @@ describe("readWorkerName", () => {
   })
 
   // deployPreview and CUSTOM_DOMAINS special-case these Workers by name.
-  test.each(["pedrohenridesign", "brunabraz"])(
+  test.each(["pedrohenridesign", "brunabraz", "kapitaldosdoces"])(
     "%s keeps the Worker name the deploy flow expects",
     async site => {
       expect(
@@ -1114,7 +1116,7 @@ const createVersionDeps = (
 }
 
 describe("versionUpload", () => {
-  test.each(["pedrohenridesign", "brunabraz"])(
+  test.each(["pedrohenridesign", "brunabraz", "kapitaldosdoces"])(
     "%s stages share unchanged standard artifact without preview bindings",
     async worker => {
       const artifactDir = await createArtifact()
@@ -1887,7 +1889,7 @@ describe("rolloutSummary", () => {
 })
 
 describe("seed-content CLI", () => {
-  test.each(["brunabraz", "pedrohenridesign"])(
+  test.each(["brunabraz", "kapitaldosdoces", "pedrohenridesign"])(
     "%s requires the selected stage's Infisical secrets before reading objects",
     async siteTarget => {
       const child = Bun.spawn(
