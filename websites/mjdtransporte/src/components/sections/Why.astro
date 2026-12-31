@@ -1,0 +1,84 @@
+---
+import Button from "#/components/Button.astro"
+import SectionHead from "#/components/SectionHead.astro"
+import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import { quoteUrl, why } from "#/data/site"
+---
+
+<section
+  id="por-que-mjd"
+  class="bg-carbon-900 text-platinum-100 section-y relative overflow-hidden"
+>
+  <div class="container">
+    <div class="grid items-start gap-14 lg:grid-cols-2 lg:gap-24 xl:grid-cols-[560px_448px] xl:items-center">
+      <div>
+        <SectionHead n="02" label="Por que a MJD" tone="dark" class="mb-8" />
+        <h2 class="text-h2" data-animate style="--i: 1">
+          {why.title}
+        </h2>
+        <p
+          class="text-platinum-300 text-lead mt-8 text-pretty lg:text-balance"
+          data-animate
+          style="--i: 2"
+        >
+          {why.text}
+        </p>
+        <div class="mt-9" data-animate style="--i: 3">
+          <Button href={quoteUrl}>{why.cta}</Button>
+        </div>
+      </div>
+
+      <figure
+        class="bg-carbon-800 border-platinum-50/10 mx-auto w-full max-w-md overflow-hidden rounded-2xl border shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] xl:mx-0"
+        data-animate="group"
+      >
+        <figcaption class="bg-carbon-700/60 border-platinum-50/10 flex items-center gap-3 border-b p-5">
+          <img
+            src="/brand/Simbol_light.svg"
+            alt=""
+            width="36"
+            height="33"
+            class="h-8 w-auto"
+          />
+          <div class="leading-tight">
+            <p class="text-sm font-bold text-white">MJD Cometa</p>
+            <p class="text-platinum-300 text-xs">
+              Pedido de cotação pelo WhatsApp
+            </p>
+          </div>
+          <SunIcon
+            name="whatsapp"
+            width={20}
+            height={20}
+            aria-hidden="true"
+            class="text-sun-400 m-0.5 ml-auto"
+          />
+        </figcaption>
+        <ol class="space-y-3 px-5 py-8 sm:p-8" aria-label="Conversa de exemplo">
+          {why.chat.map((m, i) => (
+            <li
+              class={
+                m.from === "client" ? "flex justify-start" : "flex justify-end"
+              }
+            >
+              <p
+                class:list={[
+                  "bubble max-w-[calc(90%+2px)] rounded-2xl px-4 py-2.5 text-[15px] leading-[1.3]",
+                  m.from === "client"
+                    ? "from-carbon-600 via-carbon-700 to-carbon-800 text-platinum-100 origin-bottom-left rounded-bl-xs bg-linear-135"
+                    : "from-sun-300 via-sun-400 to-sun-500 text-carbon-900 origin-bottom-right rounded-br-xs bg-linear-135",
+                ]}
+                style={`--i:${i}`}
+              >
+                {m.text}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p class="text-platinum-400 border-platinum-50/10 border-t px-5 py-2 text-center text-xs">
+          Conversa ilustrativa
+        </p>
+      </figure>
+    </div>
+  </div>
+</section>

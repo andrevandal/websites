@@ -55,9 +55,12 @@ SPDX-License-Identifier = "LicenseRef-Site-Content"
 path = [
   "websites/mjdtransporte/CONTENT-LICENSE.md",
   "websites/mjdtransporte/public/**",
+  "websites/mjdtransporte/src/assets/**",
+  "websites/mjdtransporte/src/data/**",
+  "websites/mjdtransporte/src/icons/**",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 MJD Transporte"]
+SPDX-FileCopyrightText = ["2026 MJD Transporte Cometa LTDA"]
 SPDX-License-Identifier = "LicenseRef-Site-Content"
 
 [[annotations]]
@@ -202,9 +205,6 @@ path = [
   "websites/mjdtransporte/cloudflare.config.ts",
   "websites/mjdtransporte/moon.yml",
   "websites/mjdtransporte/package.json",
-  "websites/mjdtransporte/src/layouts/Layout.astro",
-  "websites/mjdtransporte/src/pages/index.astro",
-  "websites/mjdtransporte/src/styles/global.css",
   "websites/mjdtransporte/tsconfig.json",
   "websites/pedrohenridesign/.env.example",
   "websites/pedrohenridesign/.gitignore",
@@ -409,6 +409,36 @@ path = [
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2026 André Vandal", "2026 Gru Ice"]
+SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
+
+[[annotations]]
+path = [
+  "websites/mjdtransporte/src/components/Button.astro",
+  "websites/mjdtransporte/src/components/FleetArt.astro",
+  "websites/mjdtransporte/src/components/Footer.astro",
+  "websites/mjdtransporte/src/components/Header.astro",
+  "websites/mjdtransporte/src/components/PhotoSlot.astro",
+  "websites/mjdtransporte/src/components/RouteMap.astro",
+  "websites/mjdtransporte/src/components/SectionHead.astro",
+  "websites/mjdtransporte/src/components/WhatsAppFloat.astro",
+  "websites/mjdtransporte/src/components/sections/Cargo.astro",
+  "websites/mjdtransporte/src/components/sections/Company.astro",
+  "websites/mjdtransporte/src/components/sections/Faq.astro",
+  "websites/mjdtransporte/src/components/sections/Fleet.astro",
+  "websites/mjdtransporte/src/components/sections/Hero.astro",
+  "websites/mjdtransporte/src/components/sections/Regions.astro",
+  "websites/mjdtransporte/src/components/sections/Safety.astro",
+  "websites/mjdtransporte/src/components/sections/Why.astro",
+  "websites/mjdtransporte/src/layouts/Layout.astro",
+  "websites/mjdtransporte/src/pages/index.astro",
+  "websites/mjdtransporte/src/styles/global.css",
+  "websites/mjdtransporte/src/utils/images.ts",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+  "2026 André Vandal",
+  "2026 MJD Transporte Cometa LTDA",
+]
 SPDX-License-Identifier = "MIT AND LicenseRef-Site-Content"
 
 [[annotations]]

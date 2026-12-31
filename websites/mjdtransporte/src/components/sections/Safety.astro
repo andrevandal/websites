@@ -1,0 +1,78 @@
+---
+import SectionHead from "#/components/SectionHead.astro"
+import { company, safety } from "#/data/site"
+---
+
+<section id="seguranca" class="bg-platinum-100 section-y">
+  <div class="container">
+    <div class="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-x-4 xl:gap-x-6">
+      <div>
+        <SectionHead
+          n="05"
+          label="Segurança"
+          labelClass="text-carbon-900"
+          class="mb-8"
+        />
+        <h2 class="text-h2" data-animate style="--i: 1">
+          {safety.title}
+        </h2>
+        <p
+          class="text-lead text-grey-700 mt-4 text-pretty lg:mt-6 lg:text-balance"
+          data-animate
+          style="--i: 2"
+        >
+          {safety.text}
+        </p>
+      </div>
+
+      <div
+        class="shadow-card ring-carbon-900/10 rounded-lg bg-white ring-1"
+        data-animate="group"
+      >
+        <div class="dash-b flex items-center justify-between gap-3 px-4 py-4 sm:px-10 lg:px-6 xl:px-8">
+          <p class="text-overline text-grey-600">Folha de conferência</p>
+          <p class="bg-carbon-900 text-sun-400 shrink-0 rounded-xs px-2.5 py-1 text-xs leading-4 font-bold tracking-[0.1em] whitespace-nowrap uppercase">
+            Toda viagem
+          </p>
+        </div>
+        <ul class="divide-carbon-900/10 divide-y px-4 sm:px-10 lg:px-6 xl:px-8">
+          {safety.checklist.map((c, i) => (
+            <li class="flex gap-4 py-6" data-animate style={`--i:${i + 1}`}>
+              <span class="bg-sun-400 text-carbon-900 flex size-6 shrink-0 items-center justify-center rounded-full sm:size-7">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    class="tick"
+                    d="m5 12.500 4.500 4.500L19 7.500"
+                    pathLength="1"
+                    style={`--i:${i + 1}`}
+                  />
+                </svg>
+              </span>
+              <div>
+                <h3 class="text-base leading-6 font-bold">{c.title}</h3>
+                <p class="text-grey-700 mt-1.5 text-base text-pretty lg:text-balance">
+                  {c.text}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {company.rntrc && (
+          <div class="dash-t text-grey-700 px-4 py-4 text-sm leading-5 font-semibold tabular-nums sm:px-10 lg:px-6 xl:px-8">
+            RNTRC nº {company.rntrc}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

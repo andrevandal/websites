@@ -21,7 +21,7 @@ Installation synchronizes Moon projects. Local checks and standard builds do not
 - **`websites/clinicamauricioaraujo`** - Clínica Maurício Araujo website.
 - **`websites/gruice`** - Gru Ice ice factory website.
 - **`websites/kapitaldosdoces`** - Kapital dos Doces product catalogue with EmDash.
-- **`websites/mjdtransporte`** - MJD Transporte placeholder website.
+- **`websites/mjdtransporte`** - MJD Cometa Transporte freight carrier website.
 - **`websites/pedrohenridesign`** - Pedro Henri Design portfolio with EmDash.
 - **`websites/transportugal`** - Transportugal logistics website.
 - **`websites/vandallabs`** - Vandal Labs website.

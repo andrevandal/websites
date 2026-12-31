@@ -1,0 +1,63 @@
+---
+// A photo frame. Without `src` it is a placeholder, hidden from screen readers:
+// `label` shows only in dev, so a deploy never ships "photo missing" text.
+// With `src`, `alt` is the image text; leave it empty when the photo only
+// repeats a heading next to it.
+import { SunPicture } from "@vandal-websites/sun-ui/astro"
+
+type Props = {
+  label: string
+  alt?: string
+  src?: string | null
+  width?: number
+  height?: number
+  breakpoints?: { minWidth: number; width: number }[]
+  class?: string
+}
+const {
+  label,
+  alt = "",
+  src,
+  width = 389,
+  height = 292,
+  breakpoints,
+  class: className,
+} = Astro.props
+---
+
+<div
+  class:list={[
+    "bg-carbon-800 ring-platinum-50/10 relative isolate overflow-hidden ring-1",
+    className,
+  ]}
+  aria-hidden={src ? undefined : "true"}
+>
+  {src ? (
+    <SunPicture
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      breakpoints={breakpoints}
+      densities={[1, 1.5, 2]}
+      loading="lazy"
+      wrapperClass="absolute inset-0"
+      class="size-full object-cover"
+    />
+  ) : (
+    <>
+      <img
+        src="/brand/Simbol_dark.svg"
+        alt=""
+        class="absolute right-[3.5%] -bottom-[26%] w-[53.5%] opacity-[0.06]"
+        aria-hidden="true"
+      />
+      <slot />
+      {import.meta.env.DEV && (
+        <span class="text-platinum-300 bg-carbon-900/50 absolute top-3 left-3 rounded-xs px-2 py-1 text-[10px] leading-[14px] font-medium tracking-[0.06em] uppercase">
+          Foto: {label}
+        </span>
+      )}
+    </>
+  )}
+</div>

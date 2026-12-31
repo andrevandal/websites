@@ -1,0 +1,15 @@
+---
+import { splitHighlight } from "@/utils/highlight"
+
+type Props = { text: string }
+
+const parts = splitHighlight(Astro.props.text)
+---
+
+{parts.map(part =>
+  part.highlight ? (
+    <span class="text-gradient text-shadow-none">{part.text}</span>
+  ) : (
+    part.text
+  )
+)}

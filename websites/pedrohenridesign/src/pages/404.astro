@@ -1,6 +1,6 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import BaseButton from "@/components/BaseButton.astro"
+import CtaButton from "@/components/CtaButton.astro"
 
 const title = "Página não encontrada - Pedro Henri Design"
 const description = "A página que você está procurando não foi encontrada."
@@ -27,9 +27,9 @@ Astro.response.status = 404
       Desculpe, a página que você está procurando não existe.
     </p>
     <div class="intro" style="--i: 2">
-      <BaseButton href="/" variant="primary">
+      <CtaButton href="/" icon="arrow-narrow-right">
         Voltar para a página inicial
-      </BaseButton>
+      </CtaButton>
     </div>
   </div>
 </Layout>

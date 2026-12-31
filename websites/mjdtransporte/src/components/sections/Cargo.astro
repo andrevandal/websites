@@ -1,0 +1,240 @@
+---
+import { SunIcon } from "@vandal-websites/sun-ui/astro"
+import SectionHead from "#/components/SectionHead.astro"
+import PhotoSlot from "#/components/PhotoSlot.astro"
+import Button from "#/components/Button.astro"
+import { cargo, cargoUrl } from "#/data/site"
+import { fileUrl } from "#/utils/images"
+
+const nav =
+  "border-carbon-900/25 text-carbon-900 hover:bg-carbon-900 hover:text-platinum-100 hover:border-carbon-900 flex size-12 items-center justify-center rounded-full border transition-[background-color,color,border-color,opacity,scale] duration-200 ease-out active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+---
+
+<section id="cargas" class="bg-platinum-100 section-y overflow-x-clip">
+  <div class="container">
+    <SectionHead n="03" label="O que transportamos" />
+    <div class="mt-8 flex items-end justify-between gap-0 xl:mt-10 xl:gap-8">
+      <h2 class="text-h2 max-w-[699px]" data-animate style="--i: 1">
+        {cargo.title}
+      </h2>
+      <div
+        class="flex shrink-0 gap-2 max-sm:hidden"
+        data-animate
+        style="--i: 2"
+      >
+        <button type="button" class={nav} data-cargo-prev aria-label="Anterior">
+          <SunIcon
+            name="arrow"
+            width={24}
+            height={24}
+            aria-hidden="true"
+            class="rotate-180"
+          />
+        </button>
+        <button type="button" class={nav} data-cargo-next aria-label="Próximo">
+          <SunIcon name="arrow" width={24} height={24} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    {/* Carousel: the cards sit side by side and scroll with snap. The track
+        runs from the container edge to both screen edges, so the cards that
+        are not in the first view show, cut by the screen. `--bl` and `--br`
+        are the gaps from the screen edge to the container (the script sets
+        exact pixels; the calc is the fallback). The text is always visible. With a mouse, hovering a card gives the text panel half
+        of it. `--p` is the panel height at rest, enough for the longest text at that width. */}
+    <div
+      class="mt-8 mr-[calc(-1*var(--br))] ml-[calc(-1*var(--bl))] [--bl:1rem] [--br:1rem] sm:mt-14 lg:[--bl:max(2rem,calc((100vw-1280px)/2+2rem))] lg:[--br:max(2rem,calc((100vw-1280px)/2+2rem))] xl:mt-16"
+      role="region"
+      aria-roledescription="carrossel"
+      aria-label="Tipos de carga"
+    >
+      <ul
+        data-cargo-track
+        class="-mb-5 flex snap-x snap-mandatory scroll-pl-(--bl) [scrollbar-width:none] gap-6 overflow-x-auto overflow-y-hidden pr-(--br) pb-5 pl-(--bl) [&::-webkit-scrollbar]:hidden"
+        data-animate="group"
+      >
+        {cargo.items.map((it, i) => (
+          <li
+            class="group [container-type:inline-size] shrink-0 basis-[85%] snap-start sm:basis-[calc((100%-24px)/2)] lg:basis-[calc((100%-48px)/3)]"
+            data-animate
+            style={`--i:${i}`}
+          >
+            <article class="hoverable:h-[calc(75cqw+var(--p)+8px)] flex h-full flex-col gap-2 [--p:196px] sm:[--p:176px] lg:[--p:160px] xl:[--p:128px]">
+              <div class="bg-carbon-900 text-platinum-50 hoverable:h-(--p) hoverable:group-hover:h-[max(var(--p),calc((75cqw+var(--p))/2))] hoverable:overflow-hidden hoverable:transition-[height] hoverable:duration-500 hoverable:ease-out hoverable:grow-0 hoverable:min-h-(--p) grow rounded-lg p-5 motion-reduce:transition-none">
+                <h3 class="text-2xl leading-8 font-bold tracking-[-0.01em]">
+                  {it.name}
+                </h3>
+                <p class="text-platinum-300 mt-3 text-sm leading-5 text-balance">
+                  {it.text}
+                </p>
+              </div>
+              <PhotoSlot
+                label={it.name.toLowerCase()}
+                src={it.photo && fileUrl(it.photo)}
+                width={291}
+                height={218}
+                breakpoints={[
+                  { minWidth: 640, width: 483 },
+                  { minWidth: 1024, width: 389 },
+                ]}
+                class="hoverable:min-h-0 hoverable:flex-1 hoverable:aspect-auto hoverable:shrink aspect-[4/3] shrink-0 rounded-lg"
+              />
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div
+      data-cargo-dots
+      class="mt-6 flex min-h-6 items-center justify-center"
+    ></div>
+
+    <div class="mt-14 xl:mt-10" data-animate>
+      <p class="text-h3">{cargo.footer.title}</p>
+      <p class="text-lead text-grey-700 text-pretty lg:text-balance">
+        {cargo.footer.text}
+      </p>
+      <Button class="mt-6" href={cargoUrl} variant="dark">Falar no WhatsApp</Button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const track = document.querySelector<HTMLElement>("[data-cargo-track]")
+  const prev = document.querySelector<HTMLButtonElement>("[data-cargo-prev]")
+  const next = document.querySelector<HTMLButtonElement>("[data-cargo-next]")
+
+  if (track && prev && next) {
+    // Gap from each screen edge to the page container, in exact pixels.
+    const region = track.parentElement!
+    const container = track.closest<HTMLElement>(".container")!
+    const setGutters = () => {
+      const box = container.getBoundingClientRect()
+      const cs = getComputedStyle(container)
+      const left = box.left + parseFloat(cs.paddingLeft)
+      const right =
+        document.documentElement.clientWidth -
+        (box.right - parseFloat(cs.paddingRight))
+      region.style.setProperty("--bl", `${left}px`)
+      region.style.setProperty("--br", `${right}px`)
+    }
+    setGutters()
+    addEventListener("resize", setGutters)
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const step = () => {
+      const card = track.querySelector("li")!
+      return card.getBoundingClientRect().width + 24
+    }
+    // One dot per reachable position: the last card cannot sit at the left
+    // edge, so there are fewer dots than cards.
+    const dots = document.querySelector<HTMLElement>("[data-cargo-dots]")!
+    // A 24px target around each 8px dot. The idle dot is carbon-900 at 50%
+    // (3.25:1 on the section).
+    const buttonClass =
+      "group/dot flex size-6 items-center justify-center rounded-full"
+    const dotClass =
+      "bg-carbon-900/50 group-hover/dot:bg-carbon-900/75 group-aria-[current=true]/dot:bg-carbon-900 h-2 w-2 rounded-full transition-[width,background-color] duration-300 ease-out group-aria-[current=true]/dot:w-6 motion-reduce:transition-none"
+    const maxScroll = () => track.scrollWidth - track.clientWidth
+    const positions = () => Math.max(1, Math.round(maxScroll() / step()) + 1)
+    const current = () =>
+      Math.min(positions() - 1, Math.round(track.scrollLeft / step()))
+    const buildDots = () => {
+      dots.replaceChildren(
+        ...Array.from({ length: positions() }, (_, i) => {
+          const b = document.createElement("button")
+          b.type = "button"
+          b.className = buttonClass
+          const dot = document.createElement("span")
+          dot.className = dotClass
+          b.append(dot)
+          b.setAttribute("aria-label", `Ir para a posição ${i + 1}`)
+          b.addEventListener("click", () =>
+            track.scrollTo({
+              left: i * step(),
+              behavior: reduce ? "auto" : "smooth",
+            })
+          )
+          return b
+        })
+      )
+      dots.hidden = positions() < 2
+    }
+    // Disabling the focused button would drop focus on <body>: hand it to the
+    // other button first.
+    const setDisabled = (
+      btn: HTMLButtonElement,
+      other: HTMLButtonElement,
+      off: boolean
+    ) => {
+      if (off && document.activeElement === btn) other.focus()
+      btn.disabled = off
+    }
+    const update = () => {
+      setDisabled(prev, next, track.scrollLeft <= 1)
+      setDisabled(
+        next,
+        prev,
+        track.scrollLeft + track.clientWidth >= track.scrollWidth - 1
+      )
+      const at = current()
+      if (dots.children.length !== positions()) buildDots()
+      ;[...dots.children].forEach((d, i) =>
+        d.setAttribute("aria-current", String(i === at))
+      )
+    }
+    // The buttons move a whole view: as many cards as fit in the container.
+    const perView = () => {
+      const cs = getComputedStyle(track)
+      const inner =
+        track.clientWidth -
+        parseFloat(cs.paddingLeft) -
+        parseFloat(cs.paddingRight)
+      return Math.max(1, Math.floor((inner + 24) / step()))
+    }
+    const go = (dir: 1 | -1) =>
+      track.scrollBy({
+        left: dir * step() * perView(),
+        behavior: reduce ? "auto" : "smooth",
+      })
+    prev.addEventListener("click", () => go(-1))
+    next.addEventListener("click", () => go(1))
+    track.addEventListener("scroll", update, { passive: true })
+    addEventListener("resize", update)
+    buildDots()
+    update()
+
+    // Mouse drag; touch and trackpads already scroll natively.
+    let startX = 0
+    let startLeft = 0
+    let dragging = false
+    // The browser's own image drag would cancel the pointer events.
+    track.addEventListener("dragstart", e => e.preventDefault())
+    track.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return
+      e.preventDefault()
+      dragging = true
+      startX = e.clientX
+      startLeft = track.scrollLeft
+    })
+    window.addEventListener("pointermove", (e: PointerEvent) => {
+      if (!dragging) return
+      const dx = e.clientX - startX
+      if (Math.abs(dx) > 4) {
+        track.style.scrollSnapType = "none"
+        track.style.cursor = "grabbing"
+      }
+      track.scrollLeft = startLeft - dx
+    })
+    const stop = () => {
+      if (!dragging) return
+      dragging = false
+      track.style.cursor = ""
+      // Re-enabling snap makes the track settle on the nearest card.
+      track.style.scrollSnapType = ""
+    }
+    addEventListener("pointerup", stop)
+    addEventListener("pointercancel", stop)
+  }
+</script>

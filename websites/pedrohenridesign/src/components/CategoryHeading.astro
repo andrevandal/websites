@@ -1,5 +1,6 @@
 ---
 import { cn } from "@vandal-websites/sun-ui"
+import HighlightedText from "./HighlightedText.astro"
 
 type Props = {
   // Category name: the eyebrow and the section's h2.
@@ -17,7 +18,7 @@ const { name, tagline, class: className } = Astro.props
   </h2>
   {tagline && (
     <p class="text-8 text-offwhite leading-[1.1] font-medium tracking-[-0.03em] text-balance [text-box:trim-both_cap_alphabetic]">
-      {tagline}
+      <HighlightedText text={tagline} />
     </p>
   )}
 </hgroup>
