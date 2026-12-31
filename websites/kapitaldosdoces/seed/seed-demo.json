@@ -75,7 +75,7 @@
         "slug": "amendolandia-pacoquinha-rolha-display",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Rolha (display)",
+          "title": "Paçoquinha Rolha",
           "marca": "$ref:marca-amendolandia",
           "preco": 61.0,
           "embalagem": "display",
@@ -106,7 +106,7 @@
         "slug": "macedo-negobom-600g",
         "status": "published",
         "data": {
-          "title": "Negobom 600g",
+          "title": "Negobom",
           "marca": "$ref:marca-macedo",
           "preco": 29.9,
           "unidades": 50,
@@ -120,7 +120,7 @@
         "slug": "macedo-bananada-800g",
         "status": "published",
         "data": {
-          "title": "Bananada 800g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "preco": 24.0,
           "embalagem": "pacote",
@@ -135,7 +135,7 @@
         "slug": "macedo-molecao-pote",
         "status": "published",
         "data": {
-          "title": "Molecão (pote)",
+          "title": "Molecão",
           "preco": 33.5,
           "marca": "$ref:marca-macedo",
           "embalagem": "pote",
@@ -149,7 +149,7 @@
         "slug": "macedo-fondant-de-leite-pote",
         "status": "published",
         "data": {
-          "title": "Fondant de Leite (pote)",
+          "title": "Fondant de Leite",
           "marca": "$ref:marca-macedo",
           "preco": 35.0,
           "embalagem": "pote",

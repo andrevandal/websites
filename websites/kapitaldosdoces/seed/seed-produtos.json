@@ -43,13 +43,13 @@
         "slug": "macedo-molecao-pote",
         "status": "published",
         "data": {
-          "title": "Molecão (pote)",
+          "title": "Molecão",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_molecao-pote-25un.png",
               "filename": "macedo_molecao-pote-25un.png",
-              "alt": "Molecão (pote)"
+              "alt": "Molecão"
             }
           },
           "embalagem": "pote",
@@ -63,13 +63,13 @@
         "slug": "macedo-chocope-pote",
         "status": "published",
         "data": {
-          "title": "Chocopé (pote)",
+          "title": "Chocopé",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_chocope-pote-25un.png",
               "filename": "macedo_chocope-pote-25un.png",
-              "alt": "Chocopé (pote)"
+              "alt": "Chocopé"
             }
           },
           "embalagem": "pote",
@@ -83,13 +83,13 @@
         "slug": "macedo-pacoca-caseira-pote-25un",
         "status": "published",
         "data": {
-          "title": "Paçoca Caseira (pote 25un)",
+          "title": "Paçoca Caseira",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoca-caseira-pote-25un.png",
               "filename": "macedo_pacoca-caseira-pote-25un.png",
-              "alt": "Paçoca Caseira (pote 25un)"
+              "alt": "Paçoca Caseira"
             }
           },
           "embalagem": "pote",
@@ -103,13 +103,13 @@
         "slug": "macedo-negobom-600g",
         "status": "published",
         "data": {
-          "title": "Negobom 600g",
+          "title": "Negobom",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_negobom-50un-600g.png",
               "filename": "macedo_negobom-50un-600g.png",
-              "alt": "Negobom 600g"
+              "alt": "Negobom"
             }
           },
           "embalagem": "pacote",
@@ -124,13 +124,13 @@
         "slug": "macedo-negobom-1kg",
         "status": "published",
         "data": {
-          "title": "Negobom 1kg",
+          "title": "Negobom",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_negobom-35un-1000g.png",
               "filename": "macedo_negobom-35un-1000g.png",
-              "alt": "Negobom 1kg"
+              "alt": "Negobom"
             }
           },
           "embalagem": "pacote",
@@ -145,13 +145,13 @@
         "slug": "macedo-pe-de-moleque-crocante-pote",
         "status": "published",
         "data": {
-          "title": "Pé de Moleque Crocante (pote)",
+          "title": "Pé de Moleque Crocante",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moleque-crocante-pote-35un.png",
               "filename": "macedo_pe-de-moleque-crocante-pote-35un.png",
-              "alt": "Pé de Moleque Crocante (pote)"
+              "alt": "Pé de Moleque Crocante"
             }
           },
           "embalagem": "pote",
@@ -165,13 +165,13 @@
         "slug": "macedo-fondant-de-leite-pote",
         "status": "published",
         "data": {
-          "title": "Fondant de Leite (pote)",
+          "title": "Fondant de Leite",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_fondant-de-leite-pote-25un-1250g.png",
               "filename": "macedo_fondant-de-leite-pote-25un-1250g.png",
-              "alt": "Fondant de Leite (pote)"
+              "alt": "Fondant de Leite"
             }
           },
           "embalagem": "pote",
@@ -186,13 +186,13 @@
         "slug": "macedo-pacoca-caseira-pote-20un",
         "status": "published",
         "data": {
-          "title": "Paçoca Caseira (pote 20un)",
+          "title": "Paçoca Caseira",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoca-caseira-pote-20un-1100g.png",
               "filename": "macedo_pacoca-caseira-pote-20un-1100g.png",
-              "alt": "Paçoca Caseira (pote 20un)"
+              "alt": "Paçoca Caseira"
             }
           },
           "embalagem": "pote",
@@ -207,13 +207,13 @@
         "slug": "macedo-bananada-lisa-pote",
         "status": "published",
         "data": {
-          "title": "Bananada Lisa (pote)",
+          "title": "Bananada Lisa",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-lisa-pote-40un-1500g.png",
               "filename": "macedo_bananada-lisa-pote-40un-1500g.png",
-              "alt": "Bananada Lisa (pote)"
+              "alt": "Bananada Lisa"
             }
           },
           "embalagem": "pote",
@@ -228,13 +228,13 @@
         "slug": "macedo-bananada-cristalizada-pote",
         "status": "published",
         "data": {
-          "title": "Bananada Cristalizada (pote)",
+          "title": "Bananada Cristalizada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-cristalizada-pote-40un-1600g.png",
               "filename": "macedo_bananada-cristalizada-pote-40un-1600g.png",
-              "alt": "Bananada Cristalizada (pote)"
+              "alt": "Bananada Cristalizada"
             }
           },
           "embalagem": "pote",
@@ -248,13 +248,13 @@
         "slug": "macedo-bananada-cristalizada-900g",
         "status": "published",
         "data": {
-          "title": "Bananada Cristalizada 900g",
+          "title": "Bananada Cristalizada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-cristalizada-50un-900g.png",
               "filename": "macedo_bananada-cristalizada-50un-900g.png",
-              "alt": "Bananada Cristalizada 900g"
+              "alt": "Bananada Cristalizada"
             }
           },
           "embalagem": "pacote",
@@ -269,13 +269,13 @@
         "slug": "macedo-bananada-com-acai-900g",
         "status": "published",
         "data": {
-          "title": "Bananada com Açaí 900g",
+          "title": "Bananada com Açaí",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-acai-50un-900g.png",
               "filename": "macedo_bananada-com-acai-50un-900g.png",
-              "alt": "Bananada com Açaí 900g"
+              "alt": "Bananada com Açaí"
             }
           },
           "embalagem": "pacote",
@@ -290,13 +290,13 @@
         "slug": "macedo-bananada-com-abacaxi-900g",
         "status": "published",
         "data": {
-          "title": "Bananada com Abacaxi 900g",
+          "title": "Bananada com Abacaxi",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-abacaxi-50un-900g.png",
               "filename": "macedo_bananada-com-abacaxi-50un-900g.png",
-              "alt": "Bananada com Abacaxi 900g"
+              "alt": "Bananada com Abacaxi"
             }
           },
           "embalagem": "pacote",
@@ -311,13 +311,13 @@
         "slug": "macedo-pe-de-moca-pote-alto",
         "status": "published",
         "data": {
-          "title": "Pé de Moça (pote alto)",
+          "title": "Pé de Moça Alto",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moca-pote-alto-20un-1100g.png",
               "filename": "macedo_pe-de-moca-pote-alto-20un-1100g.png",
-              "alt": "Pé de Moça (pote alto)"
+              "alt": "Pé de Moça Alto"
             }
           },
           "embalagem": "pote",
@@ -332,13 +332,13 @@
         "slug": "macedo-molecao-2kg-barra",
         "status": "published",
         "data": {
-          "title": "Molecão 2kg (barra)",
+          "title": "Molecão",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_molecao-barra-50un-2000g.png",
               "filename": "macedo_molecao-barra-50un-2000g.png",
-              "alt": "Molecão 2kg (barra)"
+              "alt": "Molecão"
             }
           },
           "embalagem": "barra",
@@ -353,13 +353,13 @@
         "slug": "macedo-pe-de-moca-pote-baixo",
         "status": "published",
         "data": {
-          "title": "Pé de Moça (pote baixo)",
+          "title": "Pé de Moça Baixo",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pe-de-moca-pote-baixo-20un-1100g.png",
               "filename": "macedo_pe-de-moca-pote-baixo-20un-1100g.png",
-              "alt": "Pé de Moça (pote baixo)"
+              "alt": "Pé de Moça Baixo"
             }
           },
           "embalagem": "pote",
@@ -374,13 +374,13 @@
         "slug": "macedo-bananada-com-morango-900g",
         "status": "published",
         "data": {
-          "title": "Bananada com Morango 900g",
+          "title": "Bananada com Morango",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-morango-50un-900g.png",
               "filename": "macedo_bananada-com-morango-50un-900g.png",
-              "alt": "Bananada com Morango 900g"
+              "alt": "Bananada com Morango"
             }
           },
           "embalagem": "pacote",
@@ -395,13 +395,13 @@
         "slug": "macedo-bananada-com-goiaba-900g",
         "status": "published",
         "data": {
-          "title": "Bananada com Goiaba 900g",
+          "title": "Bananada com Goiaba",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-goiaba-50un-900g.png",
               "filename": "macedo_bananada-com-goiaba-50un-900g.png",
-              "alt": "Bananada com Goiaba 900g"
+              "alt": "Bananada com Goiaba"
             }
           },
           "embalagem": "pacote",
@@ -416,13 +416,13 @@
         "slug": "macedo-pacoquinha-900g-display",
         "status": "published",
         "data": {
-          "title": "Paçoquinha 900g (display)",
+          "title": "Paçoquinha",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-display-50un-900g.png",
               "filename": "macedo_pacoquinha-display-50un-900g.png",
-              "alt": "Paçoquinha 900g (display)"
+              "alt": "Paçoquinha"
             }
           },
           "embalagem": "display",
@@ -437,13 +437,13 @@
         "slug": "macedo-pacoquinha-900g-pote",
         "status": "published",
         "data": {
-          "title": "Paçoquinha 900g (pote)",
+          "title": "Paçoquinha",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-pote-50un-900g.png",
               "filename": "macedo_pacoquinha-pote-50un-900g.png",
-              "alt": "Paçoquinha 900g (pote)"
+              "alt": "Paçoquinha"
             }
           },
           "embalagem": "pote",
@@ -458,13 +458,13 @@
         "slug": "macedo-pacoquinha-1-800kg-caixa-fechada",
         "status": "published",
         "data": {
-          "title": "Paçoquinha 1,800kg (caixa fechada)",
+          "title": "Paçoquinha",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_pacoquinha-caixa-100un-1800g.png",
               "filename": "macedo_pacoquinha-caixa-100un-1800g.png",
-              "alt": "Paçoquinha 1,800kg (caixa fechada)"
+              "alt": "Paçoquinha"
             }
           },
           "embalagem": "caixa",
@@ -479,13 +479,13 @@
         "slug": "macedo-bananada-800g",
         "status": "published",
         "data": {
-          "title": "Bananada 800g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-800g.png",
               "filename": "macedo_bananada-50un-800g.png",
-              "alt": "Bananada 800g"
+              "alt": "Bananada"
             }
           },
           "embalagem": "pacote",
@@ -500,13 +500,13 @@
         "slug": "macedo-goiabada-800g",
         "status": "published",
         "data": {
-          "title": "Goiabada 800g",
+          "title": "Goiabada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_goiabada-50un-800g.png",
               "filename": "macedo_goiabada-50un-800g.png",
-              "alt": "Goiabada 800g"
+              "alt": "Goiabada"
             }
           },
           "embalagem": "pacote",
@@ -521,13 +521,13 @@
         "slug": "macedo-bananada-1-500g",
         "status": "published",
         "data": {
-          "title": "Bananada 1,500g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-1500g.png",
               "filename": "macedo_bananada-50un-1500g.png",
-              "alt": "Bananada 1,500g"
+              "alt": "Bananada"
             }
           },
           "embalagem": "pacote",
@@ -542,13 +542,13 @@
         "slug": "macedo-geleia-1kg",
         "status": "published",
         "data": {
-          "title": "Geleia 1kg",
+          "title": "Geleia",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_geleia-50un-1000g.png",
               "filename": "macedo_geleia-50un-1000g.png",
-              "alt": "Geleia 1kg"
+              "alt": "Geleia"
             }
           },
           "embalagem": "pacote",
@@ -563,13 +563,13 @@
         "slug": "macedo-geleia-920g",
         "status": "published",
         "data": {
-          "title": "Geleia 920g",
+          "title": "Geleia",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_geleia-50un-920g.png",
               "filename": "macedo_geleia-50un-920g.png",
-              "alt": "Geleia 920g"
+              "alt": "Geleia"
             }
           },
           "embalagem": "pacote",
@@ -584,13 +584,13 @@
         "slug": "macedo-bananada-2-800g",
         "status": "published",
         "data": {
-          "title": "Bananada 2,800g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-2800g.png",
               "filename": "macedo_bananada-50un-2800g.png",
-              "alt": "Bananada 2,800g"
+              "alt": "Bananada"
             }
           },
           "embalagem": "pacote",
@@ -605,13 +605,13 @@
         "slug": "macedo-bananada-2-500g",
         "status": "published",
         "data": {
-          "title": "Bananada 2,500g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-50un-2500g.png",
               "filename": "macedo_bananada-50un-2500g.png",
-              "alt": "Bananada 2,500g"
+              "alt": "Bananada"
             }
           },
           "embalagem": "pacote",
@@ -626,13 +626,13 @@
         "slug": "macedo-bananada-1-150g",
         "status": "published",
         "data": {
-          "title": "Bananada 1,150g",
+          "title": "Bananada",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-20un-1150g.png",
               "filename": "macedo_bananada-20un-1150g.png",
-              "alt": "Bananada 1,150g"
+              "alt": "Bananada"
             }
           },
           "embalagem": "pacote",
@@ -647,13 +647,13 @@
         "slug": "macedo-bananada-com-abacaxi-1-150g",
         "status": "published",
         "data": {
-          "title": "Bananada com Abacaxi 1,150g",
+          "title": "Bananada com Abacaxi",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-abacaxi-20un-1150g.png",
               "filename": "macedo_bananada-com-abacaxi-20un-1150g.png",
-              "alt": "Bananada com Abacaxi 1,150g"
+              "alt": "Bananada com Abacaxi"
             }
           },
           "embalagem": "pacote",
@@ -668,13 +668,13 @@
         "slug": "macedo-bananada-com-goiaba-1-150g",
         "status": "published",
         "data": {
-          "title": "Bananada com Goiaba 1,150g",
+          "title": "Bananada com Goiaba",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-goiaba-20un-1150g.png",
               "filename": "macedo_bananada-com-goiaba-20un-1150g.png",
-              "alt": "Bananada com Goiaba 1,150g"
+              "alt": "Bananada com Goiaba"
             }
           },
           "embalagem": "pacote",
@@ -689,13 +689,13 @@
         "slug": "macedo-bananada-zero-550g",
         "status": "published",
         "data": {
-          "title": "Bananada Zero 550g",
+          "title": "Bananada Zero",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-zero-20un-550g.png",
               "filename": "macedo_bananada-zero-20un-550g.png",
-              "alt": "Bananada Zero 550g"
+              "alt": "Bananada Zero"
             }
           },
           "embalagem": "pacote",
@@ -710,13 +710,13 @@
         "slug": "macedo-bananada-com-acai-1-150g",
         "status": "published",
         "data": {
-          "title": "Bananada com Açaí 1,150g",
+          "title": "Bananada com Açaí",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-acai-20un-1150g.png",
               "filename": "macedo_bananada-com-acai-20un-1150g.png",
-              "alt": "Bananada com Açaí 1,150g"
+              "alt": "Bananada com Açaí"
             }
           },
           "embalagem": "pacote",
@@ -731,13 +731,13 @@
         "slug": "macedo-bananada-com-morango-1-150g",
         "status": "published",
         "data": {
-          "title": "Bananada com Morango 1,150g",
+          "title": "Bananada com Morango",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-com-morango-20un-1150g.png",
               "filename": "macedo_bananada-com-morango-20un-1150g.png",
-              "alt": "Bananada com Morango 1,150g"
+              "alt": "Bananada com Morango"
             }
           },
           "embalagem": "pacote",
@@ -752,13 +752,13 @@
         "slug": "macedo-bananada-zero-300g",
         "status": "published",
         "data": {
-          "title": "Bananada Zero 300g",
+          "title": "Bananada Zero",
           "marca": "$ref:marca-macedo",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/macedo_bananada-zero-12un-300g.png",
               "filename": "macedo_bananada-zero-12un-300g.png",
-              "alt": "Bananada Zero 300g"
+              "alt": "Bananada Zero"
             }
           },
           "embalagem": "pacote",
@@ -1103,13 +1103,13 @@
         "slug": "manamel-pacoquinha-display",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Display",
+          "title": "Paçoquinha",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoquinha-display-50un-1100g.png",
               "filename": "manamel_pacoquinha-display-50un-1100g.png",
-              "alt": "Paçoquinha Display"
+              "alt": "Paçoquinha"
             }
           },
           "embalagem": "display",
@@ -1125,13 +1125,13 @@
         "slug": "manamel-rolhinha-pura-caixa",
         "status": "published",
         "data": {
-          "title": "Rolhinha Pura (caixa)",
+          "title": "Rolhinha Pura",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
               "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
-              "alt": "Rolhinha Pura (caixa)"
+              "alt": "Rolhinha Pura"
             }
           },
           "embalagem": "caixa",
@@ -1146,13 +1146,13 @@
         "slug": "manamel-rolhinha-c-cobertura-de-chocolate-caixa",
         "status": "published",
         "data": {
-          "title": "Rolhinha c/ cobertura de chocolate (caixa)",
+          "title": "Rolhinha c/ cobertura de chocolate",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
               "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
-              "alt": "Rolhinha c/ cobertura de chocolate (caixa)"
+              "alt": "Rolhinha c/ cobertura de chocolate"
             }
           },
           "embalagem": "caixa",
@@ -1167,13 +1167,13 @@
         "slug": "manamel-rolhinha-c-cobertura-de-chocolate-branco-caixa",
         "status": "published",
         "data": {
-          "title": "Rolhinha c/ cobertura de chocolate branco (caixa)",
+          "title": "Rolhinha c/ cobertura de chocolate branco",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
               "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
-              "alt": "Rolhinha c/ cobertura de chocolate branco (caixa)"
+              "alt": "Rolhinha c/ cobertura de chocolate branco"
             }
           },
           "embalagem": "caixa",
@@ -1188,13 +1188,13 @@
         "slug": "manamel-pacoquinha-embrulhada-caixa-102un",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Embrulhada (caixa 102un)",
+          "title": "Paçoquinha Embrulhada",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
               "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
-              "alt": "Paçoquinha Embrulhada (caixa 102un)"
+              "alt": "Paçoquinha Embrulhada"
             }
           },
           "embalagem": "caixa",
@@ -1209,13 +1209,13 @@
         "slug": "manamel-pacoquinha-embrulhada-caixa-204un",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Embrulhada (caixa 204un)",
+          "title": "Paçoquinha Embrulhada",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
               "filename": "manamel_caixa-rolhinha-e-pacoquinha-embrulhada.png",
-              "alt": "Paçoquinha Embrulhada (caixa 204un)"
+              "alt": "Paçoquinha Embrulhada"
             }
           },
           "embalagem": "caixa",
@@ -1230,13 +1230,13 @@
         "slug": "manamel-pacoquinha-pote",
         "status": "published",
         "data": {
-          "title": "Paçoquinha (pote)",
+          "title": "Paçoquinha",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacoquinha-pote-50un-1100g.png",
               "filename": "manamel_pacoquinha-pote-50un-1100g.png",
-              "alt": "Paçoquinha (pote)"
+              "alt": "Paçoquinha"
             }
           },
           "embalagem": "pote",
@@ -1296,13 +1296,13 @@
         "slug": "manamel-molecao-pote-baixo",
         "status": "published",
         "data": {
-          "title": "Molecão (pote baixo)",
+          "title": "Molecão Baixo",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_molecao-pote-baixo-20un-1060g.png",
               "filename": "manamel_molecao-pote-baixo-20un-1060g.png",
-              "alt": "Molecão (pote baixo)"
+              "alt": "Molecão Baixo"
             }
           },
           "embalagem": "pote",
@@ -1362,13 +1362,13 @@
         "slug": "manamel-pe-de-moleque-800g",
         "status": "published",
         "data": {
-          "title": "Pé de Moleque (800g)",
+          "title": "Pé de Moleque",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moleque-20un-800g.png",
               "filename": "manamel_pe-de-moleque-20un-800g.png",
-              "alt": "Pé de Moleque (800g)"
+              "alt": "Pé de Moleque"
             }
           },
           "embalagem": "pote",
@@ -1384,13 +1384,13 @@
         "slug": "manamel-pacocao-caseiro-60un",
         "status": "published",
         "data": {
-          "title": "Paçocão Caseiro (60un)",
+          "title": "Paçocão Caseiro",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-caseiro-60un-1900g.png",
               "filename": "manamel_pacocao-caseiro-60un-1900g.png",
-              "alt": "Paçocão Caseiro (60un)"
+              "alt": "Paçocão Caseiro"
             }
           },
           "embalagem": "pote",
@@ -1600,13 +1600,13 @@
         "slug": "manamel-ab-pote-10un",
         "status": "published",
         "data": {
-          "title": "AB (pote 10un)",
+          "title": "AB",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "AB (pote 10un)"
+              "alt": "AB"
             }
           },
           "embalagem": "pote",
@@ -1622,13 +1622,13 @@
         "slug": "manamel-geleia-de-banana-pote-10un",
         "status": "published",
         "data": {
-          "title": "Geleia de Banana (pote 10un)",
+          "title": "Geleia de Banana",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Geleia de Banana (pote 10un)"
+              "alt": "Geleia de Banana"
             }
           },
           "embalagem": "pote",
@@ -1644,13 +1644,13 @@
         "slug": "manamel-geleia-de-fruta-pote-10un",
         "status": "published",
         "data": {
-          "title": "Geleia de Fruta (pote 10un)",
+          "title": "Geleia de Fruta",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Geleia de Fruta (pote 10un)"
+              "alt": "Geleia de Fruta"
             }
           },
           "embalagem": "pote",
@@ -1666,13 +1666,13 @@
         "slug": "manamel-geleia-de-mocoto-pote-10un",
         "status": "published",
         "data": {
-          "title": "Geleia de Mocotó (pote 10un)",
+          "title": "Geleia de Mocotó",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Geleia de Mocotó (pote 10un)"
+              "alt": "Geleia de Mocotó"
             }
           },
           "embalagem": "pote",
@@ -1688,13 +1688,13 @@
         "slug": "manamel-molecao-pote-10un",
         "status": "published",
         "data": {
-          "title": "Molecão (pote 10un)",
+          "title": "Molecão",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Molecão (pote 10un)"
+              "alt": "Molecão"
             }
           },
           "embalagem": "pote",
@@ -1710,13 +1710,13 @@
         "slug": "manamel-pacocao-pote-10un",
         "status": "published",
         "data": {
-          "title": "Paçocão (pote 10un)",
+          "title": "Paçocão",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Paçocão (pote 10un)"
+              "alt": "Paçocão"
             }
           },
           "embalagem": "pote",
@@ -1732,13 +1732,13 @@
         "slug": "manamel-pe-de-moca-pote-10un",
         "status": "published",
         "data": {
-          "title": "Pé de Moça (pote 10un)",
+          "title": "Pé de Moça",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Pé de Moça (pote 10un)"
+              "alt": "Pé de Moça"
             }
           },
           "embalagem": "pote",
@@ -1754,13 +1754,13 @@
         "slug": "manamel-pe-de-moleque-pote-10un",
         "status": "published",
         "data": {
-          "title": "Pé de Moleque (pote 10un)",
+          "title": "Pé de Moleque",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Pé de Moleque (pote 10un)"
+              "alt": "Pé de Moleque"
             }
           },
           "embalagem": "pote",
@@ -1776,13 +1776,13 @@
         "slug": "manamel-pe-de-moleque-pote-10un-2",
         "status": "published",
         "data": {
-          "title": "Pé de Moleque (pote 10un)",
+          "title": "Pé de Moleque",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Pé de Moleque (pote 10un)"
+              "alt": "Pé de Moleque"
             }
           },
           "embalagem": "pote",
@@ -1798,13 +1798,13 @@
         "slug": "manamel-big-rolha-pote-10un",
         "status": "published",
         "data": {
-          "title": "Big Rolha (pote 10un)",
+          "title": "Big Rolha",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Big Rolha (pote 10un)"
+              "alt": "Big Rolha"
             }
           },
           "embalagem": "pote",
@@ -1820,13 +1820,13 @@
         "slug": "manamel-torrone-pote-10un",
         "status": "published",
         "data": {
-          "title": "Torrone (pote 10un)",
+          "title": "Torrone",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_potes-10un-sortidos.png",
               "filename": "manamel_potes-10un-sortidos.png",
-              "alt": "Torrone (pote 10un)"
+              "alt": "Torrone"
             }
           },
           "embalagem": "pote",
@@ -1842,13 +1842,13 @@
         "slug": "manamel-molecao-pote-30un",
         "status": "published",
         "data": {
-          "title": "Molecão (pote 30un)",
+          "title": "Molecão",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_molecao-30un-1200g.png",
               "filename": "manamel_molecao-30un-1200g.png",
-              "alt": "Molecão (pote 30un)"
+              "alt": "Molecão"
             }
           },
           "embalagem": "pote",
@@ -1864,13 +1864,13 @@
         "slug": "manamel-pacocao-caseiro-pote-30un",
         "status": "published",
         "data": {
-          "title": "Paçocão Caseiro (pote 30un)",
+          "title": "Paçocão Caseiro",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pacocao-caseiro-30un-1200g.png",
               "filename": "manamel_pacocao-caseiro-30un-1200g.png",
-              "alt": "Paçocão Caseiro (pote 30un)"
+              "alt": "Paçocão Caseiro"
             }
           },
           "embalagem": "pote",
@@ -1886,13 +1886,13 @@
         "slug": "manamel-pe-de-moleque-pote-30un",
         "status": "published",
         "data": {
-          "title": "Pé de Moleque (pote 30un)",
+          "title": "Pé de Moleque",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moleque-30un-1200g.png",
               "filename": "manamel_pe-de-moleque-30un-1200g.png",
-              "alt": "Pé de Moleque (pote 30un)"
+              "alt": "Pé de Moleque"
             }
           },
           "embalagem": "pote",
@@ -1908,13 +1908,13 @@
         "slug": "manamel-pe-de-moca-pote-30un",
         "status": "published",
         "data": {
-          "title": "Pé de Moça (pote 30un)",
+          "title": "Pé de Moça",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-30un-1200g.png",
               "filename": "manamel_pe-de-moca-30un-1200g.png",
-              "alt": "Pé de Moça (pote 30un)"
+              "alt": "Pé de Moça"
             }
           },
           "embalagem": "pote",
@@ -1930,13 +1930,13 @@
         "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate-pote-30un",
         "status": "published",
         "data": {
-          "title": "Pé de Moça c/ cobertura de chocolate (pote 30un)",
+          "title": "Pé de Moça c/ cobertura de chocolate",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-30un-1200g.png",
               "filename": "manamel_pe-de-moca-cobertura-chocolate-30un-1200g.png",
-              "alt": "Pé de Moça c/ cobertura de chocolate (pote 30un)"
+              "alt": "Pé de Moça c/ cobertura de chocolate"
             }
           },
           "embalagem": "pote",
@@ -1952,13 +1952,13 @@
         "slug": "manamel-pe-de-moca-c-cobertura-de-chocolate-branco-pote-30un",
         "status": "published",
         "data": {
-          "title": "Pé de Moça c/ cobertura de chocolate branco (pote 30un)",
+          "title": "Pé de Moça c/ cobertura de chocolate branco",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_pe-de-moca-cobertura-chocolate-branco-30un-1200g.png",
               "filename": "manamel_pe-de-moca-cobertura-chocolate-branco-30un-1200g.png",
-              "alt": "Pé de Moça c/ cobertura de chocolate branco (pote 30un)"
+              "alt": "Pé de Moça c/ cobertura de chocolate branco"
             }
           },
           "embalagem": "pote",
@@ -2144,13 +2144,13 @@
         "slug": "manamel-foundant-pingo-de-leite-pote-500g",
         "status": "published",
         "data": {
-          "title": "Foundant Pingo de Leite (pote 500g)",
+          "title": "Foundant Pingo de Leite",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_foundant-pingo-de-leite-pote-500g.png",
               "filename": "manamel_foundant-pingo-de-leite-pote-500g.png",
-              "alt": "Foundant Pingo de Leite (pote 500g)"
+              "alt": "Foundant Pingo de Leite"
             }
           },
           "embalagem": "pote",
@@ -2186,13 +2186,13 @@
         "slug": "manamel-cocada-mista-pote-20un",
         "status": "published",
         "data": {
-          "title": "Cocada Mista (pote 20un)",
+          "title": "Cocada Mista",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-mista-20un.png",
               "filename": "manamel_cocada-mista-20un.png",
-              "alt": "Cocada Mista (pote 20un)"
+              "alt": "Cocada Mista"
             }
           },
           "embalagem": "pote",
@@ -2207,13 +2207,13 @@
         "slug": "manamel-cocada-mista-pote-30un",
         "status": "published",
         "data": {
-          "title": "Cocada Mista (pote 30un)",
+          "title": "Cocada Mista",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_cocada-mista-30un-1200g.png",
               "filename": "manamel_cocada-mista-30un-1200g.png",
-              "alt": "Cocada Mista (pote 30un)"
+              "alt": "Cocada Mista"
             }
           },
           "embalagem": "pote",
@@ -2293,13 +2293,13 @@
         "slug": "manamel-bombocado-display",
         "status": "published",
         "data": {
-          "title": "Bombocado (display)",
+          "title": "Bombocado",
           "marca": "$ref:marca-manamel",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/manamel_bombocado-display-18un.png",
               "filename": "manamel_bombocado-display-18un.png",
-              "alt": "Bombocado (display)"
+              "alt": "Bombocado"
             }
           },
           "embalagem": "display",
@@ -2578,13 +2578,13 @@
         "slug": "amendolandia-barra-pacoca-caseira-2kg",
         "status": "published",
         "data": {
-          "title": "Barra Paçoca Caseira 2kg",
+          "title": "Barra Paçoca Caseira",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-caseira-50un-2000g.png",
               "filename": "amendolandia_barra-pacoca-caseira-50un-2000g.png",
-              "alt": "Barra Paçoca Caseira 2kg"
+              "alt": "Barra Paçoca Caseira"
             }
           },
           "embalagem": "barra",
@@ -2600,13 +2600,13 @@
         "slug": "amendolandia-barra-pacoca-lisa-gibi-2kg",
         "status": "published",
         "data": {
-          "title": "Barra Paçoca Lisa Gibi 2kg",
+          "title": "Barra Paçoca Lisa Gibi",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-lisa-gibi-50un-2000g.png",
               "filename": "amendolandia_barra-pacoca-lisa-gibi-50un-2000g.png",
-              "alt": "Barra Paçoca Lisa Gibi 2kg"
+              "alt": "Barra Paçoca Lisa Gibi"
             }
           },
           "embalagem": "barra",
@@ -2622,13 +2622,13 @@
         "slug": "amendolandia-barra-pacoca-molecao-2kg",
         "status": "published",
         "data": {
-          "title": "Barra Paçoca Molecão 2kg",
+          "title": "Barra Paçoca Molecão",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_barra-pacoca-molecao-50un-2000g.png",
               "filename": "amendolandia_barra-pacoca-molecao-50un-2000g.png",
-              "alt": "Barra Paçoca Molecão 2kg"
+              "alt": "Barra Paçoca Molecão"
             }
           },
           "embalagem": "barra",
@@ -2687,13 +2687,13 @@
         "slug": "amendolandia-pacoquinha-rolha-pote",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Rolha (pote)",
+          "title": "Paçoquinha Rolha",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoquinha-rolha-pote-50un-800g.png",
               "filename": "amendolandia_pacoquinha-rolha-pote-50un-800g.png",
-              "alt": "Paçoquinha Rolha (pote)"
+              "alt": "Paçoquinha Rolha"
             }
           },
           "embalagem": "pote",
@@ -2709,13 +2709,13 @@
         "slug": "amendolandia-pacoquinha-rolha-display",
         "status": "published",
         "data": {
-          "title": "Paçoquinha Rolha (display)",
+          "title": "Paçoquinha Rolha",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_pacoquinha-rolha-display-100un-1600g.png",
               "filename": "amendolandia_pacoquinha-rolha-display-100un-1600g.png",
-              "alt": "Paçoquinha Rolha (display)"
+              "alt": "Paçoquinha Rolha"
             }
           },
           "embalagem": "display",
@@ -2797,13 +2797,13 @@
         "slug": "amendolandia-doce-ab-coracao-display",
         "status": "published",
         "data": {
-          "title": "Doce AB Coração (display)",
+          "title": "Doce AB Coração",
           "marca": "$ref:marca-amendolandia",
           "imagem": {
             "$media": {
               "url": "https://files.vandal.services/kapitaldosdoces/produtos/amendolandia_doce-ab-coracao-display-50un-1400g.png",
               "filename": "amendolandia_doce-ab-coracao-display-50un-1400g.png",
-              "alt": "Doce AB Coração (display)"
+              "alt": "Doce AB Coração"
             }
           },
           "embalagem": "display",

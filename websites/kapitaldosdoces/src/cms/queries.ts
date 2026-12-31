@@ -7,7 +7,7 @@ import { mediaSource } from "@vandal-websites/sun-ui-emdash"
 import type { MediaContext } from "@vandal-websites/sun-ui-emdash"
 import type { Marca, Produto } from "../../emdash-env"
 import { toCents } from "../catalog/money"
-import { packagingText } from "../catalog/packaging"
+import { packagingText, productNames } from "../catalog/packaging"
 import type { CatalogBrand, CatalogProduct } from "../catalog/types"
 
 const PAGE_SIZE = 100
@@ -47,10 +47,11 @@ const brandProducts = async (
 const toProduct = (
   entry: Entry<Produto>,
   brand: Entry<Marca>,
-  page: MediaContext
+  page: MediaContext,
+  name: string
 ): CatalogProduct => ({
   id: entry.data.id,
-  name: entry.data.title,
+  name,
   brandId: brand.data.id,
   brand: brand.data.title,
   priceCents: toCents(entry.data.preco),
@@ -79,11 +80,14 @@ const loadCatalog = async (
       name: data.title,
       order: data.ordem,
     })),
-    products: lists.flatMap(({ brand, products }) =>
-      products
-        .filter(p => p.data.status === "published" && p.data.ativo !== false)
-        .map(p => toProduct(p, brand, page))
-    ),
+    products: lists.flatMap(({ brand, products }) => {
+      const active = products.filter(
+        p => p.data.status === "published" && p.data.ativo !== false
+      )
+      // The title is the sweet alone; weight and units come from the fields.
+      const names = productNames(active.map(p => p.data))
+      return active.map((p, index) => toProduct(p, brand, page, names[index]!))
+    }),
   }
 }
 

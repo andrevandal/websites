@@ -27,6 +27,13 @@ Edited in the admin; the code only renders it.
   `peso_unidade_g` (empty: computed from total and units), `caixa`, `codigo`
   (not unique), `ativo` (false hides the product everywhere).
 
+The `title` is the sweet alone ("Paçocão Caseiro"). The site builds the shown
+name from the fields: `Paçocão Caseiro 1,2kg (30un/40g)`, or
+`Barra Paçoca 130g (unidade)` when `unidades` is 1. The line under it reads
+`Pote de 1,2kg contendo 30 unidades de 40g`. Whatever the fields do not give
+shows as `{??}`: fill it in the admin. The seed builder strips weight, count and
+packaging from the list's names to make the title.
+
 ## Initial products
 
 `seed/seed-produtos.json` holds the 3 brands and 138 products from the

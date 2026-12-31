@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test"
 import { validateSeed } from "emdash/seed"
-import { buildProductsSeed, parseProductsCsv } from "./build-products-seed"
+import {
+  baseName,
+  buildProductsSeed,
+  parseProductsCsv,
+} from "./build-products-seed"
 
 const HEADER =
   "marca;produto;arquivo;unidades_por_embalagem;peso_embalagem_g;peso_por_unidade_g (calculado: peso ÷ unidades);embalagem_master;codigo_produto;ean_caixa;observacoes"
@@ -39,6 +43,16 @@ describe("parseProductsCsv", () => {
     })
   })
 
+  it("reads the original name column when the list has one", () => {
+    const [row] = parseProductsCsv(
+      csv(
+        "Macedo;Molecão {??} (25un/{??});a.png;25;;;Caixa com 06 pcts;;;;Molecão (pote)"
+      )
+    )
+
+    expect(row?.name).toBe("Molecão (pote)")
+  })
+
   it("keeps a weight given only per unit as the unit weight", () => {
     const [, , , bar] = parseProductsCsv(SAMPLE)
 
@@ -47,6 +61,35 @@ describe("parseProductsCsv", () => {
       totalWeightG: null,
       unitWeightG: 130,
     })
+  })
+})
+
+describe("baseName", () => {
+  it("drops weight, count and packaging that the fields already carry", () => {
+    expect(baseName("Negobom 1kg")).toBe("Negobom")
+    expect(baseName("Paçoquinha 1,800kg (caixa fechada)")).toBe("Paçoquinha")
+    expect(baseName("Molecão 2kg (barra)")).toBe("Molecão")
+    expect(baseName("Pé de Moleque (800g)")).toBe("Pé de Moleque")
+    expect(baseName("Paçoquinha Embrulhada (caixa 102un)")).toBe(
+      "Paçoquinha Embrulhada"
+    )
+    expect(baseName("Paçoquinha Display")).toBe("Paçoquinha")
+    expect(baseName("Foundant Pingo de Leite (pote 500g)")).toBe(
+      "Foundant Pingo de Leite"
+    )
+    expect(baseName("Barra Paçoca Caseira 2kg")).toBe("Barra Paçoca Caseira")
+  })
+
+  it("keeps a qualifier that tells two products apart", () => {
+    expect(baseName("Pé de Moça (pote alto)")).toBe("Pé de Moça Alto")
+    expect(baseName("Molecão (pote baixo)")).toBe("Molecão Baixo")
+    expect(baseName("Pé de Moça c/ cobertura de chocolate (pote 30un)")).toBe(
+      "Pé de Moça c/ cobertura de chocolate"
+    )
+  })
+
+  it("keeps a weight in the middle of the name", () => {
+    expect(baseName("Doce com 500g de coco")).toBe("Doce com 500g de coco")
   })
 })
 
@@ -86,7 +129,7 @@ describe("buildProductsSeed", () => {
     expect(first.$media).toEqual({
       url: "https://files.example/kapitaldosdoces/produtos/macedo_molecao-pote-25un.png",
       filename: "macedo_molecao-pote-25un.png",
-      alt: "Molecão (pote)",
+      alt: "Molecão",
     })
 
     const shared = products.filter(p =>
@@ -107,16 +150,35 @@ describe("buildProductsSeed", () => {
   })
 
   it("infers the packaging from the name, then from the box description", () => {
-    const kinds = Object.fromEntries(
-      products.map(p => [p.data.title, p.data.embalagem])
-    )
+    const kinds = products.map(p => p.data.embalagem)
 
-    expect(kinds["Molecão (pote)"]).toBe("pote")
-    expect(kinds["Pé de Moça (pote 30un)"]).toBe("pote")
-    expect(kinds["Barra Pé de Moleque"]).toBe("barra")
-    expect(kinds["Paçoquinha Rolha (display)"]).toBe("display")
-    // "Cx. 6x1" is the Manamel box of pots; "Caixa Com 12 Potes" says it outright.
-    expect(kinds["Pé de Moça"]).toBe("pote")
+    // "Molecão (pote)", "Pé de Moça (pote 30un)", "Barra Pé de Moleque",
+    // "Paçoquinha Rolha (display)"; the 2nd and 7th come from the box
+    // description: "Cx. 6x1" is the Manamel box of pots, "Caixa Com 12 Potes"
+    // says it outright.
+    expect(kinds).toEqual([
+      "pote",
+      "pote",
+      "pote",
+      "barra",
+      "pote",
+      "pote",
+      "pote",
+      "display",
+    ])
+  })
+
+  it("keeps only the sweet in the title", () => {
+    expect(products.map(p => p.data.title)).toEqual([
+      "Molecão",
+      "Pé de Moça",
+      "Pé de Moça",
+      "Barra Pé de Moleque",
+      "AB",
+      "Torrone",
+      "Pé de Moça",
+      "Paçoquinha Rolha",
+    ])
   })
 
   it("gives every product a unique slug and id", () => {

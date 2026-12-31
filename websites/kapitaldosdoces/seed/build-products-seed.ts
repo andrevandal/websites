@@ -3,6 +3,10 @@
 //
 //   bun seed/build-products-seed.ts <lista-de-produtos.csv> [mediaBase]
 //
+// The list's `produto` column shows the catalogue name (see productNames in
+// src/catalog/packaging.ts); `produto_original`, the last column, keeps the
+// supplier's name and is what this script reads.
+//
 // Writes seed/seed-produtos.json: one brand per name and one product per row,
 // every product inactive and without a price (the manufacturers' catalogues
 // carry none): the customer prices and activates them in the admin. Product
@@ -71,12 +75,14 @@ const parseProductsCsv = (text: string): ProductRow[] => {
     .split(/\r?\n/)
     .filter(line => line.trim())
   return lines.slice(1).map(line => {
-    const [brand, name, file, units, total, unit, master, code] =
+    // The 11th column keeps the name as the supplier wrote it; the 2nd shows
+    // the catalogue name built from it.
+    const [brand, name, file, units, total, unit, master, code, , , original] =
       splitLine(line)
     const totalWeightG = number(total)
     return {
       brand: brand!.trim(),
-      name: name!.trim(),
+      name: (original?.trim() || name)!.trim(),
       file: file!.trim(),
       units: number(units),
       totalWeightG,
@@ -113,6 +119,34 @@ const inferPackaging = (name: string, master: string): string | undefined => {
   return undefined
 }
 
+// The catalogue writes weight, count and packaging into the name ("Negobom
+// 1kg", "Molecão (pote 10un)"). The site builds those from the fields, so the
+// title keeps only the sweet. "(pote alto)" and "(pote baixo)" tell two
+// products apart and stay as a qualifier.
+const PACKAGING_NOTE = new RegExp(
+  `^(?:${PACKAGING_WORDS.join("|")})(?:\\s+fechada)?(?:\\s+\\d+\\s*un)?(?:\\s+[\\d.,]+\\s*(?:kg|g))?$|^\\d+\\s*un$|^[\\d.,]+\\s*(?:kg|g)$`,
+  "i"
+)
+
+const baseName = (name: string): string => {
+  let result = name.trim()
+  for (;;) {
+    const group = /\s*\(([^)]*)\)\s*$/.exec(result)
+    const weight = /\s+\d+(?:,\d+)?\s*(?:kg|g)$/i.exec(result)
+    const word = /\s+display$/i.exec(result)
+    if (group) {
+      const note = group[1]!.trim()
+      const level = /^pote\s+(alto|baixo)$/i.exec(note)
+      if (level)
+        return `${result.slice(0, group.index)} ${level[1]![0]!.toUpperCase()}${level[1]!.slice(1)}`
+      if (!PACKAGING_NOTE.test(note)) return result
+      result = result.slice(0, group.index)
+    } else if (weight) result = result.slice(0, weight.index)
+    else if (word) result = result.slice(0, word.index)
+    else return result
+  }
+}
+
 const buildProductsSeed = (
   rows: readonly ProductRow[],
   mediaBase: string
@@ -137,15 +171,16 @@ const buildProductsSeed = (
 
     const filename = row.file.split("/").pop() ?? row.file
     const embalagem = inferPackaging(row.name, row.master)
+    const title = baseName(row.name)
     return {
       id: `produto-${String(index + 1).padStart(3, "0")}`,
       slug: productSlug,
       status: "published",
       data: {
-        title: row.name,
+        title,
         marca: `$ref:marca-${slug(row.brand)}`,
         imagem: {
-          $media: { url: `${mediaBase}/${filename}`, filename, alt: row.name },
+          $media: { url: `${mediaBase}/${filename}`, filename, alt: title },
         },
         ...(embalagem && { embalagem }),
         ...(row.units !== null && { unidades: row.units }),
@@ -186,5 +221,5 @@ if (import.meta.main) {
   )
 }
 
-export { buildProductsSeed, inferPackaging, parseProductsCsv }
+export { baseName, buildProductsSeed, inferPackaging, parseProductsCsv }
 export type { ProductRow }
