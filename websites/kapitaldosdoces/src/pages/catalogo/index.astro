@@ -1,5 +1,7 @@
 ---
-import { WHATSAPP_NUMBER } from "astro:env/server"
+import { WHATSAPP_NUMBER, getSecret } from "astro:env/server"
+import { buildImageUrl } from "@vandal-websites/sun-ui/astro-image-service"
+import { runtimeEnv } from "@vandal-websites/sun-ui/astro/runtime-env"
 import Layout from "@/layouts/Layout.astro"
 import ProductCard from "@/components/ProductCard.astro"
 import CartPanel from "@/components/CartPanel.svelte"
@@ -12,8 +14,21 @@ Astro.response.headers.set("Cache-Control", "no-cache")
 
 const { brands, products } = await loadCatalog(Astro)
 const groups = groupByBrand(brands, products)
+// The cart only shows a small thumbnail, so it gets a resized image URL.
+const imagesBaseUrl = runtimeEnv(getSecret, "IMAGES_BASE_URL")
+const cartProducts = products.map(product => ({
+  ...product,
+  image:
+    product.image && imagesBaseUrl
+      ? buildImageUrl(imagesBaseUrl, {
+          src: product.image,
+          width: 128,
+          height: 128,
+        })
+      : product.image,
+}))
 // `<` is escaped so a product name cannot close the script element.
-const catalogJson = JSON.stringify(products).replaceAll("<", "\\u003c")
+const catalogJson = JSON.stringify(cartProducts).replaceAll("<", "\\u003c")
 ---
 
 <Layout

@@ -50,6 +50,7 @@
   let copyFailed = $state(false)
   // The "order is too big for a link" notice. The order is already copied.
   let largeOpen = $state(false)
+  let backdropDown = false
   let noticeTimer: ReturnType<typeof setTimeout> | undefined
   let toastTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -431,7 +432,14 @@
     closeLarge()
   }}
   aria-labelledby="pedido-titulo"
-  class="text-brown m-0 mr-0 ml-auto h-dvh max-h-none w-full max-w-md bg-white p-0 backdrop:bg-black/70"
+  onpointerdown={event => (backdropDown = event.target === event.currentTarget)}
+  onclick={event => {
+    // The panel fills the dialog box, so a click that lands on the dialog
+    // itself is on the backdrop. Both press and release must be there, or a
+    // text selection dragged out of the panel would close it.
+    if (backdropDown && event.target === event.currentTarget) dialog?.close()
+  }}
+  class="text-brown m-0 mr-0 ml-auto h-dvh max-h-none w-full max-w-md bg-white p-0 backdrop:bg-black/70 sm:max-w-xl"
 >
   <div class="flex h-full flex-col">
     <div
@@ -486,71 +494,108 @@
             {@const product = products.get(line.id)}
             {#if product}
               <li
-                class="py-3"
+                class="flex gap-3 py-3"
                 out:slide|local={{ duration: 360, easing: quintOut }}
               >
-                <p class="text-lg font-bold">{product.name}</p>
-                <p class="text-sm">
-                  {product.brand} -
-                  {product.priceCents === null
-                    ? "preço a consultar"
-                    : `${formatBRL(product.priceCents)} cada`}
-                </p>
-                <div class="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    class="border-brown hover:bg-brown grid size-11 place-items-center rounded-full border-2 hover:text-white"
-                    aria-label={`Diminuir ${product.name}`}
-                    onclick={() =>
-                      line.qty > 1 ? (line.qty -= 1) : remove(line.id)}
-                  >
-                    <svg
-                      class="size-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="3"
-                      stroke-linecap="round"
+                <div
+                  class="size-20 shrink-0 self-start overflow-hidden rounded-xl bg-white"
+                >
+                  {#if product.image}
+                    <img
+                      src={product.image}
+                      alt=""
+                      width="80"
+                      height="80"
+                      loading="lazy"
+                      decoding="async"
+                      class="size-full object-contain"
+                    />
+                  {:else}
+                    <div
+                      class="font-display text-brown/60 grid size-full place-items-center text-sm"
                       aria-hidden="true"
                     >
-                      <path d="M5 12h14" />
-                    </svg>
-                  </button>
-                  <input
-                    type="number"
-                    inputmode="numeric"
-                    min="1"
-                    max="999"
-                    value={line.qty}
-                    aria-label={`Quantidade de ${product.name}`}
-                    class="border-brown h-11 w-20 rounded-lg border-2 px-2 text-center text-lg"
-                    onchange={event => setQty(line, event.currentTarget)}
-                  />
-                  <button
-                    type="button"
-                    class="border-brown hover:bg-brown grid size-11 place-items-center rounded-full border-2 hover:text-white"
-                    aria-label={`Aumentar ${product.name}`}
-                    onclick={() => (line.qty = clampQty(line.qty + 1))}
-                  >
-                    <svg
-                      class="size-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="3"
-                      stroke-linecap="round"
-                      aria-hidden="true"
+                      Sem foto
+                    </div>
+                  {/if}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-base leading-tight font-bold">
+                    {product.name}
+                  </p>
+                  <p class="text-sm">
+                    {product.brand} -
+                    {product.priceCents === null
+                      ? "preço a consultar"
+                      : `${formatBRL(product.priceCents)} cada`}
+                  </p>
+                  <div class="mt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="border-brown hover:bg-brown grid size-10 place-items-center rounded-full border-2 hover:text-white"
+                      aria-label={`Diminuir ${product.name}`}
+                      onclick={() =>
+                        line.qty > 1 ? (line.qty -= 1) : remove(line.id)}
                     >
-                      <path d="M5 12h14M12 5v14" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    class="text-caramel hover:text-brown -mr-2 ml-auto inline-flex h-11 items-center px-2 text-base font-bold underline"
-                    onclick={() => remove(line.id)}
-                  >
-                    Remover
-                  </button>
+                      <svg
+                        class="size-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max="999"
+                      value={line.qty}
+                      aria-label={`Quantidade de ${product.name}`}
+                      class="border-brown h-10 w-20 [appearance:textfield] rounded-lg border-2 px-2 text-center text-lg [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      onchange={event => setQty(line, event.currentTarget)}
+                    />
+                    <button
+                      type="button"
+                      class="border-brown hover:bg-brown grid size-10 place-items-center rounded-full border-2 hover:text-white"
+                      aria-label={`Aumentar ${product.name}`}
+                      onclick={() => (line.qty = clampQty(line.qty + 1))}
+                    >
+                      <svg
+                        class="size-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14M12 5v14" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="text-danger bg-danger/10 hover:bg-danger/20 ml-auto grid size-10 place-items-center rounded-full"
+                      aria-label={`Remover ${product.name}`}
+                      onclick={() => remove(line.id)}
+                    >
+                      <!-- Phosphor "trash" (MIT). -->
+                      <svg
+                        class="size-5"
+                        viewBox="0 0 256 256"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </li>
             {/if}
@@ -586,7 +631,7 @@
         {/if}
       {/if}
       <p class="mt-1 text-sm">
-        Valores estimados. A Kapital confirma o pedido pelo WhatsApp.
+        A Kapital dos Doces confirma o pedido pelo WhatsApp.
       </p>
       <div class="relative mt-3">
         {#if largeOpen}
