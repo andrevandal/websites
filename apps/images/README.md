@@ -313,9 +313,9 @@ With `AVIF_ENABLED=false`, `f_avif` gives WebP, so it moves.
 - On another path, `f_auto` gives animated WebP when `Accept` picks WebP, or picks AVIF and also allows WebP. Otherwise it gives a still picture in the format it picks.
 - The name of such a file does not show that it moves. When AVIF was picked, the first requests get the original while the job finds out, and the service remembers the answer until it restarts. A still AVIF of an animation is cached as `<key>.still.avif`, apart from the animation.
 
-GIF has 256 colors per frame, so frames with more colors are reduced. To keep files small, a frame stores only the area that changed, frames that change nothing extend the one before, and frames share one color table while their colors fit in it. Animated GIF output is slightly lossy: a pixel may be a few levels off where that makes the file smaller. The total duration never changes, but the output can have fewer frames than the source.
+GIF has 256 colors per frame, so frames with more colors are reduced. To keep files small, a frame stores only the area that changed, frames that change nothing extend the one before, and frames share one color table while their colors fit in it. Animated GIF output is slightly lossy: a pixel may be a few levels off where that makes the file smaller. The total duration is kept, with the one exception below, but the output can have fewer frames than the source.
 
-GIF counts delays in hundredths of a second. Delays from a WebP source pass unchanged to WebP output. In GIF output they are rounded, and what rounding leaves is carried to the next frame, so the total stays the same. A color profile in a WebP source is converted to sRGB, as for still pictures.
+GIF counts delays in hundredths of a second. Delays from a WebP source pass unchanged to WebP output. In GIF output they are rounded, and what rounding leaves is carried to the next frame, so the total stays the same. One GIF frame holds at most 655.35 seconds: a longer WebP frame passes the rest to the frames after it, and what the last ones cannot take is lost. A color profile in a WebP source is converted to sRGB, as for still pictures.
 
 ## AVIF support
 
@@ -425,6 +425,10 @@ but do not publish an image or trigger a Coolify deploy.
 
 URLs, the KV database, and cached objects and keys (except those below) stay valid. What changes:
 
+- Delete animations that were cached as still pictures. 1.x made a still `.webp` of an animated `.webp` source, and of a GIF whose path does not end in `.gif`; earlier 2.0 staging builds also made a still `.avif`. Their keys have not changed and cache entries do not expire, so those stills are served for ever. Stop the service, then delete the names `<source>/<modifiers>.webp` and `<source>/<modifiers>.avif` of each such source, where `<source>` is the full URL of an HTTP source or the path of a filesystem source:
+  - in S3 (HTTP sources), where the name is the object key;
+  - in `KV_PATH` (both kinds). For every `.webp` source: `DELETE FROM kv WHERE key LIKE '%.webp/%.webp' OR key LIKE '%.webp/%.avif';`. This also drops outputs of still `.webp` sources, which are made again. For a GIF under another name: `DELETE FROM kv WHERE key LIKE '<source>/%';`;
+  - under `LOCAL_CACHE_DIR` (filesystem sources), where the name is the file path.
 - Cache keys of HTTP sources are built from the URL as fetched, with the full host. Sources on hosts of three or more labels (`cdn.example.com/a/b.jpg`), and URLs that are rewritten when parsed (spaces, upper-case hosts, default ports, `..`), get new keys and are transformed again once. Keys of filesystem sources do not change.
 - A source redirect to a host off `HTTP_DOMAINS` fails, and the client gets the raw source.
 - Remove `QUEUE_DB` and the volume at `/data/queue`. Nothing reads them.
