@@ -9,6 +9,7 @@ Requests arrive as `/{modifiers}/{source}`. The server parses the modifiers (res
 Both source types follow the same shape — **serve something immediately, transform in the background**:
 
 - **HTTP sources** — a cache miss redirects the client to the raw source immediately (`307`, zero latency, we never touch the bytes) while the transform runs in the background and is written to **S3**.
+  A source may redirect up to five times, and every redirect target must be in `HTTP_DOMAINS` too.
 - **Filesystem sources** — a cache miss streams the _raw, untransformed_ file immediately (`200` — we already hold the bytes locally, so there's no reason to redirect) while the transform runs in the background and is written to a **local disk cache**.
 
 This is a deliberate behavior change from `ipx-server`: filesystem sources there ran synchronously (block, transform, stream). Here, both source kinds go through the same non-blocking background-transform path, mediated by an embedded [`bunqueue`](https://bunqueue.dev) queue+worker.
