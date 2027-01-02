@@ -211,8 +211,7 @@ impl Cache {
         if bytes.len() as u64 > self.hot_max_bytes {
             return None;
         }
-        let kv = self.kv.clone();
-        Some(tokio::task::spawn_blocking(move || {
+        Some(self.kv.spawn_write(move |kv| {
             kv.set(&name, &bytes, None, Some(&etag), Some(last_modified_ms));
         }))
     }

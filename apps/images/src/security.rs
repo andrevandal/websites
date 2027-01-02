@@ -152,11 +152,13 @@ pub fn is_blocked_path(path: &str) -> bool {
 
 /// The strike, and any ban, are saved when this returns.
 pub async fn record_strike(kv: &Arc<Kv>, ip: &str, config: &Config) {
-    let (kv, ip) = (kv.clone(), ip.to_owned());
+    let ip = ip.to_owned();
     let (window_ms, threshold) = (config.ban_strike_window_ms, config.ban_strike_threshold);
     let ban_ms = config.ban_duration_ms;
     // A panic in it has been reported by the panic hook.
-    let _ = tokio::task::spawn_blocking(move || kv.strike(&ip, window_ms, threshold, ban_ms)).await;
+    let _ = kv
+        .spawn_write(move |kv| kv.strike(&ip, window_ms, threshold, ban_ms))
+        .await;
 }
 
 /// Whether an active ban covers a private or trusted-proxy address.
@@ -214,6 +216,8 @@ impl RateDecision {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
     use crate::config::test_config;
 
@@ -291,6 +295,41 @@ mod tests {
         ] {
             assert!(!is_blocked_path(path), "{path}");
         }
+    }
+
+    #[test]
+    fn waiting_strikes_leave_the_blocking_pool_free() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(10)
+            .enable_all()
+            .build()
+            .expect("runtime");
+        let path = crate::test_dir("strike-pool").join("kv.db");
+        let kv = Arc::new(Kv::open(&path, 1_000_000).expect("kv"));
+        let config = test_config(&[("BAN_STRIKE_THRESHOLD", "100")]);
+        let other = rusqlite::Connection::open(&path).expect("connection");
+        other.execute_batch("BEGIN IMMEDIATE").expect("lock");
+        runtime.block_on(async {
+            // More strikes than threads, and each client leaves while its strike waits.
+            for _ in 0..40 {
+                let strike = record_strike(&kv, "c", &config);
+                let left = tokio::time::timeout(Duration::from_millis(1), strike).await;
+                assert!(left.is_err());
+            }
+            let free = tokio::task::spawn_blocking(|| ());
+            let free = tokio::time::timeout(Duration::from_secs(2), free).await;
+            assert!(free.is_ok(), "no blocking thread is left");
+            other.execute_batch("ROLLBACK").expect("unlock");
+            // Every strike still counts.
+            let counted = async {
+                let count = "SELECT json_extract(CAST(value AS TEXT), '$.count') FROM kv WHERE key = 'strike:c'";
+                while other.query_row(count, [], |r| r.get::<_, i64>(0)) != Ok(40) {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            };
+            let counted = tokio::time::timeout(Duration::from_secs(10), counted).await;
+            assert!(counted.is_ok(), "a strike was lost");
+        });
     }
 
     #[tokio::test]

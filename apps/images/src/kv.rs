@@ -13,12 +13,16 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Result, params};
+use tokio::sync::Semaphore;
+use tokio::task::JoinHandle;
 
 const MAX_MS: u64 = 9_000_000_000_000_000;
 // One write holds the lock while it evicts, so it drops at most this many rows.
 const EVICT_ROWS: u32 = 10_000;
 // A client can choose its address, so the counters in memory are bounded.
 const MAX_COUNTERS: usize = 100_000;
+// Commits on the blocking pool at once. Each holds a thread, which file reads need too.
+const WRITERS: usize = 8;
 // A kill loses at most this much of the rate counts and of the eviction order.
 const SAVE_EVERY: Duration = Duration::from_secs(1);
 
@@ -82,12 +86,11 @@ struct Counters {
 }
 
 impl Counters {
-    /// The counters to save and the clients whose window has passed, which leave the map.
-    fn take(&mut self, now: i64) -> (Vec<(String, Counter)>, Vec<String>) {
-        let (mut unsaved, mut expired) = (Vec::new(), Vec::new());
+    /// The counters to save. Clients whose window has passed leave the map.
+    fn take(&mut self, now: i64) -> Vec<(String, Counter)> {
+        let mut unsaved = Vec::new();
         self.clients.retain(|client, tally| {
             if tally.counter.reset_at_ms <= now {
-                expired.push(client.clone());
                 return false;
             }
             if std::mem::take(&mut tally.unsaved) {
@@ -95,7 +98,7 @@ impl Counters {
             }
             true
         });
-        (unsaved, expired)
+        unsaved
     }
 }
 
@@ -115,6 +118,7 @@ pub struct Kv {
     counters: Mutex<Counters>,
     /// Banned clients, and when their bans end.
     bans: Mutex<HashMap<String, i64>>,
+    writes: Arc<Semaphore>,
 }
 
 struct Store {
@@ -149,14 +153,17 @@ impl Kv {
                 | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
         let now = now_ms();
-        let clients = store.live("ratelimit:", max_counters, |value, _| {
-            let counter = parse_counter(value).filter(|c| c.reset_at_ms > now)?;
-            Some(Tally {
-                counter,
-                unsaved: false,
+        // A damaged table must not keep the service from starting.
+        let clients = store
+            .live("ratelimit:", max_counters, |value, _| {
+                let counter = parse_counter(value).filter(|c| c.reset_at_ms > now)?;
+                Some(Tally {
+                    counter,
+                    unsaved: false,
+                })
             })
-        })?;
-        let bans = store.bans()?;
+            .unwrap_or_else(|e| failed("load of rate counts", &e));
+        let bans = store.bans().unwrap_or_else(|e| failed("load of bans", &e));
         Ok(Self {
             writer: Mutex::new(store),
             reader: Mutex::new(reader),
@@ -168,6 +175,7 @@ impl Kv {
                 full: false,
             }),
             bans: Mutex::new(bans),
+            writes: Arc::new(Semaphore::new(WRITERS)),
         })
     }
 
@@ -242,6 +250,25 @@ impl Kv {
         .unwrap_or_else(|e| failed("set", &e));
     }
 
+    /// Commits with `work` off the async threads. A task of its own waits for a thread, so `work`
+    /// runs even when the caller leaves, and the rest of the commits wait without one.
+    pub fn spawn_write(
+        self: &Arc<Self>,
+        work: impl FnOnce(&Self) + Send + 'static,
+    ) -> JoinHandle<()> {
+        let kv = self.clone();
+        tokio::spawn(async move {
+            // Never closed, so this is a permit.
+            let permit = kv.writes.clone().acquire_owned().await;
+            // A panic in `work` has been reported by the panic hook.
+            let _ = tokio::task::spawn_blocking(move || {
+                let _permit = permit;
+                work(&kv);
+            })
+            .await;
+        })
+    }
+
     /// Counts one request in memory.
     pub fn count_request(&self, client: &str, window_ms: u64) -> Counter {
         let now = now_ms();
@@ -271,7 +298,6 @@ impl Kv {
         let now = now_ms();
         let until = now.saturating_add(capped(ban_ms));
         let mut banned = false;
-        // Held until the map has the ban, so that a flush cannot reload over it.
         let mut writer = self.writer();
         let written = self.write(&mut writer, |store| {
             let key = format!("strike:{client}");
@@ -321,11 +347,12 @@ impl Kv {
     /// Saves counters and "last used" updates, drops expired counters, reloads bans. Blocks.
     pub fn flush(&self) {
         let mut writer = self.writer();
-        let (unsaved, expired, full) = {
+        let now = now_ms();
+        let (unsaved, full) = {
             let mut counters = self.counters();
-            let (unsaved, expired) = counters.take(now_ms());
+            let unsaved = counters.take(now);
             let full = std::mem::take(&mut counters.full).then_some(counters.limit);
-            (unsaved, expired, full)
+            (unsaved, full)
         };
         if let Some(limit) = full {
             tracing::warn!(target: "kv", "{limit} clients are counted, others are not rate limited until some expire");
@@ -335,10 +362,13 @@ impl Kv {
                 let key = format!("ratelimit:{client}");
                 store.put_counter(&key, *counter, self.next_seq())?;
             }
-            for client in &expired {
-                store.delete(&format!("ratelimit:{client}"))?;
-            }
-            Ok(())
+            // One statement for all: one each would hold the writer for seconds after a flood.
+            // It also takes the rows that expired while no process had them in memory.
+            // `;` follows `:`, so the range is the `ratelimit:` keys.
+            store.delete(
+                "DELETE FROM kv WHERE key >= 'ratelimit:' AND key < 'ratelimit;' AND expires_at <= ?1 RETURNING size",
+                now,
+            )
         });
         if let Err(e) = saved {
             failed::<()>("save", &e);
@@ -349,6 +379,7 @@ impl Kv {
                 }
             }
         }
+        // Still under the writer: no strike commits between this read and the assignment.
         match writer.bans() {
             Ok(bans) => *lock(&self.bans) = bans,
             Err(e) => failed("reload bans", &e),
@@ -482,13 +513,14 @@ impl Store {
         Ok(())
     }
 
-    fn delete(&mut self, key: &str) -> Result<()> {
-        let size: Option<i64> = self
-            .conn
-            .prepare_cached("DELETE FROM kv WHERE key = ?1 RETURNING size")?
-            .query_row([key], |r| r.get(0))
-            .optional()?;
-        self.total = self.total.saturating_sub(size.unwrap_or(0));
+    /// Runs a `DELETE … RETURNING size` and takes the sizes off the total.
+    fn delete(&mut self, sql: &str, bound: i64) -> Result<()> {
+        let mut delete = self.conn.prepare_cached(sql)?;
+        let mut freed = 0i64;
+        for size in delete.query_map([bound], |r| r.get::<_, i64>(0))? {
+            freed = freed.saturating_add(size?);
+        }
+        self.total = self.total.saturating_sub(freed);
         Ok(())
     }
 
@@ -544,15 +576,10 @@ impl Store {
             }
         }
         let Some(cut) = cut else { return Ok(()) };
-        let mut delete = self
-            .conn
-            .prepare_cached("DELETE FROM kv WHERE last_used_seq <= ?1 RETURNING size")?;
-        let mut freed = 0i64;
-        for size in delete.query_map([cut], |r| r.get::<_, i64>(0))? {
-            freed = freed.saturating_add(size?);
-        }
-        self.total = self.total.saturating_sub(freed);
-        Ok(())
+        self.delete(
+            "DELETE FROM kv WHERE last_used_seq <= ?1 RETURNING size",
+            cut,
+        )
     }
 }
 
@@ -783,6 +810,129 @@ mod tests {
         assert_eq!(stored(&conn, "ratelimit:c"), None);
         kv.flush();
         assert_eq!(stored(&conn, "ratelimit:c"), Some(counter_row(counter)));
+    }
+
+    #[test]
+    fn one_flush_drops_every_expired_counter() {
+        let (kv, path) = open("kv-sweep", 1_000_000);
+        drop(kv);
+        let conn = other(&path);
+        // What a stopped container leaves behind: windows that pass while it is down.
+        conn.execute_batch(
+            "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 999)
+             INSERT INTO kv (key, value, size, expires_at, last_used_seq)
+             SELECT 'ratelimit:c' || i, 'old', 3, 1, i FROM n;
+             INSERT INTO kv (key, value, size, expires_at, last_used_seq)
+             VALUES ('strike:x', 'old', 3, 1, 0);",
+        )
+        .expect("rows");
+        let kv = Kv::open(&path, 1_000_000).expect("kv");
+        // Back again: its row has a new window.
+        kv.count_request("c0", 60_000);
+        kv.flush();
+        let keys: Vec<String> = conn
+            .prepare("SELECT key FROM kv ORDER BY key")
+            .expect("select")
+            .query_map([], |r| r.get(0))
+            .expect("rows")
+            .collect::<Result<_>>()
+            .expect("keys");
+        assert_eq!(keys, ["ratelimit:c0", "strike:x"]);
+        let size: i64 = conn
+            .query_row("SELECT SUM(size) FROM kv", [], |r| r.get(0))
+            .expect("size");
+        assert_eq!(kv.writer().total, size);
+    }
+
+    #[test]
+    fn a_damaged_table_does_not_stop_the_start() {
+        let (kv, path) = open("kv-damaged", 1_000_000);
+        kv.set("image", b"hello", None, None, None);
+        for i in 0..500 {
+            kv.strike(&format!("b{i}"), 60_000, 1, 60_000);
+            kv.count_request(&format!("c{i}"), 60_000);
+        }
+        kv.flush();
+        drop(kv);
+        other(&path)
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
+            .expect("checkpoint");
+        let mut file = std::fs::read(&path).expect("file");
+        for row in ["ratelimit:c250{", "ban:b250"] {
+            // 13 marks a leaf of the table itself, not of an index.
+            let page = file
+                .chunks_mut(4096)
+                .find(|p| p[0] == 13 && p.windows(row.len()).any(|w| w == row.as_bytes()))
+                .expect("page");
+            page.fill(0);
+        }
+        std::fs::write(&path, file).expect("damage");
+        let kv = Kv::open(&path, 1_000_000).expect("opens");
+        assert!(kv.get("image").is_some());
+        assert_eq!(kv.count_request("c250", 60_000).count, 1);
+        assert!(!kv.is_banned("b250"));
+    }
+
+    #[test]
+    fn requests_are_answered_while_the_writer_is_held() {
+        let (kv, _) = open("kv-busy-writer", 1_000_000);
+        kv.set("a", b"hello", None, None, None);
+        kv.strike("x", 60_000, 1, 60_000);
+        let kv = Arc::new(kv);
+        let _writer = kv.writer();
+        let (done, answered) = std::sync::mpsc::channel();
+        let request = kv.clone();
+        // Never joined: if it waits for the writer, the test has to fail, not hang.
+        std::thread::spawn(move || {
+            let banned = request.is_banned("x");
+            let count = request.count_request("c", 60_000).count;
+            let _ = done.send((banned, count, request.get("a").is_some()));
+        });
+        let answer = answered.recv_timeout(Duration::from_secs(5));
+        assert_eq!(answer, Ok((true, 1, true)));
+    }
+
+    #[test]
+    fn a_flush_cannot_drop_the_ban_of_a_strike_made_meanwhile() {
+        let (kv, path) = open("kv-ban-race", 1_000_000);
+        let kv = Arc::new(kv);
+        let conn = other(&path);
+        kv.count_request("c", 60_000);
+        // Stops the flush between its read of the bans and their assignment.
+        let bans = lock(&kv.bans);
+        let flushing = kv.clone();
+        let flush = std::thread::spawn(move || flushing.flush());
+        while stored(&conn, "ratelimit:c").is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let striking = kv.clone();
+        let strike = std::thread::spawn(move || striking.strike("x", 60_000, 1, 60_000));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(stored(&conn, "ban:x"), None, "committed during a reload");
+        drop(bans);
+        flush.join().expect("flush");
+        strike.join().expect("strike");
+        assert!(kv.is_banned("x"));
+    }
+
+    #[test]
+    fn a_failed_write_keeps_the_last_used_order() {
+        let (kv, path) = open("kv-used", 30);
+        for key in ["a", "b", "c"] {
+            kv.set(key, &[0; 10], None, None, None);
+        }
+        kv.writer()
+            .conn
+            .busy_timeout(Duration::from_millis(10))
+            .expect("timeout");
+        let conn = other(&path);
+        conn.execute_batch("BEGIN IMMEDIATE").expect("lock");
+        assert!(kv.get("a").is_some());
+        kv.flush();
+        conn.execute_batch("ROLLBACK").expect("unlock");
+        kv.set("d", &[0; 10], None, None, None);
+        assert!(kv.get("a").is_some());
+        assert!(kv.get("b").is_none());
     }
 
     #[test]
