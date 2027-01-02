@@ -320,6 +320,14 @@ const writeFixtures = async (dir: string): Promise<void> => {
     sharp(frames, { join: { animated: true } })
       .gif({ delay: [100, 100, 100], loop: 0 })
       .toFile(path.join(dir, "anim.gif")),
+    sharp(frames, { join: { animated: true } })
+      .webp({ delay: [100, 100, 100], loop: 0 })
+      .toFile(path.join(dir, "anim.webp")),
+    // The same GIF, under a name that does not say what it is.
+    sharp(frames, { join: { animated: true } })
+      .gif({ delay: [100, 100, 100], loop: 0 })
+      .toBuffer()
+      .then(gif => Bun.write(path.join(dir, "anim-gif"), gif)),
     quadrants(60, 40).gif().toFile(path.join(dir, "still.gif")),
     Bun.write(path.join(dir, "grey.gif"), greyRamp()),
     Bun.write(path.join(dir, "ring.gif"), await movingRing()),

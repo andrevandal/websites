@@ -102,6 +102,53 @@ pub fn webp(chunks: &[Vec<u8>]) -> Vec<u8> {
     riff(b"RIFF", &[b"WEBP".to_vec(), chunks.concat()].concat())
 }
 
+/// An animated WebP of `size` that plays `plays` times, 0 for ever, out of `anmf` chunks.
+pub fn animated_webp((w, h): (u32, u32), plays: u16, frames: &[Vec<u8>]) -> Vec<u8> {
+    // Animated, with alpha.
+    let mut vp8x = vec![0x12, 0, 0, 0];
+    vp8x.extend(u24(w - 1));
+    vp8x.extend(u24(h - 1));
+    let [lo, hi] = plays.to_le_bytes();
+    let head = [riff(b"VP8X", &vp8x), riff(b"ANIM", &[0, 0, 0, 0, lo, hi])];
+    webp(&[head.concat(), frames.concat()])
+}
+
+fn u24(v: u32) -> [u8; 3] {
+    let [a, b, c, _] = v.to_le_bytes();
+    [a, b, c]
+}
+
+/// A frame at `x`, `y`, both even, made of the chunks of a still WebP.
+pub fn anmf(
+    (x, y, w, h): (u32, u32, u32, u32),
+    duration: u32,
+    blend: bool,
+    dispose: bool,
+    chunks: &[u8],
+) -> Vec<u8> {
+    let mut payload = Vec::new();
+    for v in [x / 2, y / 2, w - 1, h - 1, duration] {
+        payload.extend(u24(v));
+    }
+    payload.push(u8::from(!blend) << 1 | u8::from(dispose));
+    payload.extend_from_slice(chunks);
+    riff(b"ANMF", &payload)
+}
+
+/// The chunk of a lossless still WebP of `img`.
+pub fn vp8l(img: &RgbaImage) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::codecs::webp::WebPEncoder::new_lossless(&mut out)
+        .encode(
+            img,
+            img.width(),
+            img.height(),
+            image::ExtendedColorType::Rgba8,
+        )
+        .expect("encodes");
+    out.split_off(12)
+}
+
 /// The start of a lossy key frame of `w` x `h`.
 pub fn vp8_header(w: u16, h: u16) -> Vec<u8> {
     let [w0, w1] = w.to_le_bytes();

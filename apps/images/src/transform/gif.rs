@@ -6,9 +6,9 @@ use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU64;
 
 use ::gif::{ColorOutput, DecodeOptions, Decoder, DisposalMethod, Frame, MemoryLimit, Repeat};
-use image::RgbaImage;
+use image::{RgbaImage, imageops};
 
-use super::{TransformError, color, error, lzw, still, webp};
+use super::{TransformError, color, error, lzw, still, webp, webp_source};
 use crate::types::Modifiers;
 
 /// Ceiling on source plus output pixels over all frames. Frames stream, so this bounds time;
@@ -24,9 +24,9 @@ const MAX_GIF_BYTES: usize = 64 << 20;
 const MAX_WEBP_BYTES: usize = 64 << 20;
 /// More than a lossy WebP pixel takes, noise with alpha at quality 100 included.
 const WEBP_WORST_BYTES_PER_PIXEL: usize = 4;
-/// WebP viewers treat delays this short (centiseconds) as unset, so sharp writes `SLOW_DELAY`.
-const TOO_SHORT_DELAY: u16 = 1;
-const SLOW_DELAY: u16 = 10;
+/// WebP viewers treat GIF delays this short (milliseconds) as unset, so sharp writes `SLOW_DELAY`.
+const TOO_SHORT_DELAY: u32 = 10;
+const SLOW_DELAY: u32 = 100;
 /// How far a colour channel may be from the wanted value before the pixel is sent again.
 const GIF_TOLERANCE: u8 = 3;
 /// The same for a colour of a frame with too many for a palette and the entry of the shared table
@@ -59,8 +59,11 @@ const CLEAR: Pixel = [0; 4];
 /// A frame this large costs little, whatever the canvas.
 const SMALL_FRAME_PIXELS: u64 = 1 << 20;
 
-/// The canvas of a GIF; None for anything else.
+/// The canvas of a GIF or an animated WebP; None for anything else.
 pub(super) fn canvas(source: &[u8]) -> Option<(u32, u32)> {
+    if let Some(webp) = webp_source::open(source) {
+        return Some(webp.canvas);
+    }
     let gif = source.starts_with(b"GIF8").then(|| open(source).ok())??;
     Some((gif.width().into(), gif.height().into()))
 }
@@ -123,12 +126,22 @@ struct Disposal {
     area: [usize; 4],
 }
 
-/// A source seen as timed frames: a GIF's composed canvases, or one still image.
+/// Where the frames of a `Clip` come from.
+enum Source<'a> {
+    Still,
+    Gif(Box<Decoder<&'a [u8]>>),
+    Webp(webp_source::Reader<'a>),
+}
+
+/// A source seen as timed frames: the composed canvases of a GIF or an animated WebP, or one
+/// still image.
 struct Clip<'a> {
-    gif: Option<Decoder<&'a [u8]>>,
+    source: Source<'a>,
+    /// Brings the frames of an animated WebP from its colour profile to sRGB.
+    to_srgb: Option<color::Conversion>,
     canvas: RgbaImage,
-    /// Centiseconds.
-    delay: u16,
+    /// Milliseconds.
+    delay: u32,
     repeat: Repeat,
     disposal: Disposal,
     /// The canvas to go back to after a frame disposed of as "previous".
@@ -143,25 +156,38 @@ struct Clip<'a> {
 
 impl<'a> Clip<'a> {
     fn open(source: &'a [u8], weighed: u64) -> Result<Self, TransformError> {
-        let (gif, canvas) = if source.starts_with(b"GIF8") {
+        let (mut to_srgb, mut plays) = (None, None);
+        let (source, canvas) = if source.starts_with(b"GIF8") {
             let gif = open(source)?;
             let (w, h) = (u32::from(gif.width()), u32::from(gif.height()));
             check_canvas(w.into(), h.into())?;
-            (Some(gif), RgbaImage::new(w, h))
+            (Source::Gif(Box::new(gif)), RgbaImage::new(w, h))
+        } else if let Some(webp) = webp_source::open(source) {
+            let (w, h) = webp.canvas;
+            check_canvas(w.into(), h.into())?;
+            to_srgb = webp.icc.and_then(still::conversion);
+            plays = Some(webp.plays);
+            (Source::Webp(webp), RgbaImage::new(w, h))
         } else {
             let img = still::decode_oriented(source)?;
             check_canvas(img.width().into(), img.height().into())?;
-            (None, img)
+            (Source::Still, img)
         };
         if u64::from(canvas.width()) * u64::from(canvas.height()) > weighed {
             return Err(error("animation canvas is larger than what was weighed"));
         }
         let mut clip = Self {
             weighed,
-            gif,
+            source,
+            to_srgb,
             canvas,
             delay: 0,
-            repeat: Repeat::Finite(0),
+            // WebP counts plays, GIF the repeats after the first one. 0 is forever in WebP.
+            repeat: match plays {
+                Some(0) => Repeat::Infinite,
+                Some(n) => Repeat::Finite(n - 1),
+                None => Repeat::Finite(0),
+            },
             disposal: Disposal {
                 method: DisposalMethod::Keep,
                 area: [0; 4],
@@ -171,12 +197,12 @@ impl<'a> Clip<'a> {
             budget: MAX_ANIMATION_PIXELS,
             frames: 0,
         };
-        if clip.gif.is_none() {
+        if matches!(clip.source, Source::Still) {
             clip.spend(clip.canvas.dimensions())?;
         } else if !clip.advance()? {
-            return Err(error("GIF has no image"));
+            return Err(error("animation has no image"));
         }
-        if let Some(gif) = &clip.gif {
+        if let Source::Gif(gif) = &clip.source {
             clip.repeat = gif.repeat();
         }
         Ok(clip)
@@ -193,10 +219,7 @@ impl<'a> Clip<'a> {
     /// Draws the next frame on the canvas; false after the last one. Once a frame is on the
     /// canvas, a stream that stops decoding ends there, as in sharp.
     fn advance(&mut self) -> Result<bool, TransformError> {
-        let Some(gif) = &mut self.gif else {
-            return Ok(false);
-        };
-        let (width, height) = (self.canvas.width() as usize, self.canvas.height() as usize);
+        let width = self.canvas.width() as usize;
         let [left, top, right, bottom] = self.disposal.area;
         for y in top..bottom {
             let row = (y * width + left) * 4..(y * width + right) * 4;
@@ -208,6 +231,65 @@ impl<'a> Clip<'a> {
                 _ => break,
             }
         }
+        match self.source {
+            Source::Still => Ok(false),
+            Source::Gif(_) => self.advance_gif(),
+            Source::Webp(_) => self.advance_webp(),
+        }
+    }
+
+    fn advance_webp(&mut self) -> Result<bool, TransformError> {
+        let Source::Webp(webp) = &mut self.source else {
+            return Ok(false);
+        };
+        let next = webp.next_frame().and_then(|frame| {
+            let decoded = frame.map(|frame| frame.decode().map(|img| (frame, img)));
+            decoded.transpose()
+        });
+        let (frame, img) = match next {
+            Ok(Some(next)) => next,
+            Ok(None) => return Ok(false),
+            Err(_) if self.frames > 0 => return Ok(false),
+            Err(e) => return Err(e),
+        };
+        self.count_frame()?;
+        let (x, y) = (i64::from(frame.left), i64::from(frame.top));
+        if frame.blend {
+            imageops::overlay(&mut self.canvas, &img, x, y);
+        } else {
+            imageops::replace(&mut self.canvas, &img, x, y);
+        }
+        self.delay = frame.duration;
+        let method = if frame.dispose {
+            DisposalMethod::Background
+        } else {
+            DisposalMethod::Keep
+        };
+        let (left, top) = (frame.left as usize, frame.top as usize);
+        let area = [
+            left,
+            top,
+            left + frame.width as usize,
+            top + frame.height as usize,
+        ];
+        self.disposal = Disposal { method, area };
+        self.spend(self.canvas.dimensions())?;
+        Ok(true)
+    }
+
+    fn count_frame(&mut self) -> Result<(), TransformError> {
+        if self.frames == MAX_ANIMATION_FRAMES {
+            return Err(error("animation has too many frames"));
+        }
+        self.frames += 1;
+        Ok(())
+    }
+
+    fn advance_gif(&mut self) -> Result<bool, TransformError> {
+        let Source::Gif(gif) = &mut self.source else {
+            return Ok(false);
+        };
+        let (width, height) = (self.canvas.width() as usize, self.canvas.height() as usize);
         let info = match gif.next_frame_info() {
             Ok(Some(info)) => info,
             Ok(None) => return Ok(false),
@@ -237,10 +319,7 @@ impl<'a> Clip<'a> {
                 Err(e) => return Err(error(e)),
             }
         }
-        if self.frames == MAX_ANIMATION_FRAMES {
-            return Err(error("animation has too many frames"));
-        }
-        self.frames += 1;
+        self.count_frame()?;
         if method == DisposalMethod::Previous {
             self.saved.clone_from(self.canvas.as_raw());
         }
@@ -274,7 +353,7 @@ impl<'a> Clip<'a> {
                 }
             }
         }
-        self.delay = delay;
+        self.delay = u32::from(delay) * 10;
         self.disposal = Disposal { method, area };
         self.spend(cost)?;
         Ok(true)
@@ -286,8 +365,11 @@ impl<'a> Clip<'a> {
         if size.0 * size.1 > self.weighed {
             return Err(error("animation output is larger than what was weighed"));
         }
-        let img = still::resize(&self.canvas, size, m.filter.as_deref())?
+        let mut img = still::resize(&self.canvas, size, m.filter.as_deref())?
             .unwrap_or_else(|| self.canvas.clone());
+        if let Some(convert) = &self.to_srgb {
+            convert(&mut img);
+        }
         let mut img = still::rotate(still::flip(img, m.flip), m.rotate.unwrap_or(0));
         if m.brightness.is_some() || m.saturation.is_some() {
             color::modulate_lch(
@@ -379,12 +461,10 @@ fn to_webp_within(
             return Err(error("animated WebP output is too large"));
         }
         animation.add(&held, timestamp, quality)?;
-        let delay = if clip.delay <= TOO_SHORT_DELAY {
-            SLOW_DELAY
-        } else {
-            clip.delay
-        };
-        timestamp = timestamp.saturating_add(i32::from(delay) * 10);
+        // A WebP source says what its viewers see; a GIF delay may stand for a slower one.
+        let slow = !matches!(clip.source, Source::Webp(_)) && clip.delay <= TOO_SHORT_DELAY;
+        let delay = if slow { SLOW_DELAY } else { clip.delay };
+        timestamp = timestamp.saturating_add(i32::try_from(delay).unwrap_or(i32::MAX));
         if !clip.advance()? {
             break;
         }
@@ -889,7 +969,16 @@ pub(super) fn to_gif(
         return Err(error("GIF output is too large"));
     };
     let size = (width, height);
-    let mut delay = clip.delay;
+    // A GIF counts in hundredths: what rounding leaves is carried over, so the total stays right.
+    let (mut milliseconds, mut written) = (0, 0);
+    let mut hundredths = |delay: u32| {
+        milliseconds += u64::from(delay);
+        let due: u64 = (milliseconds + 5) / 10;
+        let next = u16::try_from(due - written).unwrap_or(u16::MAX);
+        written = due;
+        next
+    };
+    let mut delay = hundredths(clip.delay);
     let mut more = clip.advance()?;
     // Colours give way to close ones in an animation only: a still picture keeps its own.
     let animated = more;
@@ -1021,7 +1110,7 @@ pub(super) fn to_gif(
             break;
         }
         img = clip.transformed(m)?;
-        delay = clip.delay;
+        delay = hundredths(clip.delay);
         more = clip.advance()?;
     }
     if let Some(last) = pending {
@@ -1044,8 +1133,8 @@ pub(super) fn to_gif(
 #[cfg(test)]
 mod tests {
     use super::super::testing::{
-        self, BLACK, BLUE, CLEAR, GREEN, RED, WHITE, animation, decoded, indexed_frame, near,
-        quadrants,
+        self, BLACK, BLUE, CLEAR, GREEN, RED, WHITE, animated_webp, animation, anmf, decoded,
+        indexed_frame, near, quadrants, vp8l,
     };
     use super::*;
     use crate::types::Format;
@@ -1074,6 +1163,7 @@ mod tests {
                 break;
             }
         }
+        let delays = delays.into_iter().map(|ms| (ms / 10) as u16).collect();
         Seen {
             delays,
             canvases,
@@ -1103,7 +1193,7 @@ mod tests {
     }
 
     fn gif(source: &[u8], m: Modifiers) -> Vec<u8> {
-        super::super::apply(source, &m, Format::Gif, true).expect("encodes")
+        super::super::apply(source, &m, Format::Gif).expect("encodes")
     }
 
     fn width(width: u32) -> Modifiers {
@@ -1164,7 +1254,7 @@ mod tests {
             let source = &src[..src.len() - cut];
             assert_eq!(play(source).delays, delays);
             for format in [Format::Gif, Format::Webp] {
-                super::super::apply(source, &Modifiers::default(), format, true).expect("encodes");
+                super::super::apply(source, &Modifiers::default(), format).expect("encodes");
             }
         }
     }
@@ -1188,8 +1278,7 @@ mod tests {
     fn webp_slows_delays_too_short_to_show_and_gif_keeps_them() {
         let src = animation(&[WHITE, BLACK, BLUE], &[0, 1, 2], Repeat::Infinite);
         assert_eq!(play(&gif(&src, Modifiers::default())).delays, [0, 1, 2]);
-        let out =
-            super::super::apply(&src, &Modifiers::default(), Format::Webp, true).expect("encodes");
+        let out = super::super::apply(&src, &Modifiers::default(), Format::Webp).expect("encodes");
         assert_eq!(webp_chunks(&out).0, [100, 100, 20]);
     }
 
@@ -1204,7 +1293,7 @@ mod tests {
         }
         drop(encoder);
         let fails = |source: &[u8], m: &Modifiers, format| {
-            super::super::apply(source, m, format, true)
+            super::super::apply(source, m, format)
                 .expect_err("over a limit")
                 .0
         };
@@ -1504,11 +1593,221 @@ mod tests {
             (Repeat::Finite(0), 1),
         ] {
             let src = animation(&[CLEAR, WHITE, BLACK], &[7, 7, 7], repeat);
-            let out = super::super::apply(&src, &width(8), Format::Webp, true).expect("encodes");
+            let out = super::super::apply(&src, &width(8), Format::Webp).expect("encodes");
             let (durations, seen_plays) = webp_chunks(&out);
             assert_eq!(durations, [70, 70, 70]);
             assert_eq!(seen_plays, Some(plays));
         }
+    }
+
+    /// Each frame of an animation, whatever its format, and how long it shows.
+    fn frames(source: &[u8]) -> Vec<(u32, RgbaImage)> {
+        let mut clip = Clip::open(source, MAX_CANVAS_PIXELS).expect("opens");
+        let mut all = Vec::new();
+        loop {
+            all.push((clip.delay, clip.canvas.clone()));
+            if !clip.advance().expect("advances") {
+                return all;
+            }
+        }
+    }
+
+    /// Three lossless frames of 16x16: quadrants with a white, black and blue corner.
+    fn webp_clip(plays: u16, durations: [u32; 3]) -> Vec<u8> {
+        let frames: Vec<_> = [WHITE, BLACK, BLUE]
+            .into_iter()
+            .zip(durations)
+            .map(|(fourth, duration)| {
+                let img = vp8l(&quadrants(16, 16, fourth));
+                anmf((0, 0, 16, 16), duration, false, false, &img)
+            })
+            .collect();
+        animated_webp((16, 16), plays, &frames)
+    }
+
+    #[test]
+    fn an_animated_webp_keeps_frames_durations_and_plays() {
+        for plays in [0, 1, 3] {
+            let source = webp_clip(plays, [70, 35, 1001]);
+            let out = super::super::apply(&source, &width(8), Format::Webp).expect("encodes");
+            assert_eq!(webp_chunks(&out), (vec![70, 35, 1001], Some(plays)));
+            let corner = |(_, img): (u32, RgbaImage)| img.get_pixel(6, 6).0;
+            let corners: Vec<_> = frames(&out).into_iter().map(corner).collect();
+            for (got, want) in corners.into_iter().zip([WHITE, BLACK, BLUE]) {
+                assert!(near(got, want, 12), "{got:?} {want:?}");
+            }
+        }
+    }
+
+    /// GIF counts in hundredths: what rounding leaves over is carried to the next frame.
+    #[test]
+    fn a_gif_of_an_animated_webp_keeps_the_total_duration() {
+        let source = webp_clip(3, [15, 15, 15]);
+        let seen = play(&gif(&source, Modifiers::default()));
+        assert_eq!(seen.delays, [2, 1, 2]);
+        assert_eq!(seen.repeat, Repeat::Finite(2));
+    }
+
+    #[test]
+    fn webp_frames_compose_at_their_offsets_with_each_flag() {
+        let solid = |w, h, color| RgbaImage::from_pixel(w, h, image::Rgba(color));
+        let mut dot = solid(6, 4, CLEAR);
+        dot.put_pixel(5, 3, image::Rgba(BLUE));
+        let mut corner = solid(2, 2, BLUE);
+        corner.put_pixel(0, 0, image::Rgba(CLEAR));
+        let mut hole = solid(2, 2, WHITE);
+        hole.put_pixel(1, 1, image::Rgba(CLEAR));
+        let source = animated_webp(
+            (6, 4),
+            0,
+            &[
+                anmf((0, 0, 6, 4), 10, false, false, &vp8l(&solid(6, 4, RED))),
+                // Disposed of: its square is cleared before the next frame.
+                anmf((2, 0, 2, 2), 10, true, true, &vp8l(&solid(2, 2, GREEN))),
+                // Blended: what is transparent shows the canvas. Disposed of too.
+                anmf((0, 2, 2, 2), 10, true, true, &vp8l(&corner)),
+                // As large as the canvas, after a smaller disposed frame: only that one's square
+                // is cleared, and the rest shows through.
+                anmf((0, 0, 6, 4), 10, true, false, &vp8l(&dot)),
+                // Not blended: transparency replaces the canvas.
+                anmf((4, 0, 2, 2), 10, false, false, &vp8l(&hole)),
+            ],
+        );
+        // One letter a pixel.
+        let rows = |img: &RgbaImage| -> Vec<String> {
+            img.rows()
+                .map(|row| {
+                    row.map(|p| match p.0 {
+                        RED => 'r',
+                        GREEN => 'g',
+                        BLUE => 'b',
+                        WHITE => 'w',
+                        CLEAR => '.',
+                        _ => '?',
+                    })
+                    .collect()
+                })
+                .collect()
+        };
+        let seen: Vec<_> = frames(&source).iter().map(|(_, img)| rows(img)).collect();
+        assert_eq!(
+            seen,
+            [
+                ["rrrrrr", "rrrrrr", "rrrrrr", "rrrrrr"],
+                ["rrggrr", "rrggrr", "rrrrrr", "rrrrrr"],
+                ["rr..rr", "rr..rr", "rbrrrr", "bbrrrr"],
+                ["rr..rr", "rr..rr", "..rrrr", "..rrrb"],
+                ["rr..ww", "rr..w.", "..rrrr", "..rrrb"],
+            ]
+        );
+    }
+
+    #[test]
+    fn an_animated_webp_in_display_p3_is_converted_like_a_still() {
+        let profile = moxcms::ColorProfile::new_display_p3()
+            .encode()
+            .expect("encodes");
+        // The stored P3 values of the sRGB colour (200, 100, 50).
+        let stored = RgbaImage::from_pixel(4, 4, image::Rgba([187, 106, 63, 255]));
+        let frame = anmf((0, 0, 4, 4), 100, false, false, &vp8l(&stored));
+        let chunks = [testing::riff(b"ICCP", &profile), frame.clone(), frame];
+        let source = animated_webp((4, 4), 0, &chunks);
+        let got = play(&gif(&source, Modifiers::default())).corners()[0];
+        assert!(near(got, [200, 100, 50, 255], 3), "{got:?}");
+    }
+
+    /// The formats that cannot move get the first frame.
+    #[test]
+    fn an_animated_webp_gives_a_still_picture_where_it_must() {
+        let source = webp_clip(0, [10, 20, 30]);
+        for format in [Format::Jpeg, Format::Png] {
+            let out = super::super::apply(&source, &Modifiers::default(), format).expect("encodes");
+            assert!(
+                near(decoded(&out).get_pixel(13, 13).0, WHITE, 8),
+                "{format:?}"
+            );
+        }
+    }
+
+    /// Lossy frames with transparency come in two chunks.
+    #[test]
+    fn a_lossy_webp_frame_with_alpha_is_read() {
+        let mut random = noise();
+        let img = RgbaImage::from_fn(32, 32, |x, _| {
+            let mut shade = || 100 + random(100);
+            image::Rgba(if x < 16 {
+                [shade(), shade(), shade(), 255]
+            } else {
+                CLEAR
+            })
+        });
+        let still = webp::encode(&img, 90).expect("encodes");
+        assert_eq!(&still[12..16], b"VP8X");
+        // Past the RIFF header and the extended one: ALPH and VP8.
+        let frame = anmf((0, 0, 32, 32), 10, false, false, &still[30..]);
+        let source = animated_webp((32, 32), 0, &[frame]);
+        let got = &frames(&source)[0].1;
+        assert!(got.get_pixel(4, 4).0[3] == 255 && got.get_pixel(28, 4).0[3] == 0);
+    }
+
+    #[test]
+    fn a_damaged_webp_frame_ends_the_clip() {
+        let whole = webp_clip(0, [10, 20, 30]);
+        let mut garbled = whole.clone();
+        // The signature of the third frame's bitstream.
+        let at = garbled
+            .windows(4)
+            .rposition(|w| w == b"VP8L")
+            .expect("has frames");
+        garbled[at + 8] = 0;
+        for source in [&whole[..whole.len() - 5], &garbled] {
+            let durations: Vec<_> = frames(source).iter().map(|&(d, _)| d).collect();
+            assert_eq!(durations, [10, 20]);
+            for format in [Format::Gif, Format::Webp] {
+                super::super::apply(source, &Modifiers::default(), format).expect("encodes");
+            }
+        }
+    }
+
+    #[test]
+    fn an_animated_webp_of_one_frame_gives_a_still() {
+        let img = vp8l(&quadrants(8, 8, WHITE));
+        let source = animated_webp((8, 8), 0, &[anmf((0, 0, 8, 8), 10, false, false, &img)]);
+        let out =
+            super::super::apply(&source, &Modifiers::default(), Format::Webp).expect("encodes");
+        assert_eq!(webp_chunks(&out).0, [0u32; 0]);
+        assert_eq!(decoded(&out).dimensions(), (8, 8));
+    }
+
+    #[test]
+    fn an_animated_webp_is_limited_in_canvas_and_frames() {
+        let img = vp8l(&quadrants(1, 1, WHITE));
+        let one = anmf((0, 0, 1, 1), 10, false, false, &img);
+        let many = vec![one.clone(); MAX_ANIMATION_FRAMES as usize + 1];
+        let cases = [
+            (animated_webp((1, 1), 0, &many), "too many frames"),
+            (
+                animated_webp((4001, 4000), 0, &[one.clone(), one.clone()]),
+                "canvas",
+            ),
+        ];
+        let fails = |source: &[u8], format| {
+            super::super::apply(source, &Modifiers::default(), format)
+                .expect_err("refused")
+                .0
+        };
+        for (source, message) in cases {
+            for format in [Format::Gif, Format::Webp] {
+                let error = fails(&source, format);
+                assert!(error.contains(message), "{message}: {error}");
+            }
+        }
+        // A frame that reaches past the canvas is not one. For WebP output the file then does
+        // not count as animated, and the still decoder refuses it.
+        let outside = anmf((2, 0, 1, 1), 10, false, false, &img);
+        let source = animated_webp((1, 1), 0, &[outside, one]);
+        assert!(fails(&source, Format::Gif).contains("canvas"));
+        fails(&source, Format::Webp);
     }
 
     #[test]
@@ -1553,7 +1852,7 @@ mod tests {
                 until += u32::from(seen.delays[shown]);
             }
             pairs.push((want, seen.canvases[shown].clone()));
-            at += u32::from(clip.delay);
+            at += clip.delay / 10;
             if !clip.advance().expect("advances") {
                 return pairs;
             }
@@ -1688,8 +1987,8 @@ mod tests {
             })
             .collect();
         let source = clip_of(&frames);
-        let out = super::super::apply(&source, &Modifiers::default(), Format::Webp, true)
-            .expect("encodes");
+        let out =
+            super::super::apply(&source, &Modifiers::default(), Format::Webp).expect("encodes");
         assert_eq!(webp_chunks(&out).0.iter().sum::<u32>(), 64 * 50);
         let decoder =
             image::codecs::webp::WebPDecoder::new(std::io::Cursor::new(out)).expect("reads");
@@ -1729,7 +2028,7 @@ mod tests {
             let (w, _) = canvas(&src).expect("gif");
             for (label, m) in [("same", Modifiers::default()), ("half", width(w / 2))] {
                 for f in [Format::Gif, Format::Webp] {
-                    let out = super::super::apply(&src, &m, f, true).expect("encodes");
+                    let out = super::super::apply(&src, &m, f).expect("encodes");
                     println!("SIZE {} {label} {f:?} {}", path.display(), out.len());
                 }
             }

@@ -144,7 +144,7 @@ mod tests {
     fn each_format_decodes_at_the_requested_size_and_keeps_alpha() {
         let src = png_of(&quadrants(64, 48, CLEAR));
         for format in [Format::Jpeg, Format::Png, Format::Webp, Format::Gif] {
-            let out = apply(&src, &modifiers(Some(32)), format, false).expect("encodes");
+            let out = apply(&src, &modifiers(Some(32)), format).expect("encodes");
             let img = decoded(&out);
             assert_eq!(img.dimensions(), (32, 24), "{format:?}");
             assert!(near(img.get_pixel(4, 4).0, RED, 12), "{format:?}");
@@ -153,7 +153,7 @@ mod tests {
             }
         }
         // `image` has no AVIF decoder here: check the brand, the stored size and the alpha item.
-        let avif = apply(&src, &modifiers(Some(32)), Format::Avif, false).expect("encodes");
+        let avif = apply(&src, &modifiers(Some(32)), Format::Avif).expect("encodes");
         assert_eq!(&avif[4..12], b"ftypavif");
         let ispe = find(&avif, b"ispe").expect("has a size");
         assert_eq!(&avif[ispe + 8..ispe + 16], [0, 0, 0, 32, 0, 0, 0, 24]);
@@ -182,7 +182,7 @@ mod tests {
                     compression,
                     ..Modifiers::default()
                 };
-                apply(&src, &m, Format::Png, false).expect("encodes")
+                apply(&src, &m, Format::Png).expect("encodes")
             };
             let (stored, packed) = (level(Some(0)), level(Some(9)));
             assert!(stored.len() > packed.len() * 4);
@@ -209,7 +209,7 @@ mod tests {
         ];
         for input in inputs {
             for format in [Format::Jpeg, Format::Gif, Format::Webp] {
-                assert!(apply(input, &modifiers(None), format, true).is_err());
+                assert!(apply(input, &modifiers(None), format).is_err());
             }
             assert!(placeholder(input).is_err());
         }
@@ -217,7 +217,7 @@ mod tests {
         for whole in [&good, &jpeg, &gif] {
             for n in 0..whole.len() {
                 for format in [Format::Gif, Format::Webp] {
-                    let _ = apply(&whole[..n], &modifiers(Some(8)), format, true);
+                    let _ = apply(&whole[..n], &modifiers(Some(8)), format);
                 }
             }
         }
@@ -225,14 +225,14 @@ mod tests {
             scale: crate::types::Scale::Both,
             ..modifiers(Some(u32::MAX))
         };
-        assert!(apply(&good, &huge, Format::Png, false).is_err());
-        assert!(apply(&good, &huge, Format::Gif, false).is_err());
+        assert!(apply(&good, &huge, Format::Png).is_err());
+        assert!(apply(&good, &huge, Format::Gif).is_err());
         let wide = Modifiers {
             height: Some(1),
             mode: crate::types::Mode::Stretch,
             scale: crate::types::Scale::Both,
             ..modifiers(Some(20_000))
         };
-        assert!(apply(&good, &wide, Format::Webp, false).is_err());
+        assert!(apply(&good, &wide, Format::Webp).is_err());
     }
 }

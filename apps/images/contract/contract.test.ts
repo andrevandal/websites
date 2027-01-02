@@ -944,6 +944,80 @@ describe("default configuration", () => {
 
 // ---------------------------------------------------------------------------
 
+describe("animated sources by content", () => {
+  let app: Container
+  const accept = "image/avif,image/webp,*/*"
+  const animation = { format: "webp", frames: 3 }
+
+  beforeAll(async () => {
+    app = await startApp("animated", appOptions({ AVIF_ENABLED: "true" }))
+  })
+
+  test.each([
+    ["f_webp", "anim.webp"],
+    ["f_auto", "anim.webp"],
+    ["f_webp", "anim-gif"],
+    ["f_auto", "anim-gif"],
+  ])("%s on %s keeps it animated", async (modifiers, file) => {
+    const { type, headers, bytes, image } = await transformed(
+      app,
+      `/${modifiers},w_30/${file}`,
+      { headers: { accept } }
+    )
+
+    expect(type).toBe("image/webp")
+    expect(headers.get("vary")).toBe(modifiers === "f_auto" ? "Accept" : null)
+    expect(image).toMatchObject({ ...animation, width: 30, height: 20 })
+    expect(image.corners()[0]).toBe("red")
+
+    const { delay } = await sharp(bytes, { animated: true }).metadata()
+
+    expect(delay).toEqual([100, 100, 100])
+  })
+
+  test("f_png gives a still picture", async () => {
+    const { image } = await transformed(app, "/f_png/anim.webp")
+
+    expect(image).toMatchObject({ format: "png", frames: 1, width: 60 })
+    expect(image.corners()[0]).toBe("red")
+  })
+
+  test("a switch to WebP holds after other formats were asked for", async () => {
+    // `f_avif` and this `f_auto` share their cache key: its still must not
+    // take the place of the animation.
+    const still = async () => {
+      const res = await cached(app, "/f_avif,w_45/anim.webp")
+
+      expect(res.headers.get("content-type")).toBe("image/avif")
+      expect(res.headers.get("vary")).toBeNull()
+
+      const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata()
+
+      expect(meta).toMatchObject({ compression: "av1", width: 45 })
+    }
+    await still()
+
+    const first = await transformed(app, "/w_45/anim.webp", {
+      headers: { accept },
+    })
+
+    expect(first.image).toMatchObject(animation)
+
+    await still()
+    await transformed(app, "/w_45,f_png/anim.webp")
+
+    // One request: the animation is there, not to be made again.
+    const again = await get(app, "/w_45/anim.webp", { headers: { accept } })
+
+    expect(again.status).toBe(200)
+    expect(again.headers.get("content-type")).toBe("image/webp")
+    expect(again.headers.get("cache-control")).not.toBe("no-store")
+    expect(again.headers.get("vary")).toBe("Accept")
+  })
+})
+
+// ---------------------------------------------------------------------------
+
 describe("AVIF_ENABLED with a wildcard domain", () => {
   let app: Container
 

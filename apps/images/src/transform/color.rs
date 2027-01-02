@@ -6,24 +6,23 @@ use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformOpt
 /// Channel values of the probe cube, dense in the shadows where tone curves differ most.
 const PROBE: [u8; 9] = [0, 16, 32, 55, 80, 128, 176, 224, 255];
 
-/// Converts in place from an RGB profile to sRGB, leaving alpha. A profile that cannot be used
-/// leaves the pixels alone.
-pub(super) fn to_srgb(img: &mut RgbaImage, icc: &[u8]) {
-    let Ok(profile) = ColorProfile::new_from_slice(icc) else {
-        return;
-    };
+/// Converts an image in place, leaving alpha.
+pub(super) type Conversion = Box<dyn Fn(&mut RgbaImage)>;
+
+/// From an RGB profile to sRGB; None if the profile cannot be used or would change nothing.
+pub(super) fn to_srgb_from(icc: &[u8]) -> Option<Conversion> {
+    let profile = ColorProfile::new_from_slice(icc).ok()?;
     if profile.color_space != DataColorSpace::Rgb {
-        return;
+        return None;
     }
     let options = TransformOptions {
         rendering_intent: RenderingIntent::Perceptual,
         ..TransformOptions::default()
     };
     let srgb = ColorProfile::new_srgb();
-    let Ok(transform) = profile.create_transform_8bit(Layout::Rgba, &srgb, Layout::Rgba, options)
-    else {
-        return;
-    };
+    let transform = profile
+        .create_transform_8bit(Layout::Rgba, &srgb, Layout::Rgba, options)
+        .ok()?;
     // A profile that describes sRGB, whatever it is called, would only add rounding noise.
     let mut probe = Vec::with_capacity(PROBE.len().pow(3) * 4);
     for r in PROBE {
@@ -37,16 +36,18 @@ pub(super) fn to_srgb(img: &mut RgbaImage, icc: &[u8]) {
     if transform.transform(&probe, &mut mapped).is_err()
         || probe.iter().zip(&mapped).all(|(a, b)| a.abs_diff(*b) <= 1)
     {
-        return;
+        return None;
     }
-    let stride = img.width() as usize * 4;
-    let mut row = vec![0; stride];
-    for target in img.chunks_exact_mut(stride) {
-        row.copy_from_slice(target);
-        if transform.transform(&row, target).is_err() {
-            return;
+    Some(Box::new(move |img: &mut RgbaImage| {
+        let stride = img.width() as usize * 4;
+        let mut row = vec![0; stride];
+        for target in img.chunks_exact_mut(stride) {
+            row.copy_from_slice(target);
+            if transform.transform(&row, target).is_err() {
+                return;
+            }
         }
-    }
+    }))
 }
 
 /// Rounds half up; `as` saturates and turns NaN into 0.
@@ -135,7 +136,7 @@ pub(super) fn modulate_lch(img: &mut RgbaImage, brightness: f64, saturation: f64
 
 #[cfg(test)]
 mod tests {
-    use super::super::still::decode_oriented;
+    use super::super::still::{conversion, decode_oriented};
     use super::super::testing::*;
     use super::*;
 
@@ -154,7 +155,7 @@ mod tests {
     fn a_profile_is_judged_by_its_curves_not_its_name() {
         let srgb = ColorProfile::new_srgb();
         let mut img = RgbaImage::from_pixel(1, 1, image::Rgba([55, 56, 57, 255]));
-        to_srgb(&mut img, &srgb.encode().expect("encodes"));
+        assert!(conversion(&srgb.encode().expect("encodes")).is_none());
         assert_eq!(img.get_pixel(0, 0).0, [55, 56, 57, 255]);
         // Still named "sRGB", but with linear curves.
         let mut linear = srgb;
@@ -163,16 +164,14 @@ mod tests {
         linear.red_trc = Some(curve.clone());
         linear.green_trc = Some(curve.clone());
         linear.blue_trc = Some(curve);
-        to_srgb(&mut img, &linear.encode().expect("encodes"));
+        conversion(&linear.encode().expect("encodes")).expect("usable")(&mut img);
         let got = img.get_pixel(0, 0).0;
         assert!(near(got, [128, 129, 130, 255], 2), "{got:?}");
     }
 
     #[test]
     fn an_unusable_profile_leaves_the_pixels_alone() {
-        let mut img = RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 4]));
-        to_srgb(&mut img, &[7; 480]);
-        assert_eq!(img.get_pixel(0, 0).0, [1, 2, 3, 4]);
+        assert!(conversion(&[7; 480]).is_none());
     }
 
     #[test]
