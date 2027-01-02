@@ -227,6 +227,11 @@ fn accepted(accept: Option<&str>) -> impl Iterator<Item = &str> {
         .map(|entry| entry.split(';').next().unwrap_or_default().trim())
 }
 
+/// Whether `Accept` allows WebP in place of a type it listed before.
+pub fn accepts_webp(accept: Option<&str>) -> bool {
+    accepted(accept).any(|mime| matches!(mime, "image/webp" | "image/*" | "*/*"))
+}
+
 /// The format a request is served as. Animated sources only become GIF or WebP.
 pub fn resolve_format(
     wanted: Option<Format>,
@@ -275,7 +280,8 @@ pub const fn format_name(f: Format) -> &'static str {
     }
 }
 
-/// The cache key prefix of a source: `label-prefix/rest` for nested URLs, else host/path or the path.
+/// The cache key prefix of a source, from `Source::key_id`: `host-prefix/rest` for nested URLs,
+/// else host/path or the path.
 pub fn source_key(id: &str) -> String {
     let after_scheme = id
         .strip_prefix("https://")
@@ -285,21 +291,13 @@ pub fn source_key(id: &str) -> String {
             .filter(|(a, b)| !a.is_empty() && !b.is_empty())
             .map(|(a, b)| (a.to_owned(), b.to_owned()))
     };
-    // v1's `.+` stops at line terminators, so such a tail is no URL to it.
-    let one_line = |s: &str| !s.contains(['\n', '\r', '\u{2028}', '\u{2029}']);
     if let Some((host, path)) = after_scheme.and_then(split) {
-        if let Some((prefix, rest)) = split(&path)
-            && one_line(&rest)
-        {
-            let label = match host.split('.').count() {
-                0..=2 => host.as_str(),
-                _ => host.split('.').next().unwrap_or_default(),
-            };
-            return format!("{label}-{prefix}/{rest}");
-        }
-        if one_line(&path) {
-            return format!("{host}/{path}");
-        }
+        // shortcut: `-` also occurs in hostnames, so a wildcard entry whose subdomains belong to
+        // different people could forge a key; a `/` here would move every nested object.
+        return match split(&path) {
+            Some((prefix, rest)) => format!("{host}-{prefix}/{rest}"),
+            None => format!("{host}/{path}"),
+        };
     }
     id.strip_prefix('/').unwrap_or(id).to_owned()
 }
@@ -553,14 +551,16 @@ mod tests {
         }
         for (id, want) in [
             ("/abs/a.jpg", "abs/a.jpg"),
-            ("https://cdn.example.com/a/b/c.jpg", "cdn-a/b/c.jpg"),
+            (
+                "https://cdn.example.com/a/b/c.jpg",
+                "cdn.example.com-a/b/c.jpg",
+            ),
             ("https://example.com/a/c.jpg", "example.com-a/c.jpg"),
             ("https://cdn.example.com/c.jpg", "cdn.example.com/c.jpg"),
             ("http://h/a/", "h/a/"),
             ("http://h//x", "h//x"),
             ("https://h/", "https://h/"),
             ("https:///x/y", "https:///x/y"),
-            ("https://a.b.c/d/e\nf", "https://a.b.c/d/e\nf"),
         ] {
             assert_eq!(source_key(id), want, "{id}");
         }

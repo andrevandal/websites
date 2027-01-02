@@ -14,7 +14,8 @@ gif = "0.14.2"
 httpdate = "1.0.4"
 hyper = { version = "1.13.1", features = ["http1", "server"] }
 hyper-util = { version = "0.1.23", features = ["server-graceful", "service", "tokio"] }
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
+# No TIFF: its JPEG strips have sizes of their own, which the pixel limit never sees.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
 ipnet = "2.12.3"
 jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 # The one image codec in C: no maintained lossy WebP encoder in Rust has a permissive license.

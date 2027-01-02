@@ -13,6 +13,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use rusqlite::{Connection, OptionalExtension, Result, params};
 
 const MAX_MS: u64 = 9_000_000_000_000_000;
+// One write holds the lock while it evicts, so it drops at most this many rows.
+const EVICT_ROWS: u32 = 10_000;
 
 pub fn now_ms() -> i64 {
     let since = SystemTime::now()
@@ -198,16 +200,37 @@ impl Store {
         self.evict()
     }
 
+    // shortcut: over EVICT_ROWS the store stays above `max_bytes` until later writes catch up.
     fn evict(&mut self) -> Result<()> {
-        while self.total > self.max_bytes {
-            let oldest: Option<String> = self
-                .conn
-                .prepare_cached("SELECT key FROM kv ORDER BY last_used_seq ASC LIMIT 1")?
-                .query_row([], |r| r.get(0))
-                .optional()?;
-            let Some(key) = oldest else { break };
-            self.delete(&key)?;
+        let excess = self.total.saturating_sub(self.max_bytes);
+        if excess <= 0 {
+            return Ok(());
         }
+        // The newest row to drop: the oldest rows up to it free enough.
+        let mut cut: Option<i64> = None;
+        {
+            let mut oldest = self.conn.prepare_cached(
+                "SELECT last_used_seq, size FROM kv ORDER BY last_used_seq ASC LIMIT ?1",
+            )?;
+            let mut rows = oldest.query([EVICT_ROWS])?;
+            let mut freed = 0i64;
+            while freed < excess
+                && let Some(row) = rows.next()?
+            {
+                cut = Some(row.get(0)?);
+                freed = freed.saturating_add(row.get(1)?);
+            }
+        }
+        let Some(cut) = cut else { return Ok(()) };
+        // One statement, so one transaction.
+        let mut delete = self
+            .conn
+            .prepare_cached("DELETE FROM kv WHERE last_used_seq <= ?1 RETURNING size")?;
+        let mut freed = 0i64;
+        for size in delete.query_map([cut], |r| r.get::<_, i64>(0))? {
+            freed = freed.saturating_add(size?);
+        }
+        self.total = self.total.saturating_sub(freed);
         Ok(())
     }
 
@@ -286,6 +309,32 @@ mod tests {
         for key in ["a", "c", "d"] {
             assert!(kv.get(key).is_some(), "{key}");
         }
+    }
+
+    #[test]
+    fn one_write_evicts_a_bounded_number_of_rows() {
+        let kv = open("kv-bounded", 100_000);
+        for i in 0..25_000 {
+            kv.set(&format!("r{i}"), b"1234", None, None, None);
+        }
+        let rows = || -> i64 {
+            let store = kv.lock();
+            let count = store
+                .conn
+                .query_row("SELECT COUNT(*) FROM kv", [], |r| r.get(0));
+            count.expect("count")
+        };
+        // Making room takes all 25 000; one write takes only its share.
+        kv.set("big", &vec![0; 100_000], None, None, None);
+        assert_eq!(rows(), 15_001);
+        // The oldest went. Listing, unlike `get`, leaves the LRU order alone.
+        let keys = kv.keys_with_prefix("r");
+        assert!(!keys.contains(&"r9999".into()) && keys.contains(&"r10000".into()));
+        // Later writes drain the rest.
+        kv.set("next", b"", None, None, None);
+        kv.set("next", b"", None, None, None);
+        assert_eq!(rows(), 2);
+        assert_eq!(kv.get("big").map(|e| e.value.len()), Some(100_000));
     }
 
     #[test]

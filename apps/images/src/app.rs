@@ -26,6 +26,7 @@ use crate::riapi::{self, format_name};
 use crate::security::{self, RATE_LIMIT_BODY};
 use crate::source::{self, Fetcher, Location, Payload, Source};
 use crate::transform;
+use crate::types::Format;
 
 const HOME: &str = "\n  <html>\n    <head>\n      <meta charset=\"UTF-8\" />\n      <title>websites Images</title>\n      <meta name=\"description\" content=\"Optimizing images on-the-fly, RIAPI-compliant\" />\n    </head>\n    <body>\n      <h1>Hello world!</h1>\n    </body>\n  </html>\n";
 const TEXT: &str = "text/plain; charset=UTF-8";
@@ -53,7 +54,7 @@ pub struct App {
     fetcher: Arc<Fetcher>,
     cpu: Cpu,
     waiting: Semaphore,
-    deep: Mutex<Option<DeepResult>>,
+    deep: Arc<Mutex<Option<DeepResult>>>,
 }
 
 impl App {
@@ -70,11 +71,11 @@ impl App {
         let client = |e: reqwest::Error| format!("cannot build the HTTP client: {e}");
         Ok(Self {
             cache: Arc::new(Cache::new(kv.clone(), &config).map_err(client)?),
-            fetcher: Arc::new(Fetcher::new().map_err(client)?),
+            fetcher: Arc::new(Fetcher::new(config.http_domains.clone()).map_err(client)?),
             jobs: Arc::new(Jobs::new(config.max_concurrent)),
             cpu: Cpu::new(config.max_concurrent, jobs::memory_budget()),
             waiting: Semaphore::new(MAX_WAITING_REQUESTS),
-            deep: Mutex::new(None),
+            deep: Arc::default(),
             kv,
             config,
         })
@@ -211,28 +212,39 @@ async fn health_image_ok(app: &App) -> bool {
     }
 }
 
-async fn deep_healthy(app: &App) -> Response {
+async fn check_deep(app: &App) -> DeepResult {
+    let proxy_ok = !security::proxy_banned(&app.kv, &app.config);
+    let image_ok = if app.config.health_image_url.is_empty() {
+        None
+    } else {
+        Some(health_image_ok(app).await)
+    };
+    DeepResult {
+        at: Instant::now(),
+        proxy_ok,
+        image_ok,
+    }
+}
+
+async fn deep_healthy(app: &Arc<App>) -> Response {
     // Held across the check, so parallel probes share one result.
-    let mut last = app.deep.lock().await;
+    let mut last = app.deep.clone().lock_owned().await;
     let result = match last.filter(|r| r.at.elapsed() < DEEP_HEALTH_TTL) {
         Some(result) => result,
         None => {
-            let proxy_ok = !security::proxy_banned(&app.kv, &app.config);
-            let image_ok = if app.config.health_image_url.is_empty() {
-                None
-            } else {
-                Some(health_image_ok(app).await)
+            let app = app.clone();
+            // Its own task: a probe that hangs up must not lose the answer the next one reuses.
+            let check = tokio::spawn(async move {
+                let fresh = check_deep(&app).await;
+                *last = Some(fresh);
+                fresh
+            });
+            let Ok(fresh) = check.await else {
+                return internal_error();
             };
-            let fresh = DeepResult {
-                at: Instant::now(),
-                proxy_ok,
-                image_ok,
-            };
-            *last = Some(fresh);
             fresh
         }
     };
-    drop(last);
     let ok = result.proxy_ok && result.image_ok.unwrap_or(true);
     let (code, status) = if ok {
         (StatusCode::OK, "ok")
@@ -264,9 +276,11 @@ fn is_gif_source(id: &str) -> bool {
 }
 
 async fn placeholder(app: &App, source: &Source, max_age: u64, headers: &HeaderMap) -> Response {
-    let key = format!("{}/placeholder", riapi::source_key(&source.id));
-    if let Some(entry) = app.cache.get(source, &key, "png").await {
-        return cached_response(entry, "image/png", max_age, headers);
+    let key = format!("{}/placeholder", riapi::source_key(source.key_id()));
+    match app.cache.get(source, &key, "png").await {
+        Ok(Some(entry)) => return cached_response(entry, "image/png", max_age, headers),
+        Ok(None) => {}
+        Err(_) => return busy(),
     }
     let Ok(_waiting) = app.waiting.try_acquire() else {
         return busy();
@@ -346,7 +360,7 @@ async fn image(app: &App, path: &str, query: &str, headers: &HeaderMap) -> Respo
 
     let mut modifiers = riapi::parse_modifiers(parsed.modifiers);
     let negotiated = modifiers.format.is_none();
-    let gif_source = is_gif_source(&source.id);
+    let gif_source = is_gif_source(source.key_id());
     let format = riapi::resolve_format(
         modifiers.format,
         header(headers, ACCEPT),
@@ -355,13 +369,39 @@ async fn image(app: &App, path: &str, query: &str, headers: &HeaderMap) -> Respo
     );
     modifiers.format = Some(format);
     let name = format_name(format);
-    let key = riapi::cache_key(&source.id, &modifiers);
+    let key = riapi::cache_key(source.key_id(), &modifiers);
     let content_type = format!("image/{name}");
 
-    let mut response = match app.cache.get(&source, &key, name).await {
-        Some(entry) => cached_response(entry, &content_type, max_age, headers),
-        None => {
-            let mut raw = match &source.location {
+    let found = app.cache.get(&source, &key, name).await;
+    let mut response = match found {
+        Ok(Some(entry)) => cached_response(entry, &content_type, max_age, headers),
+        // A miss, or a hit that slow clients leave no room to hold: both get the raw source.
+        found => {
+            let miss = found.is_ok();
+            let webp_fallback = negotiated
+                && format == Format::Avif
+                && riapi::accepts_webp(header(headers, ACCEPT));
+            let job = Job {
+                source,
+                modifiers,
+                format,
+                key,
+                gif_source,
+                webp_fallback,
+            };
+            if miss && webp_fallback && app.jobs.fell_back(&job) {
+                match app.cache.get(&job.source, &job.key, "webp").await {
+                    Ok(Some(entry)) => {
+                        let mut webp = cached_response(entry, "image/webp", max_age, headers);
+                        set(&mut webp, VARY, "Accept");
+                        return webp;
+                    }
+                    // Evicted since: make it again.
+                    Ok(None) => app.jobs.forget(&job),
+                    Err(_) => {}
+                }
+            }
+            let mut raw = match &job.source.location {
                 Location::Http(url) => redirect(url),
                 Location::Fs { path, .. } => match raw_file(path).await {
                     Ok(response) => response,
@@ -372,15 +412,10 @@ async fn image(app: &App, path: &str, query: &str, headers: &HeaderMap) -> Respo
                 },
             };
             set(&mut raw, CACHE_CONTROL, "no-store");
-            let job = Job {
-                source,
-                modifiers,
-                format,
-                key,
-                gif_source,
-            };
-            app.jobs
-                .enqueue(job, app.cpu.clone(), app.fetcher.clone(), app.cache.clone());
+            if miss {
+                app.jobs
+                    .enqueue(job, app.cpu.clone(), app.fetcher.clone(), app.cache.clone());
+            }
             raw
         }
     };
@@ -397,7 +432,9 @@ async fn gated(app: &App, peer: IpAddr, path: &str, query: &str, headers: &Heade
         .get_all("x-forwarded-for")
         .iter()
         .next_back()
-        .and_then(|v| v.to_str().ok());
+        // Split as bytes: `to_str` refuses the whole line for one byte that the client chose.
+        .and_then(|v| v.as_bytes().rsplit(|&b| b == b',').next())
+        .and_then(|hop| std::str::from_utf8(hop).ok());
     let ip = security::client_ip(
         peer,
         header(headers, "cf-connecting-ip"),
@@ -465,6 +502,147 @@ pub async fn handle(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::test_config;
+
+    fn app(name: &str, vars: &[(&str, &str)]) -> Arc<App> {
+        let path = crate::test_dir(name).join("kv.db");
+        let mut vars = vars.to_vec();
+        vars.push(("KV_PATH", path.to_str().expect("utf8")));
+        Arc::new(App::new(test_config(&vars)).expect("app"))
+    }
+
+    #[tokio::test]
+    async fn a_client_byte_in_forwarded_for_does_not_blame_the_proxy() {
+        let app = app("forwarded", &[("TRUSTED_PROXY_CIDRS", "10.0.0.0/8")]);
+        let mut headers = HeaderMap::new();
+        let value = HeaderValue::from_bytes(b"\xc3\xa9, 203.0.113.7").expect("header");
+        headers.insert("x-forwarded-for", value);
+        let proxy = IpAddr::from([10, 0, 0, 1]);
+        for _ in 0..app.config.ban_strike_threshold {
+            gated(&app, proxy, "/.env", "", &headers).await;
+        }
+        assert!(security::is_banned(&app.kv, "203.0.113.7"));
+        assert!(!security::proxy_banned(&app.kv, &app.config));
+    }
+
+    #[tokio::test]
+    async fn a_deep_check_outlives_the_probe_that_started_it() {
+        let slow = Duration::from_millis(200);
+        let (port, seen) = crate::source::tests::origin(slow, |_, _| {
+            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()
+        })
+        .await;
+        let url = format!("http://127.0.0.1:{port}/health.png");
+        let app = app(
+            "deep",
+            &[("HTTP_DOMAINS", "127.0.0.1"), ("HEALTH_IMAGE_URL", &url)],
+        );
+        let gone = tokio::time::timeout(Duration::from_millis(50), deep_healthy(&app)).await;
+        assert!(gone.is_err(), "the probe left before the answer");
+        tokio::time::sleep(slow * 2).await;
+        let answer = deep_healthy(&app).await;
+        assert_eq!(answer.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(seen.lock().expect("heads").len(), 1);
+    }
+
+    async fn idle(app: &App) {
+        while !app.jobs.is_idle() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    fn content_type(response: &Response) -> &str {
+        header(response.headers(), CONTENT_TYPE).unwrap_or_default()
+    }
+
+    fn accepting(types: &'static str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(ACCEPT, HeaderValue::from_static(types));
+        headers
+    }
+
+    /// The URL parser drops the tab, so this path and `x.gif` share their cache key.
+    #[tokio::test]
+    async fn a_source_is_judged_a_gif_by_the_url_that_names_its_key() {
+        let app = app("gif-key", &[("HTTP_DOMAINS", "example.com")]);
+        let source = source::resolve("https://example.com/p/x.gif".into(), &app.config)
+            .await
+            .expect("allowed");
+        let modifiers = riapi::parse_modifiers("f_webp");
+        let key = riapi::cache_key(source.key_id(), &modifiers);
+        // Without `Accept` an animation is served as GIF, a still image as JPEG.
+        app.cache
+            .put(&source, &key, "gif", Bytes::from_static(b"gif"))
+            .await
+            .expect("put");
+        for raw in [
+            "https://example.com/p/x.g\tif",
+            "https://example.com/p/x.gif ",
+        ] {
+            let response = image(&app, &format!("_/{raw}"), "", &HeaderMap::new()).await;
+            idle(&app).await;
+            assert_eq!(content_type(&response), "image/gif", "{raw:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_hit_that_cannot_be_held_is_answered_like_a_miss() {
+        let app = app("bodies-full", &[("HTTP_DOMAINS", "example.com")]);
+        let url = "https://example.com/a.png";
+        let source = source::resolve(url.into(), &app.config)
+            .await
+            .expect("allowed");
+        let key = riapi::cache_key(source.key_id(), &riapi::parse_modifiers("_"));
+        app.cache
+            .put(&source, &key, "jpeg", Bytes::from_static(b"jpeg"))
+            .await
+            .expect("put");
+        let _slow_clients = app.cache.hold_bodies();
+        let response = image(&app, &format!("_/{url}"), "", &HeaderMap::new()).await;
+        assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(header(response.headers(), LOCATION), Some(url));
+        assert_eq!(header(response.headers(), CACHE_CONTROL), Some("no-store"));
+        assert!(app.jobs.is_idle(), "the image is cached already");
+    }
+
+    #[tokio::test]
+    async fn a_negotiated_avif_too_large_for_memory_is_served_as_webp() {
+        let dir = crate::test_dir("fallback");
+        let picture = image::RgbaImage::from_pixel(1600, 1200, image::Rgba([9, 99, 199, 255]));
+        picture.save(dir.join("big.png")).expect("write");
+        let path = dir.join("kv.db");
+        let cache = dir.join("cache");
+        let config = test_config(&[
+            ("KV_PATH", path.to_str().expect("utf8")),
+            ("FS_DIR", dir.to_str().expect("utf8")),
+            ("LOCAL_CACHE_DIR", cache.to_str().expect("utf8")),
+        ]);
+        let mut app = App::new(config).expect("app");
+        // AVIF needs 110 MiB for this and one job may hold 96, WebP needs 44.
+        app.cpu = Cpu::new(1, 64 << 20);
+        let get = async |modifiers: &str, accept| {
+            let path = format!("{modifiers}/big.png");
+            let response = image(&app, &path, "", &accepting(accept)).await;
+            idle(&app).await;
+            response
+        };
+        // A client without WebP, and one that asked for AVIF by name, keep the raw file.
+        for (modifiers, accept) in [("_", "image/avif"), ("f_avif", "image/avif,image/webp")] {
+            get(modifiers, accept).await;
+            let response = get(modifiers, accept).await;
+            assert_eq!(content_type(&response), "image/png", "{modifiers} {accept}");
+        }
+        let first = get("_", "image/avif,image/webp").await;
+        assert_eq!(content_type(&first), "image/png");
+        for accept in ["image/avif,image/webp", "image/avif,*/*"] {
+            let response = get("_", accept).await;
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(content_type(&response), "image/webp", "{accept}");
+            assert_eq!(header(response.headers(), VARY), Some("Accept"));
+        }
+        let response = get("_", "image/avif").await;
+        assert_eq!(content_type(&response), "image/png");
+    }
 
     #[test]
     fn conditional_requests() {

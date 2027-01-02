@@ -51,8 +51,10 @@ fn open(source: &[u8]) -> Result<Opened<'_>, TransformError> {
     if pixels == 0 || pixels > MAX_STILL_PIXELS {
         return Err(error(format_args!("{w}x{h} exceeds the pixel limit")));
     }
-    if format == Some(ImageFormat::Gif) {
-        gif::check_first_frame(source, (w, h))?;
+    match format {
+        Some(ImageFormat::Gif) => gif::check_first_frame(source, (w, h))?,
+        Some(ImageFormat::WebP) => check_webp_frames(source, (w, h))?,
+        _ => {}
     }
     // Like v1, only JPEG carries an orientation that is applied.
     let orientation = match format {
@@ -64,6 +66,64 @@ fn open(source: &[u8]) -> Result<Opened<'_>, TransformError> {
         decoder: Box::new(decoder),
         orientation: orientation.unwrap_or(Orientation::NoTransforms),
     })
+}
+
+/// The WebP decoder allocates a lossy frame at the size its own header says, and only then
+/// compares it with the canvas, which is all that was judged so far.
+fn check_webp_frames(source: &[u8], (w, h): (u32, u32)) -> Result<(), TransformError> {
+    let check = |frame: &[u8]| {
+        let Some(&[w0, w1, h0, h1]) = frame.get(6..10) else {
+            return Ok(());
+        };
+        let side = |low, high| u32::from(u16::from_le_bytes([low, high]) & 0x3fff);
+        let (fw, fh) = (side(w0, w1), side(h0, h1));
+        if fw > w || fh > h {
+            return Err(error(format_args!(
+                "{fw}x{fh} WebP frame exceeds its {w}x{h} canvas"
+            )));
+        }
+        Ok(())
+    };
+    let mut rest = source.get(12..).unwrap_or_default();
+    while let Some((name, payload, next)) = riff_chunk(rest) {
+        match name {
+            b"VP8 " => check(payload)?,
+            // The first two chunks of a frame, past its 16 byte header. The decoder reads
+            // whatever follows `ALPH` as `VP8 `, whatever its name.
+            b"ANMF" => {
+                if let Some((first, data, after)) = payload.get(16..).and_then(riff_chunk) {
+                    if first == b"VP8 " {
+                        check(data)?;
+                    }
+                    if let Some((second, data, _)) = riff_chunk(after)
+                        && (first == b"ALPH" || second == b"VP8 ")
+                    {
+                        check(data)?;
+                    }
+                }
+            }
+            _ => {}
+        }
+        rest = next;
+    }
+    Ok(())
+}
+
+/// The `VP8X` header with the animation flag.
+fn is_animated_webp(source: &[u8]) -> bool {
+    source.get(12..16) == Some(b"VP8X") && source.get(20).is_some_and(|flags| flags & 2 != 0)
+}
+
+/// The name of the first RIFF chunk, everything after its header, and everything after the chunk.
+/// The payload is not cut at the declared length, as the decoder may read past it.
+fn riff_chunk(bytes: &[u8]) -> Option<(&[u8; 4], &[u8], &[u8])> {
+    let (name, tail) = bytes.split_first_chunk::<4>()?;
+    let (len, payload) = tail.split_first_chunk::<4>()?;
+    let len = u32::from_le_bytes(*len) as usize;
+    let next = payload
+        .get(len.saturating_add(len & 1)..)
+        .unwrap_or_default();
+    Some((name, payload, next))
 }
 
 fn swaps_sides(o: Orientation) -> bool {
@@ -178,8 +238,11 @@ pub(super) struct Header {
     pub decoded: u64,
     /// Pixels of the still output of `m`.
     pub output: u64,
+    pub alpha: bool,
     /// Bytes a JPEG decoder holds besides the pixels.
     pub buffered: u64,
+    /// Bytes of the RGBA canvas that an animated WebP is composed on, besides its frame.
+    pub canvas: u64,
 }
 
 pub(super) fn probe(source: &[u8], m: &Modifiers) -> Option<Header> {
@@ -197,9 +260,15 @@ pub(super) fn probe(source: &[u8], m: &Modifiers) -> Option<Header> {
         size: displayed,
         decoded: decoder.total_bytes(),
         output: ow.saturating_mul(oh),
+        alpha: decoder.color_type().has_alpha(),
         buffered: match format {
-            Some(ImageFormat::Jpeg) => jpeg::buffered_bytes(source),
+            Some(ImageFormat::Jpeg) => jpeg::buffered_bytes(source, (w, h)),
             _ => 0,
+        },
+        canvas: if format == Some(ImageFormat::WebP) && is_animated_webp(source) {
+            4 * u64::from(w) * u64::from(h)
+        } else {
+            0
         },
     })
 }
@@ -561,6 +630,67 @@ mod tests {
         let img = RgbaImage::new(8, 8);
         assert!(resize(&img, (4001, 4000), None).is_err());
         assert!(resize(&img, (400, 400), None).is_ok());
+    }
+
+    #[test]
+    fn a_webp_frame_larger_than_its_canvas_is_refused_before_decoding() {
+        let refused = |source: Vec<u8>| {
+            let message = open(&source).err().map(|e| e.0).unwrap_or_default();
+            assert!(message.contains("exceeds its 1x1 canvas"), "{message:?}");
+        };
+        let frame = vp8_header(16383, 16383);
+        let canvas = |flags: u8| riff(b"VP8X", &[flags, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let anmf = |chunks: Vec<u8>| riff(b"ANMF", &[vec![0; 16], chunks].concat());
+        let animated = |chunks| [canvas(2), riff(b"ANIM", &[0; 6]), anmf(chunks)];
+        refused(webp(&[canvas(0), riff(b"VP8 ", &frame)]));
+        refused(webp(&animated(riff(b"VP8 ", &frame))));
+        let after_alpha = [riff(b"ALPH", &[0, 0]), riff(b"JUNK", &frame)].concat();
+        refused(webp(&animated(after_alpha)));
+    }
+
+    #[test]
+    fn real_webp_files_pass_the_frame_check() {
+        for fourth in [WHITE, CLEAR] {
+            let picture = quadrants(33, 17, fourth);
+            let still = super::super::webp::encode(&picture, 80).expect("encodes");
+            assert!(open(&still).is_ok());
+            let mut clip = super::super::webp::Animation::new((33, 17), 0).expect("new");
+            clip.add(&picture, 0, 80).expect("frame");
+            clip.add(&quadrants(33, 17, RED), 100, 80).expect("frame");
+            let clip = clip.finish(200).expect("assembles");
+            assert!(open(&clip).is_ok());
+        }
+    }
+
+    #[test]
+    fn a_tiff_source_is_not_decoded() {
+        // 1x1 RGB, compression 7: the strip is a JPEG, whose size the tags do not bound.
+        let mut strip = Vec::new();
+        jpeg_encoder::Encoder::new(&mut strip, 80)
+            .encode(&[0; 64 * 64 * 3], 64, 64, jpeg_encoder::ColorType::Rgb)
+            .expect("encodes");
+        let tags: [(u16, u32); 9] = [
+            (256, 1),
+            (257, 1),
+            (258, 8),
+            (259, 7),
+            (262, 2),
+            (273, 122),
+            (277, 3),
+            (278, 1),
+            (279, strip.len() as u32),
+        ];
+        let mut tiff = b"II*\0\x08\0\0\0\x09\0".to_vec();
+        for (tag, value) in tags {
+            tiff.extend(tag.to_le_bytes());
+            tiff.extend(4u16.to_le_bytes());
+            tiff.extend(1u32.to_le_bytes());
+            tiff.extend(value.to_le_bytes());
+        }
+        tiff.extend([0; 4]);
+        assert_eq!(tiff.len(), 122);
+        tiff.extend(strip);
+        assert!(probe(&tiff, &modifiers(None, None)).is_none());
     }
 
     #[test]

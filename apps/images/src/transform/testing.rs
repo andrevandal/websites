@@ -89,6 +89,26 @@ pub fn png_header(w: u32, h: u32) -> Vec<u8> {
     out
 }
 
+/// A RIFF chunk, padded to an even length.
+pub fn riff(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
+    let mut out = name.to_vec();
+    out.extend((payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(payload);
+    out.resize(out.len() + payload.len() % 2, 0);
+    out
+}
+
+pub fn webp(chunks: &[Vec<u8>]) -> Vec<u8> {
+    riff(b"RIFF", &[b"WEBP".to_vec(), chunks.concat()].concat())
+}
+
+/// The start of a lossy key frame of `w` x `h`.
+pub fn vp8_header(w: u16, h: u16) -> Vec<u8> {
+    let [w0, w1] = w.to_le_bytes();
+    let [h0, h1] = h.to_le_bytes();
+    vec![0, 0, 0, 0x9d, 0x01, 0x2a, w0, w1, h0, h1]
+}
+
 /// One 16x16 frame per entry of `fourths` (the colour of the last quadrant) and `delays` in
 /// centiseconds, each cleared before the next.
 pub fn animation(fourths: &[[u8; 4]], delays: &[u16], repeat: ::gif::Repeat) -> Vec<u8> {

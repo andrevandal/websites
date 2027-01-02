@@ -19,17 +19,33 @@ pub(super) const MAX_CANVAS_PIXELS: u64 = 16_000_000;
 const MAX_ANIMATION_FRAMES: u32 = 5000;
 /// Compressed GIF frames wait in memory for the shared colour table, so their total is capped.
 const MAX_GIF_BYTES: usize = 64 << 20;
+/// libwebp keeps every compressed frame until the file is assembled, so their total is capped.
+const MAX_WEBP_BYTES: usize = 64 << 20;
+/// More than a lossy WebP pixel takes, noise with alpha at quality 100 included.
+const WEBP_WORST_BYTES_PER_PIXEL: usize = 4;
 /// WebP viewers treat delays this short (centiseconds) as unset, so sharp writes `SLOW_DELAY`.
 const TOO_SHORT_DELAY: u16 = 1;
 const SLOW_DELAY: u16 = 10;
 /// How far a colour channel may be from the wanted value before the pixel is sent again.
 const GIF_TOLERANCE: u8 = 3;
-/// The same for a colour and the one that replaces it from the shared table.
+/// The same for a colour of a frame with too many for a palette and the entry of the shared table
+/// that stands for it.
 const PALETTE_TOLERANCE: u8 = 12;
 /// A colour a frame draws on at least one in this many pixels of the canvas is kept nearly exact.
 const FLAT_SHARE: u64 = 400;
-/// Colours that differ by fewer steps than this, of 32 per channel, may share a palette entry.
-const MIN_SPREAD: u32 = 2;
+/// The shared table stands for a frame only if it is this close on average, so that a smooth
+/// frame is not banded by the sparse colours of another picture.
+const PALETTE_MEAN_ERROR: u64 = 4;
+/// And only if at most one in this many pixels, the stray ones of an edge, are further off than
+/// their tolerance, by no more than three times it.
+const STRAY_SHARE: u64 = 200;
+/// A frame with more colours than this is dithered or resampled: its palette stops splitting
+/// boxes this narrow, whose colours differ by noise that only makes the file larger.
+const NOISY_COLORS: usize = 512;
+const NOISE_SPREAD: u8 = 5;
+/// Colours counted apart while a palette is built; a frame with more loses low bits until it
+/// fits, which bounds the memory of the count.
+const MAX_HISTOGRAM: usize = 1 << 16;
 
 type Pixel = [u8; 4];
 const CLEAR: Pixel = [0; 4];
@@ -50,9 +66,10 @@ pub(super) fn held((w, h): (u32, u32), (ow, oh): (u64, u64)) -> u64 {
     canvas.max(ow.saturating_mul(oh)).min(MAX_CANVAS_PIXELS)
 }
 
-/// Canvas, output and encoder state together, as measured.
+/// Canvases, frames and encoder state per pixel, plus the compressed output, which is held
+/// twice while an animated WebP is assembled.
 pub(super) fn weight(pixels: u64) -> u64 {
-    pixels * 24
+    pixels * 60 + (pixels * 64).min(2 * MAX_WEBP_BYTES as u64)
 }
 
 /// Decoders buffer a whole frame, which may be far larger than the canvas it is clipped to.
@@ -278,10 +295,53 @@ impl<'a> Clip<'a> {
     }
 }
 
+/// The smallest part of `now` that holds every pixel differing from `before`.
+fn changed_area(before: Option<&RgbaImage>, now: &RgbaImage) -> Area {
+    let (width, height) = (now.width() as usize, now.height() as usize);
+    let Some(before) = before else {
+        return Area {
+            left: 0,
+            top: 0,
+            width,
+            height,
+        };
+    };
+    let mut bounds = Bounds::new(width);
+    let rows = before
+        .chunks_exact(width * 4)
+        .zip(now.chunks_exact(width * 4));
+    for (y, (a, b)) in rows.enumerate() {
+        if a != b {
+            for (x, (p, q)) in a
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .enumerate()
+            {
+                if p != q {
+                    bounds.add(x, y);
+                }
+            }
+        }
+    }
+    bounds.area()
+}
+
 pub(super) fn to_webp(
     source: &[u8],
     m: &Modifiers,
     weighed: u64,
+) -> Result<Vec<u8>, TransformError> {
+    to_webp_within(source, m, weighed, MAX_WEBP_BYTES)
+}
+
+/// `to_webp` with the compressed frames held to `limit` bytes.
+fn to_webp_within(
+    source: &[u8],
+    m: &Modifiers,
+    weighed: u64,
+    limit: usize,
 ) -> Result<Vec<u8>, TransformError> {
     let mut clip = Clip::open(source, weighed)?;
     let quality = m.quality.unwrap_or(80).clamp(1, 100);
@@ -293,7 +353,24 @@ pub(super) fn to_webp(
     };
     let mut animation = webp::Animation::new(img.dimensions(), plays)?;
     let mut timestamp = 0i32;
+    // libwebp does not tell what it holds. Each changed part counts at its worst case up to an
+    // eighth of the limit; past that it is compressed once more, alone, to know its size.
+    let mut bytes = 0;
+    let mut before = None;
     loop {
+        let area = changed_area(before.as_ref(), &img);
+        let worst = area.width * area.height * WEBP_WORST_BYTES_PER_PIXEL;
+        bytes += if worst == 0 || bytes + worst <= limit / 8 {
+            worst
+        } else {
+            let (x, y) = (area.left as u32, area.top as u32);
+            let (w, h) = (area.width as u32, area.height as u32);
+            let part = image::imageops::crop_imm(&img, x, y, w, h).to_image();
+            webp::encode(&part, quality)?.len()
+        };
+        if bytes > limit {
+            return Err(error("animated WebP output is too large"));
+        }
         animation.add(&img, timestamp, quality)?;
         let delay = if clip.delay <= TOO_SHORT_DELAY {
             SLOW_DELAY
@@ -304,7 +381,7 @@ pub(super) fn to_webp(
         if !clip.advance()? {
             break;
         }
-        img = clip.transformed(m)?;
+        before = Some(std::mem::replace(&mut img, clip.transformed(m)?));
     }
     animation.finish(timestamp)
 }
@@ -316,6 +393,45 @@ struct Area {
     top: usize,
     width: usize,
     height: usize,
+}
+
+/// Grows an `Area` around the pixels added to it.
+struct Bounds {
+    left: usize,
+    right: usize,
+    top: usize,
+    bottom: usize,
+}
+
+impl Bounds {
+    fn new(width: usize) -> Self {
+        Self {
+            left: width,
+            right: 0,
+            top: usize::MAX,
+            bottom: 0,
+        }
+    }
+
+    /// Rows must come top to bottom.
+    fn add(&mut self, x: usize, y: usize) {
+        self.left = self.left.min(x);
+        self.right = self.right.max(x + 1);
+        self.top = self.top.min(y);
+        self.bottom = y + 1;
+    }
+
+    fn area(&self) -> Area {
+        if self.right == 0 {
+            return Area::default();
+        }
+        Area {
+            left: self.left,
+            top: self.top,
+            width: self.right - self.left,
+            height: self.bottom - self.top,
+        }
+    }
 }
 
 /// A frame held back until the next one tells how long it stays and whether it must be cleared.
@@ -415,7 +531,7 @@ fn distance(a: Pixel, b: Pixel) -> u8 {
 /// a still pixel is not sent again only because its reduced colour is off; `shown` is what a
 /// viewer sees, so the tolerance cannot add up over frames.
 fn drop_unchanged(px: &mut [Pixel], previous: &[Pixel], shown: &[Pixel], width: usize) -> Area {
-    let (mut left, mut right, mut top, mut bottom) = (width, 0, usize::MAX, 0);
+    let mut bounds = Bounds::new(width);
     for (y, row) in px.chunks_exact_mut(width).enumerate() {
         for (x, p) in row.iter_mut().enumerate() {
             let at = y * width + x;
@@ -423,21 +539,10 @@ fn drop_unchanged(px: &mut [Pixel], previous: &[Pixel], shown: &[Pixel], width: 
                 *p = CLEAR;
                 continue;
             }
-            left = left.min(x);
-            right = right.max(x + 1);
-            top = top.min(y);
-            bottom = y + 1;
+            bounds.add(x, y);
         }
     }
-    if right == 0 {
-        return Area::default();
-    }
-    Area {
-        left,
-        top,
-        width: right - left,
-        height: bottom - top,
-    }
+    bounds.area()
 }
 
 /// Draws the opaque pixels of `px` on `shown`.
@@ -449,114 +554,199 @@ fn draw_over(px: &[Pixel], shown: &mut [Pixel]) {
     }
 }
 
-/// A colour's cell in the 32x32x32 cube.
-fn bin_of(p: Pixel) -> u16 {
-    (u16::from(p[0] >> 3) << 10) | (u16::from(p[1] >> 3) << 5) | u16::from(p[2] >> 3)
+/// A histogram entry: its pixels and the sum of each of their channels.
+#[derive(Clone, Copy, Default)]
+struct Tally {
+    n: u64,
+    sum: [u64; 3],
 }
 
-fn level(bin: u16, channel: u32) -> u16 {
-    (bin >> (10 - 5 * channel)) & 31
+impl Tally {
+    fn merge(&mut self, other: Tally) {
+        self.n += other.n;
+        for c in 0..3 {
+            self.sum[c] += other.sum[c];
+        }
+    }
+
+    fn mean(&self) -> Pixel {
+        let [r, g, b] = self.sum.map(|t| (t / self.n) as u8);
+        [r, g, b, 255]
+    }
 }
 
-/// Splits the box with the widest weighted channel at its median; false when every box is
-/// narrow enough for one colour.
-fn split_widest(boxes: &mut Vec<Vec<u16>>, count: &[u64]) -> bool {
-    let (mut best, mut pick, mut axis) = (0, 0, 0);
-    for (i, colors) in boxes.iter().enumerate() {
-        if colors.len() < 2 {
+/// A colour without its `shift` low bits.
+fn bin_of(p: Pixel, shift: u32) -> Pixel {
+    [p[0] >> shift, p[1] >> shift, p[2] >> shift, 0]
+}
+
+/// Opaque pixels per colour, and how many low bits the colours lost to stay countable.
+fn histogram(px: &[Pixel]) -> (HashMap<Pixel, Tally>, u32) {
+    let mut bins: HashMap<Pixel, Tally> = HashMap::new();
+    let mut shift = 0;
+    for run in px.chunk_by(|a, b| a == b) {
+        let p = run[0];
+        if p[3] == 0 {
             continue;
         }
-        let weight: u64 = colors.iter().map(|&bin| count[usize::from(bin)]).sum();
-        for c in 0..3 {
-            let (lo, hi) = colors.iter().fold((31, 0), |(lo, hi), &bin| {
-                let v = level(bin, c);
-                (v.min(lo), v.max(hi))
-            });
-            let spread = u32::from(hi.saturating_sub(lo));
-            if spread >= MIN_SPREAD && u64::from(spread) * weight > best {
-                (best, pick, axis) = (u64::from(spread) * weight, i, c);
+        let n = run.len() as u64;
+        let sum = [0, 1, 2].map(|c| u64::from(p[c]) * n);
+        bins.entry(bin_of(p, shift))
+            .or_default()
+            .merge(Tally { n, sum });
+        while bins.len() > MAX_HISTOGRAM {
+            shift += 1;
+            let mut coarser: HashMap<Pixel, Tally> = HashMap::new();
+            for (bin, tally) in bins {
+                coarser.entry(bin_of(bin, 1)).or_default().merge(tally);
             }
+            bins = coarser;
         }
     }
-    if best == 0 {
+    (bins, shift)
+}
+
+/// Some of the colours of a palette in the making.
+struct ColorBox {
+    from: usize,
+    to: usize,
+    /// Its widest channel, and that spread times its pixels; 0 for a single colour.
+    axis: usize,
+    score: u64,
+}
+
+impl ColorBox {
+    fn new(colors: &[(Pixel, Tally)], from: usize, to: usize) -> Self {
+        let (mut lo, mut hi, mut n) = ([255; 3], [0; 3], 0);
+        for (_, tally) in &colors[from..to] {
+            let mean = tally.mean();
+            for c in 0..3 {
+                lo[c] = mean[c].min(lo[c]);
+                hi[c] = mean[c].max(hi[c]);
+            }
+            n += tally.n;
+        }
+        let spread = |c: usize| hi[c].saturating_sub(lo[c]);
+        let axis = (1..3).fold(0, |a, c| if spread(c) > spread(a) { c } else { a });
+        let noise = colors.len() > NOISY_COLORS && spread(axis) <= NOISE_SPREAD;
+        Self {
+            from,
+            to,
+            axis,
+            score: if noise {
+                0
+            } else {
+                u64::from(spread(axis)) * n
+            },
+        }
+    }
+
+    /// Cuts the box at the median of its widest channel; neither part is empty.
+    fn split(&self, colors: &mut [(Pixel, Tally)]) -> [Self; 2] {
+        let axis = self.axis;
+        let part = &mut colors[self.from..self.to];
+        part.sort_unstable_by_key(|(bin, tally)| (tally.mean()[axis], *bin));
+        let total: u64 = part.iter().map(|(_, tally)| tally.n).sum();
+        let mut seen = 0;
+        let median = part
+            .iter()
+            .find(|(_, tally)| {
+                seen += tally.n;
+                seen * 2 >= total
+            })
+            .map_or(0, |(_, tally)| tally.mean()[axis]);
+        let mut at = part.partition_point(|(_, tally)| tally.mean()[axis] <= median);
+        if at == part.len() {
+            at = part.partition_point(|(_, tally)| tally.mean()[axis] < median);
+        }
+        let mid = self.from + at;
+        [
+            Self::new(colors, self.from, mid),
+            Self::new(colors, mid, self.to),
+        ]
+    }
+}
+
+/// Gives each pixel of a frame with over 255 colours the closest entry of the shared table; false,
+/// changing nothing, when the frame fits a palette of its own or the table is not close to it.
+fn map_to_table(px: &mut [Pixel], table: &[Pixel]) -> bool {
+    let (bins, shift) = histogram(px);
+    if bins.len() <= 255 {
         return false;
     }
-    let mut levels = [0u64; 32];
-    let (mut total, mut top) = (0, 0);
-    for &bin in &boxes[pick] {
-        let v = level(bin, axis);
-        levels[usize::from(v)] += count[usize::from(bin)];
-        total += count[usize::from(bin)];
-        top = top.max(v);
-    }
-    let (mut cut, mut seen) = (0, 0);
-    while cut + 1 < top {
-        seen += levels[usize::from(cut)];
-        if seen * 2 >= total {
-            break;
+    let total: u64 = bins.values().map(|tally| tally.n).sum();
+    let (mut off, mut strays) = (0, 0);
+    let mut palette = HashMap::with_capacity(bins.len());
+    for (bin, tally) in bins {
+        let v = tally.mean();
+        let flat = tally.n * FLAT_SHARE >= px.len() as u64;
+        let most = if flat { 1 } else { PALETTE_TOLERANCE };
+        let Some(entry) = table[1..].iter().copied().min_by_key(|&e| distance(v, e)) else {
+            return false;
+        };
+        let error = distance(v, entry);
+        off += u64::from(error) * tally.n;
+        if error > most {
+            strays += tally.n;
+            if error > most * 3 || strays * STRAY_SHARE > px.len() as u64 {
+                return false;
+            }
         }
-        cut += 1;
+        palette.insert(bin, entry);
     }
-    // The cut can fall below every entry; move it up to the lowest level present.
-    let lowest = boxes[pick]
-        .iter()
-        .map(|&bin| level(bin, axis))
-        .min()
-        .unwrap_or(0);
-    let cut = cut.max(lowest);
-    let (low, high) = std::mem::take(&mut boxes[pick])
-        .into_iter()
-        .partition(|&bin| level(bin, axis) <= cut);
-    boxes[pick] = low;
-    boxes.push(high);
+    if off > total * PALETTE_MEAN_ERROR {
+        return false;
+    }
+    recolor(px, &palette, shift);
     true
+}
+
+/// Replaces each opaque colour with what `palette` has for its bin.
+fn recolor(px: &mut [Pixel], palette: &HashMap<Pixel, Pixel>, shift: u32) {
+    for run in px.chunk_by_mut(|a, b| a == b) {
+        if run[0][3] != 0
+            && let Some(&color) = palette.get(&bin_of(run[0], shift))
+        {
+            run.fill(color);
+        }
+    }
 }
 
 /// Median cut to at most 255 opaque colours; transparent pixels stay transparent.
 fn median_cut(px: &mut [Pixel]) {
-    let mut count = vec![0u64; 32_768];
-    let mut sums = vec![[0u64; 3]; 32_768];
-    for &p in px.iter().filter(|p| p[3] != 0) {
-        let bin = usize::from(bin_of(p));
-        count[bin] += 1;
-        for c in 0..3 {
-            sums[bin][c] += u64::from(p[c]);
-        }
+    let (bins, shift) = histogram(px);
+    let mut colors: Vec<_> = bins.into_iter().collect();
+    // The map's order changes from run to run, and the output must not.
+    colors.sort_unstable_by_key(|&(bin, _)| bin);
+    let mut boxes = vec![ColorBox::new(&colors, 0, colors.len())];
+    while boxes.len() < 255 {
+        let widest = (0..boxes.len()).max_by_key(|&i| boxes[i].score);
+        let Some(i) = widest.filter(|&i| boxes[i].score > 0) else {
+            break;
+        };
+        let [low, high] = boxes[i].split(&mut colors);
+        boxes[i] = low;
+        boxes.push(high);
     }
-    let all = (0..32_768u16)
-        .filter(|&bin| count[usize::from(bin)] > 0)
-        .collect();
-    let mut boxes = vec![all];
-    while boxes.len() < 255 && split_widest(&mut boxes, &count) {}
-    let mut palette = vec![CLEAR; 32_768];
-    for colors in &boxes {
-        let (mut n, mut total) = (0, [0u64; 3]);
-        let mut main = colors.first().map_or(0, |&bin| usize::from(bin));
-        for &bin in colors {
-            let bin = usize::from(bin);
-            n += count[bin];
-            for c in 0..3 {
-                total[c] += sums[bin][c];
-            }
-            if count[bin] > count[main] {
-                main = bin;
+    let mut palette: HashMap<Pixel, Pixel> = HashMap::with_capacity(colors.len());
+    for b in &boxes {
+        let part = &colors[b.from..b.to];
+        let mut all = Tally::default();
+        let mut main = Tally::default();
+        for &(_, tally) in part {
+            all.merge(tally);
+            if tally.n > main.n {
+                main = tally;
             }
         }
-        if n == 0 {
+        if all.n == 0 {
             continue;
         }
         // A flat area keeps its colour instead of being tinted by the shades of its edges.
-        if count[main] * 2 > n {
-            (n, total) = (count[main], sums[main]);
-        }
-        let [r, g, b] = total.map(|t| (t / n) as u8);
-        for &bin in colors {
-            palette[usize::from(bin)] = [r, g, b, 255];
-        }
+        let color = if main.n * 2 > all.n { main } else { all }.mean();
+        palette.extend(part.iter().map(|&(bin, _)| (bin, color)));
     }
-    for p in px.iter_mut().filter(|p| p[3] != 0) {
-        *p = palette[usize::from(bin_of(*p))];
-    }
+    recolor(px, &palette, shift);
 }
 
 /// Reduces the frame to 255 colours and transparency, unless it already fits.
@@ -576,49 +766,29 @@ fn reduce_colors(px: &mut [Pixel]) {
     }
 }
 
-/// Replaces the colours of a reduced frame with close ones from `table`, adding those it lacks.
-/// Returns the frame's own table when they do not fit. Entry 0 is the transparent one.
-fn share_colors(px: &mut [Pixel], table: &mut Vec<Pixel>) -> Option<Vec<Pixel>> {
-    // Pixels per colour, and the colours in order of appearance.
-    let mut known: HashMap<Pixel, u64> = HashMap::new();
-    let mut own = vec![CLEAR];
-    for &p in px.iter().filter(|p| p[3] != 0) {
-        let n = known.entry(p).or_insert_with(|| {
-            own.push(p);
-            0
-        });
-        *n += 1;
-    }
+/// Adds the frame's colours, at most 255, to `table`, and returns the frame's own table when
+/// they do not fit. Entry 0 is the transparent one.
+fn share_colors(px: &[Pixel], table: &mut Vec<Pixel>) -> Option<Vec<Pixel>> {
+    let mut seen: HashSet<Pixel> = table.iter().copied().collect();
     let had = table.len();
-    let mut replace: HashMap<Pixel, Pixel> = HashMap::with_capacity(known.len());
-    for &v in &own[1..] {
-        // A shift shows on a flat area, not on the few pixels of an edge.
-        let flat = known[&v] * FLAT_SHARE >= px.len() as u64;
-        let mut error = if flat { 2 } else { PALETTE_TOLERANCE + 1 };
-        let mut best = None;
-        for &entry in &table[1..] {
-            let e = distance(v, entry);
-            if e < error {
-                (error, best) = (e, Some(entry));
+    let mut own = vec![CLEAR];
+    let mut known = HashSet::new();
+    let mut full = false;
+    for &p in px.iter().filter(|p| p[3] != 0) {
+        if !known.insert(p) {
+            continue;
+        }
+        own.push(p);
+        if seen.insert(p) {
+            full |= table.len() == 256;
+            if !full {
+                table.push(p);
             }
         }
-        let best = match best {
-            Some(entry) => entry,
-            None if table.len() == 256 => {
-                table.truncate(had);
-                return Some(own);
-            }
-            None => {
-                table.push(v);
-                v
-            }
-        };
-        replace.insert(v, best);
     }
-    for p in px.iter_mut().filter(|p| p[3] != 0) {
-        if let Some(&to) = replace.get(p) {
-            *p = to;
-        }
+    if full {
+        table.truncate(had);
+        return Some(own);
     }
     None
 }
@@ -677,8 +847,12 @@ pub(super) fn to_gif(
                 if let Some(last) = last {
                     keep(last.encode(size, &table, clear))?;
                 }
-                reduce_colors(px);
-                let own = share_colors(px, &mut table);
+                let own = if map_to_table(px, &table) {
+                    None
+                } else {
+                    reduce_colors(px);
+                    share_colors(px, &mut table)
+                };
                 draw_over(px, &mut shown);
                 pending = Some(Pending {
                     pixels: raw,
@@ -983,6 +1157,166 @@ mod tests {
         assert!(total / (4096 * 4) < 6);
     }
 
+    fn colors(img: &RgbaImage) -> usize {
+        img.pixels().map(|p| p.0).collect::<HashSet<_>>().len()
+    }
+
+    #[test]
+    fn a_grey_ramp_uses_the_whole_palette() {
+        let src = RgbaImage::from_fn(256, 64, |x, _| {
+            image::Rgba([x as u8, x as u8, x as u8, 255])
+        });
+        let out = decoded(&gif(&testing::png_of(&src), Modifiers::default()));
+        assert!(colors(&out) >= 255, "{}", colors(&out));
+        for (a, b) in out.pixels().zip(src.pixels()) {
+            assert!(near(a.0, b.0, 1), "{a:?} {b:?}");
+        }
+    }
+
+    /// Black, and 64 close shades on a few pixels each, as at the edges of a picture.
+    fn speckled(shift: u8) -> RgbaImage {
+        RgbaImage::from_fn(256, 256, |x, y| {
+            let v = (x / 4) as u8 * 2 + shift;
+            image::Rgba(if y == 0 {
+                [100 + v / 2, 100 + v, 200, 255]
+            } else {
+                BLACK
+            })
+        })
+    }
+
+    #[test]
+    fn up_to_255_colours_are_kept_exactly() {
+        let src = speckled(0);
+        assert_eq!(
+            decoded(&gif(&testing::png_of(&src), Modifiers::default())),
+            src
+        );
+    }
+
+    #[test]
+    fn a_later_frame_keeps_its_own_colours() {
+        let mut source = Vec::new();
+        let mut encoder = ::gif::Encoder::new(&mut source, 256, 256, &[]).expect("header");
+        for shift in [0, 5] {
+            let mut pixels = speckled(shift).into_raw();
+            let frame = ::gif::Frame::from_rgba_speed(256, 256, &mut pixels, 1);
+            encoder.write_frame(&frame).expect("frame");
+        }
+        drop(encoder);
+        assert_eq!(
+            play(&gif(&source, Modifiers::default())).canvases,
+            play(&source).canvases
+        );
+    }
+
+    /// A GIF of two full frames, each with its own palette.
+    fn two_frames(side: u32, pixel: impl Fn(u8, u32, u32) -> [u8; 3]) -> Vec<u8> {
+        let mut source = Vec::new();
+        let size = side as u16;
+        let mut encoder = ::gif::Encoder::new(&mut source, size, size, &[]).expect("header");
+        for i in 0..2 {
+            let img = RgbaImage::from_fn(side, side, |x, y| {
+                let [r, g, b] = pixel(i, x, y);
+                image::Rgba([r, g, b, 255])
+            });
+            let mut pixels = img.into_raw();
+            let frame = ::gif::Frame::from_rgba_speed(size, size, &mut pixels, 1);
+            encoder.write_frame(&frame).expect("frame");
+        }
+        drop(encoder);
+        source
+    }
+
+    #[test]
+    fn frames_with_too_many_colours_share_the_table_when_it_is_close() {
+        // Enlarged, so that each frame has more colours than a palette holds.
+        let source = two_frames(64, |i, x, y| {
+            [100 + x as u8 / 2 + i * 4, 100 + y as u8 / 2, 128]
+        });
+        let m = Modifiers {
+            scale: crate::types::Scale::Both,
+            ..width(200)
+        };
+        let out = gif(&source, m);
+        let mut decoder = DecodeOptions::new().read_info(&out[..]).expect("reads");
+        while let Some(frame) = decoder.read_next_frame().expect("frame") {
+            assert!(frame.palette.is_none());
+        }
+    }
+
+    #[test]
+    fn a_later_smooth_frame_is_not_banded_by_a_sparse_table() {
+        // 64 colours 16 apart, then a smooth gradient never further than that from them.
+        let source = two_frames(64, |i, x, y| {
+            let (x, y) = (x as u8, y as u8);
+            if i == 0 {
+                [x / 8 * 16, y / 8 * 16, 136]
+            } else {
+                [x * 2, y * 2, 128]
+            }
+        });
+        let seen = play(&gif(&source, Modifiers::default()));
+        let kept = colors(&seen.canvases[1]);
+        assert!(kept >= 240, "{kept}");
+    }
+
+    #[test]
+    fn animated_webp_output_is_capped() {
+        // Noise, so that every frame costs about its size.
+        let mut seed = 1u32;
+        let mut source = Vec::new();
+        let mut encoder = ::gif::Encoder::new(&mut source, 64, 64, &[]).expect("header");
+        for _ in 0..8 {
+            let mut pixels: Vec<u8> = (0..64 * 64 * 4)
+                .map(|i| {
+                    seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                    if i % 4 == 3 { 255 } else { (seed >> 16) as u8 }
+                })
+                .collect();
+            let frame = ::gif::Frame::from_rgba_speed(64, 64, &mut pixels, 30);
+            encoder.write_frame(&frame).expect("frame");
+        }
+        drop(encoder);
+        let m = Modifiers {
+            quality: Some(100),
+            ..Modifiers::default()
+        };
+        let out = to_webp_within(&source, &m, 4096, MAX_WEBP_BYTES).expect("under the cap");
+        let err = to_webp_within(&source, &m, 4096, out.len() / 2).expect_err("over the cap");
+        assert!(err.0.contains("too large"), "{}", err.0);
+        // The exact size counts, not the worst case.
+        to_webp_within(&source, &m, 4096, out.len() * 2).expect("fits");
+    }
+
+    /// Frames charged at their worst case are never corrected, so only a few may be.
+    #[test]
+    fn animated_webp_output_near_the_cap_is_not_refused() {
+        let mut seed = 1u32;
+        let mut source = Vec::new();
+        let mut encoder = ::gif::Encoder::new(&mut source, 64, 64, &[]).expect("header");
+        for _ in 0..100 {
+            let mut pixels: Vec<u8> = (0..64 * 64 * 4)
+                .map(|i| {
+                    seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                    if i % 4 == 3 { 255 } else { (seed >> 16) as u8 }
+                })
+                .collect();
+            let frame = ::gif::Frame::from_rgba_speed(64, 64, &mut pixels, 30);
+            encoder.write_frame(&frame).expect("frame");
+        }
+        drop(encoder);
+        let m = Modifiers::default();
+        let out = to_webp_within(&source, &m, 4096, MAX_WEBP_BYTES).expect("under the cap");
+        to_webp_within(&source, &m, 4096, out.len() * 13 / 10).expect("fits");
+    }
+
+    #[test]
+    fn the_weight_covers_what_is_held() {
+        // Animated WebP of noise measured 51 bytes per pixel, and "previous" disposal adds 4.
+        assert!(weight(MAX_CANVAS_PIXELS) >= 55 * MAX_CANVAS_PIXELS + 2 * MAX_WEBP_BYTES as u64);
+    }
+
     #[test]
     fn flat_areas_keep_their_colour_next_to_many_shades_and_a_lot_of_black() {
         let cream = [200, 220, 238, 255];
@@ -1041,5 +1375,21 @@ mod tests {
         })
         .expect("opens");
         assert!(clip.as_mut().is_err());
+    }
+
+    #[test]
+    #[ignore]
+    fn sizes() {
+        for e in std::fs::read_dir("/gifs").expect("dir") {
+            let path = e.expect("e").path();
+            let src = std::fs::read(&path).expect("read");
+            let (w, _) = canvas(&src).expect("gif");
+            for (label, m) in [("same", Modifiers::default()), ("half", width(w / 2))] {
+                for f in [Format::Gif, Format::Webp] {
+                    let out = super::super::apply(&src, &m, f, true).expect("encodes");
+                    println!("SIZE {} {label} {f:?} {}", path.display(), out.len());
+                }
+            }
+        }
     }
 }

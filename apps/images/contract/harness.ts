@@ -94,6 +94,9 @@ const runContainer = async (
     name,
     "--add-host",
     "host.docker.internal:host-gateway",
+    // Reaches the same origin server under a name no allowlist contains.
+    "--add-host",
+    "disallowed.internal:host-gateway",
     "-p",
     `127.0.0.1::${port}`,
     ...(network ? ["--network", network] : []),
@@ -256,6 +259,49 @@ const longGif = async (): Promise<Buffer> => {
   ])
 }
 
+/**
+ * 256x16, column x has grey level x. Written by hand because sharp's own GIF
+ * encoder already merges levels. LZW is uncompressed: 9-bit codes, with a
+ * clear (256) often enough that the code size never grows.
+ */
+const greyRamp = (): Buffer => {
+  const codes: number[] = []
+  for (let i = 0; i < 256 * 16; i += 1) {
+    if (i % 250 === 0) codes.push(256)
+    codes.push(i % 256)
+  }
+  codes.push(257)
+  const data: number[] = []
+  let bits = 0
+  let count = 0
+  for (const code of codes) {
+    bits |= code << count
+    count += 9
+    while (count >= 8) {
+      data.push(bits & 255)
+      bits >>= 8
+      count -= 8
+    }
+  }
+  if (count > 0) data.push(bits)
+  const blocks: number[] = []
+  for (let at = 0; at < data.length; at += 255) {
+    const block = data.slice(at, at + 255)
+    blocks.push(block.length, ...block)
+  }
+  const palette = Array.from({ length: 256 }, (_, v) => [v, v, v]).flat()
+  return Buffer.from([
+    ...Buffer.from("GIF89a"),
+    // 256x16, a global table of 256 colours.
+    ...[0, 1, 16, 0, 0xf7, 0, 0],
+    ...palette,
+    // One full-canvas image, minimum code size 8.
+    ...[0x2c, 0, 0, 0, 0, 0, 1, 16, 0, 0, 8],
+    ...blocks,
+    ...[0, 0x3b],
+  ])
+}
+
 const writeFixtures = async (dir: string): Promise<void> => {
   const frames = await Promise.all(["#f00", "#0f0", "#00f"].map(solid))
   const jpeg = () => quadrants(400, 200).jpeg({ quality: 95 })
@@ -275,6 +321,7 @@ const writeFixtures = async (dir: string): Promise<void> => {
       .gif({ delay: [100, 100, 100], loop: 0 })
       .toFile(path.join(dir, "anim.gif")),
     quadrants(60, 40).gif().toFile(path.join(dir, "still.gif")),
+    Bun.write(path.join(dir, "grey.gif"), greyRamp()),
     Bun.write(path.join(dir, "ring.gif"), await movingRing()),
     Bun.write(path.join(dir, "long.gif"), await longGif()),
     Bun.write(path.join(dir, "broken.jpg"), "this is not a jpeg"),
@@ -294,7 +341,8 @@ type Origin = {
 
 /**
  * Serves `dir` by basename. `/slow/*` answers after one second, `/hang/*`
- * never (until the client leaves), `/missing/*` with 404. Every request is recorded as `pathname + search`.
+ * never (until the client leaves), `/missing/*` with 404, `/redirect/*?to=`
+ * with a 302 to `to`. Every request is recorded as `pathname + search`.
  */
 const startOrigin = (dir: string): Origin => {
   const seen: { pathname: string; target: string }[] = []
@@ -306,6 +354,8 @@ const startOrigin = (dir: string): Origin => {
       seen.push({ pathname: url.pathname, target: url.pathname + url.search })
       if (url.pathname.startsWith("/missing/"))
         return new Response("nope", { status: 404 })
+      if (url.pathname.startsWith("/redirect/"))
+        return Response.redirect(url.searchParams.get("to")!, 302)
       // A real delay: the client is a container, whose clock cannot be faked.
       if (url.pathname.startsWith("/slow/")) await Bun.sleep(1000)
       if (url.pathname.startsWith("/hang/") && !request.signal.aborted)
@@ -412,6 +462,8 @@ const openConnection = async (app: Container) => {
     changed.resolve()
   })
   await connected.promise
+  const ended = Promise.withResolvers<void>()
+  socket.once("close", () => ended.resolve())
 
   const send = async ({
     method = "GET",
@@ -439,7 +491,8 @@ const openConnection = async (app: Container) => {
     }
   }
 
-  return { send, close: () => socket.destroy() }
+  /** `closed` settles when either side has closed the connection. */
+  return { send, closed: ended.promise, close: () => socket.destroy() }
 }
 
 const rawRequest = async (
@@ -452,6 +505,31 @@ const rawRequest = async (
   } finally {
     connection.close()
   }
+}
+
+/**
+ * Asks for `target`, reads nothing for `stallMs`, then reads to the end.
+ * Resolves to the number of bytes received, headers included.
+ */
+const stalledDownload = async (
+  app: Container,
+  target: string,
+  stallMs: number
+): Promise<number> => {
+  const socket = net.connect(app.hostPort, "127.0.0.1")
+  const closed = Promise.withResolvers<void>()
+  let received = 0
+  socket.on("data", (chunk: Buffer) => (received += chunk.length))
+  // A reset is one way the server may drop the client.
+  socket.on("error", () => {})
+  socket.once("close", () => closed.resolve())
+  socket.write(`GET ${target} HTTP/1.1\r\nhost: 127.0.0.1\r\n\r\n`)
+  socket.pause()
+  // A real delay: the clock that times the stall out is the container's.
+  await Bun.sleep(stallMs)
+  socket.resume()
+  await closed.promise
+  return received
 }
 
 // ---------------------------------------------------------------------------
@@ -512,6 +590,7 @@ export {
   rawRequest,
   removeContainer,
   runContainer,
+  stalledDownload,
   startApp,
   startOrigin,
   writeFixtures,

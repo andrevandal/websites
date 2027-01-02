@@ -70,37 +70,63 @@ Each transform and each placeholder runs on a blocking thread inside the server 
 
 ### Limits
 
-| Limit                                     | Value                           |
-| ----------------------------------------- | ------------------------------- |
-| Still image, source and output            | 64 million pixels               |
-| Animation, source plus output, all frames | 640 million pixels              |
-| Animation canvas, source and output       | 16 million pixels, 5000 frames  |
-| GIF frame                                 | canvas size, or 1 MP if larger  |
-| Still output larger than its source       | 16 million pixels               |
-| Remote source                             | 64 MiB, 30 seconds, 5 redirects |
-| Filesystem source to transform            | 64 MiB                          |
-| Source bytes in memory at once            | 64 to 256 MiB, see below        |
-| Placeholders waiting on a source          | 64, then `503`                  |
-| S3 cache lookup                           | 3 seconds, 64 at once           |
+| Limit                                     | Value                                                       |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| Still image, source and output            | 64 million pixels                                           |
+| Animation, source plus output, all frames | 640 million pixels                                          |
+| Animation canvas, source and output       | 16 million pixels, 5000 frames, less below 1.4 GB of memory |
+| GIF frame                                 | canvas size, or 1 MP if larger                              |
+| Animated WebP output                      | 64 MiB                                                      |
+| Still output larger than its source       | 16 million pixels                                           |
+| Remote source                             | 64 MiB, 30 seconds, 5 redirects                             |
+| Memory of one job                         | 1.5 times the decoded budget                                |
+| Filesystem source to transform            | 64 MiB                                                      |
+| Source bytes in memory at once            | 64 to 256 MiB, see below                                    |
+| Placeholders waiting on a source          | 64, then `503`                                              |
+| S3 cache lookup                           | 3 seconds, 64 at once                                       |
+| Cached images being sent at once          | 1/16 of memory, then the raw source                         |
 
-The `503` carries `Retry-After` and applies to uncached placeholders. `/healthy/deep` runs one check at a time, and parallel probes share its result. An S3 lookup over its limit counts as a miss.
+The `503` carries `Retry-After` and applies to uncached placeholders, and to cached placeholders while slow clients still hold cached images amounting to a sixteenth of the memory limit (128 MiB without a limit). Any other image is then answered like a miss, with the raw source, and no transform is queued. A single image over that share is sent when nothing else holds any. `/healthy/deep` runs one check at a time, and parallel probes share its result. An S3 lookup over its limit counts as a miss.
 
-The source bytes of all running and waiting work share a quarter of the container's memory limit, at least 64 MiB and at most 256 MiB (256 MiB without a limit), and more work waits for room. A remote source reserves its announced length, or 64 MiB when it announces none.
+The source bytes of all running and waiting work share a quarter of the container's memory limit, at least 64 MiB and at most 256 MiB (256 MiB without a limit), and more work waits for room. A remote source reserves its announced length, or 64 MiB until its body has arrived when it announces none. Every redirect must lead to a host in `HTTP_DOMAINS`.
 
 ### Memory
 
-Decoded pixels have their own budget: half of the container's memory limit (cgroup), or 1 GiB when there is no limit. Before it allocates anything, each transform and placeholder is weighed from the image header: twice the decoded source, plus 10 bytes per output pixel (20 for AVIF). Progressive JPEGs, and others stored in several scans, weigh more. GIFs weigh at least 24 bytes per pixel of the larger of source and output, up to 16 MP.
+Decoded pixels have their own budget: half of the container's memory limit (cgroup), or 1 GiB when there is no limit. Before it allocates anything, each transform and placeholder is weighed from the image header. The source is freed before the output is encoded, so the weight is the larger of two peaks:
+
+- decoding: twice the decoded source, plus 10 bytes per output pixel. Progressive JPEGs, and others stored in several scans, weigh more, and an animated WebP source adds 4 bytes per pixel of its canvas;
+- encoding: bytes per output pixel, 10 for JPEG, PNG and GIF, 24 to 34 for WebP (48 with transparency), 94 for AVIF and 144 above quality 80 (16 more with transparency).
+
+WebP and AVIF are weighed for their worst case, noise. AVIF quality above 90 is encoded as 90. GIF sources and animations weigh at least 60 bytes per pixel of the larger of source and output, up to 16 MP, plus room for the compressed output (up to 128 MiB).
 
 - Work of 32 MiB or less, such as a thumbnail of a small photo, needs no share and never waits for one.
 - Larger work waits its turn in arrival order, so smaller jobs cannot overtake a large one for ever.
-- Work heavier than the whole budget runs alone among the large jobs. The budget cannot protect a container that is too small for that single image.
+- Work heavier than the whole budget runs alone among the large jobs. Over 1.5 times the budget (three quarters of the memory limit) it is refused: the client keeps getting the raw source.
+- A transform that fails or is refused is not tried again for 5 minutes, unless a filesystem source changes.
 - After a large job, the freed memory goes back to the system.
+
+### Largest sizes at 1 GB
+
+With a 1 GiB memory limit one job may hold 768 MiB. The largest unresized still image from an 8-bit source, in million pixels:
+
+| Output                   | Opaque source | With transparency |
+| ------------------------ | ------------- | ----------------- |
+| JPEG, PNG                | 50            | 44                |
+| WebP, quality 80 or less | 33            | 16                |
+| WebP, quality above 80   | 23            | 16                |
+| AVIF, quality 80 or less | 8.5           | 7.3               |
+| AVIF, quality above 80   | 5.5           | 5.0               |
+
+- A 4K picture (3840x2160) gets AVIF at the default quality. A 12 MP phone photo or an A4 page scanned at 300 dpi does not.
+- A resized output of up to these sizes can come from a source of up to 64 MP.
+- An animation canvas, source or output, may have 11 million pixels. The full 16 million need about 1.4 GB.
+- When `f=auto` (or no format) picked AVIF, the image is too large for it and `Accept` also allows WebP, the service stores and serves WebP instead, as `image/webp` with `Vary: Accept`. The first requests still get the raw source, as for any miss. `f_avif`, and a client that accepts AVIF but not WebP, keep getting the raw source.
 
 To change the budget, change the container's memory limit (`docker run --memory`, or `mem_limit` in Compose). The minimum for large sources, tens of megapixels, is 1 GB: under many large transforms at once, a 512 MB container was still killed for lack of memory.
 
 A valid source over a limit is never transformed: the client keeps getting the raw source. A file of any size is served raw, streamed from disk.
 
-Sources can be JPEG, PNG, GIF, WebP, BMP or TIFF. AVIF, HEIC and SVG sources are not decoded.
+Sources can be JPEG, PNG, GIF, WebP or BMP. TIFF, AVIF, HEIC and SVG sources are not decoded.
 
 ### Listener and shutdown
 
@@ -135,8 +161,9 @@ An empty variable means its default. An invalid value stops the service at start
 | `S3_PORT`                 | `9000`                     | S3 port. Set `443` for AWS S3                                                                                                                                                                                                                                                                                         |
 | `S3_USE_SSL`              | `true`                     | Use TLS for the S3 connection                                                                                                                                                                                                                                                                                         |
 | `S3_REGION`               | _(empty)_                  | Region used to sign S3 requests. Falls back to `AWS_REGION`, then to a guess from the endpoint                                                                                                                                                                                                                        |
-| `S3_ACCESS_KEY`           | _(empty)_                  | S3 access key                                                                                                                                                                                                                                                                                                         |
-| `S3_SECRET_KEY`           | _(empty)_                  | S3 secret key                                                                                                                                                                                                                                                                                                         |
+| `S3_ACCESS_KEY`           | _(empty)_                  | S3 access key. Falls back to `S3_ACCESS_KEY_ID`, then `AWS_ACCESS_KEY_ID`                                                                                                                                                                                                                                             |
+| `S3_SECRET_KEY`           | _(empty)_                  | S3 secret key. Falls back to `S3_SECRET_ACCESS_KEY`, then `AWS_SECRET_ACCESS_KEY`                                                                                                                                                                                                                                     |
+| `S3_SESSION_TOKEN`        | _(empty)_                  | Session token of temporary credentials. Falls back to `AWS_SESSION_TOKEN`                                                                                                                                                                                                                                             |
 | `S3_BUCKET`               | _(empty)_                  | S3 bucket name. If unset, the durable S3 cache is disabled, but the hot cache (`KV_PATH`) still stores background transforms, so warm requests still get transformed bytes                                                                                                                                            |
 | `CONSOLA_LEVEL`           | `3`                        | Log verbosity: `0` errors, `1` adds warnings, `2` or `3` adds info, `4` adds debug, `5` adds trace                                                                                                                                                                                                                    |
 | `AVIF_ENABLED`            | `true`                     | Allow AVIF output. When `false`, `f_avif` returns WebP and `f_auto` skips AVIF - see [AVIF support](#avif-support) below                                                                                                                                                                                              |
@@ -286,6 +313,8 @@ ravif encodes AVIF. With `AVIF_ENABLED=true`:
 - With no match or no `Accept` header, `f_auto` returns JPEG.
 - `.gif` source paths never return AVIF.
 
+AVIF also takes far more memory than WebP: see [the largest sizes](#largest-sizes-at-1-gb).
+
 AVIF takes more processor time to encode than WebP. That time is spent in the background job, not in the request.
 
 ## RIAPI coverage
@@ -380,10 +409,12 @@ but do not publish an image or trigger a Coolify deploy.
 
 ## Upgrading from 1.x
 
-URLs, cache keys, cached objects and the KV database stay valid. What changes:
+URLs, the KV database, and cached objects and keys (except those below) stay valid. What changes:
 
+- Cache keys of HTTP sources are built from the URL as fetched, with the full host. Sources on hosts of three or more labels (`cdn.example.com/a/b.jpg`), and URLs that are rewritten when parsed (spaces, upper-case hosts, default ports, `..`), get new keys and are transformed again once. Keys of filesystem sources do not change.
+- A source redirect to a host off `HTTP_DOMAINS` fails, and the client gets the raw source.
 - Remove `QUEUE_DB` and the volume at `/data/queue`. Nothing reads them.
-- Expect AVIF. Clients whose `Accept` header selects AVIF, and `f_avif` requests, got WebP (or another format) from 1.x. They now get AVIF, so each of those variants is transformed again once. Set `AVIF_ENABLED=false` to keep the 1.x output.
+- Expect AVIF. Clients whose `Accept` header selects AVIF, and `f_avif` requests, got WebP (or another format) from 1.x. They now get AVIF, up to [the sizes that fit in memory](#largest-sizes-at-1-gb), so each of those variants is transformed again once. Set `AVIF_ENABLED=false` to keep the 1.x output.
 - A malformed percent escape in the path now answers `400`. 1.x answered `200` with an error body.
 - 1.x stored bans and counters of directly connected IPv4 clients under an IPv6-mapped address, so those start over. Bans of clients behind a trusted proxy carry over.
 - Images over the pixel limits above are no longer transformed. The client gets the raw source.

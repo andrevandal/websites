@@ -13,6 +13,8 @@ pub struct S3Config {
     pub use_ssl: bool,
     pub access_key: String,
     pub secret_key: String,
+    /// For temporary credentials.
+    pub session_token: Option<String>,
     pub bucket: String,
     /// `None` is guessed from the endpoint.
     pub region: Option<String>,
@@ -67,6 +69,14 @@ impl<F: Fn(&str) -> Option<String>> Env<F> {
             Some(v) if !v.is_empty() => v,
             _ => fallback.to_owned(),
         }
+    }
+
+    /// The first of `names` that is set.
+    fn first(&self, names: &[&str]) -> Option<String> {
+        names
+            .iter()
+            .map(|name| self.or(name, ""))
+            .find(|v| !v.is_empty())
     }
 
     fn int(&self, name: &str, fallback: &str, max: i64) -> Result<u64, String> {
@@ -157,9 +167,13 @@ impl Config {
         if max_concurrent == 0 {
             return Err("MAX_CONCURRENT: must be at least 1".into());
         }
-        let region = [env.or("S3_REGION", ""), env.or("AWS_REGION", "")]
-            .into_iter()
-            .find(|r| !r.is_empty());
+        // v1's order: its own names, then the ones `Bun.S3Client` read by itself.
+        let access_key = env.first(&["S3_ACCESS_KEY", "S3_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"]);
+        let secret_key = env.first(&[
+            "S3_SECRET_KEY",
+            "S3_SECRET_ACCESS_KEY",
+            "AWS_SECRET_ACCESS_KEY",
+        ]);
 
         Ok(Self {
             port: env.port("PORT", "3000")?,
@@ -174,10 +188,11 @@ impl Config {
                 endpoint,
                 port: env.port("S3_PORT", "9000")?,
                 use_ssl: env.bool("S3_USE_SSL", "true")?,
-                access_key: env.or("S3_ACCESS_KEY", ""),
-                secret_key: env.or("S3_SECRET_KEY", ""),
+                access_key: access_key.unwrap_or_default(),
+                secret_key: secret_key.unwrap_or_default(),
+                session_token: env.first(&["S3_SESSION_TOKEN", "AWS_SESSION_TOKEN"]),
                 bucket: env.or("S3_BUCKET", ""),
-                region,
+                region: env.first(&["S3_REGION", "AWS_REGION"]),
             },
             log_level: env.u64("CONSOLA_LEVEL", "3")?,
             avif_enabled: env.bool("AVIF_ENABLED", "true")?,
@@ -234,6 +249,24 @@ mod tests {
         assert_eq!(c.http_domains, ["cdn.example.com", "*.a.b"]);
         assert_eq!(c.s3.endpoint, "s3.local");
         assert_eq!(c.trusted_proxy_cidrs.len(), 2);
+    }
+
+    #[test]
+    fn s3_credentials_follow_v1_precedence() {
+        let keys = |vars: &[(&str, &str)]| {
+            let s3 = test_config(vars).s3;
+            (s3.access_key, s3.secret_key)
+        };
+        let pair = |k: &str, s: &str| (k.to_owned(), s.to_owned());
+        let mut vars = vec![
+            ("AWS_ACCESS_KEY_ID", "aws"),
+            ("AWS_SECRET_ACCESS_KEY", "aws-s"),
+        ];
+        assert_eq!(keys(&vars), pair("aws", "aws-s"));
+        vars.extend([("S3_ACCESS_KEY_ID", "id"), ("S3_SECRET_ACCESS_KEY", "id-s")]);
+        assert_eq!(keys(&vars), pair("id", "id-s"));
+        vars.extend([("S3_ACCESS_KEY", "own"), ("S3_SECRET_KEY", "own-s")]);
+        assert_eq!(keys(&vars), pair("own", "own-s"));
     }
 
     #[test]

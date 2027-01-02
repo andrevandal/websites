@@ -119,6 +119,8 @@ impl Animation {
         {
             return Err(failed());
         }
+        // The encoder's frames go first, so the output is never held three times.
+        drop(self);
         // SAFETY: a successful assembly leaves `size` bytes at `bytes`, owned by us.
         let out = unsafe { std::slice::from_raw_parts(data.bytes, data.size) }.to_vec();
         // SAFETY: releases that buffer once.

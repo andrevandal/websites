@@ -25,6 +25,7 @@ import {
   rawRequest,
   removeContainer,
   runContainer,
+  stalledDownload,
   startApp,
   startOrigin,
   writeFixtures,
@@ -35,9 +36,11 @@ const IMAGE = process.env["IMAGES_IMAGE"] ?? "images-app:local"
 const VERSION = process.env["IMAGES_CONTRACT"] === "v1" ? "v1" : "v2"
 
 // Every place where the two versions are allowed to differ. v1 cannot encode
-// AVIF on Linux, v2 can. v1 answered 200 to a malformed escape.
+// AVIF on Linux, v2 can. v1 answered 200 to a malformed escape. v1 did not
+// bound the requests waiting on an origin.
 const expected = {
   v1: {
+    waitingLimit: undefined,
     explicitAvif: "webp",
     acceptAvifAndWebp: "webp",
     acceptAnything: "webp",
@@ -45,6 +48,7 @@ const expected = {
     malformedEscape: { status: 200, body: `{"error":"URI error"}` },
   },
   v2: {
+    waitingLimit: 64,
     explicitAvif: "avif",
     acceptAvifAndWebp: "avif",
     acceptAnything: "webp",
@@ -56,6 +60,9 @@ const expected = {
 const NOT_FOUND_SOURCE = { status: 404, error: "not found" }
 const NOT_FOUND_ROUTE = { status: 404, error: "Not Found" }
 const FORBIDDEN = { status: 403, error: "Forbidden" }
+
+// Pinned: a new release must not turn CI red by itself.
+const SEAWEEDFS = "chrislusf/seaweedfs:4.59"
 
 setDefaultTimeout(90_000)
 
@@ -666,6 +673,18 @@ describe("default configuration", () => {
       expect(headers.get("vary")).toBeNull()
     })
 
+    test("f_gif keeps the levels of a grey gradient", async () => {
+      const { image } = await transformed(app, "/f_gif/grey.gif")
+
+      expect(image).toMatchObject({ format: "gif", width: 256, height: 16 })
+
+      const levels = new Set(
+        Array.from({ length: 256 }, (_, x) => image.pixel(x, 8)[0])
+      )
+
+      expect(levels.size).toBeGreaterThanOrEqual(240)
+    })
+
     test("brightness darkens", async () => {
       const { image } = await transformed(app, "/br_0.5,f_png/photo.jpg")
       const [r, g, b] = image.pixel(2, 2)
@@ -839,6 +858,35 @@ describe("default configuration", () => {
     })
   })
 
+  // v1 followed every redirect.
+  test.skipIf(VERSION === "v1")(
+    "a redirect to a host off the allowlist is not followed",
+    async () => {
+      const placeholderVia = (host: string, pathname: string) => {
+        const to = `http://${host}:${origin.port}${pathname}`
+        const source = `${origin.url}/redirect/photo.jpg?to=${encoded(to)}`
+        return get(app, `/_/${encoded(source)}?placeholder`)
+      }
+      // The control: redirects themselves work.
+      const followed = await placeholderVia(
+        "host.docker.internal",
+        "/followed/photo.jpg"
+      )
+
+      expect(followed.status).toBe(200)
+      expect(origin.hits("/followed/photo.jpg")).toHaveLength(1)
+
+      const refused = await placeholderVia(
+        "disallowed.internal",
+        "/refused/photo.jpg"
+      )
+
+      expect(origin.hits("/redirect/photo.jpg")).toHaveLength(2)
+      expect(origin.hits("/refused/photo.jpg")).toEqual([])
+      expect(refused.status).toBeGreaterThanOrEqual(400)
+    }
+  )
+
   describe("animated GIF", () => {
     test.each([
       ["f_webp", "*/*", "webp", 60],
@@ -907,11 +955,11 @@ describe("AVIF_ENABLED with a wildcard domain", () => {
   })
 
   test.each([
-    ["f_avif", "*/*", expected.explicitAvif],
-    ["_", "image/avif,image/webp,*/*", expected.acceptAvifAndWebp],
-    ["w_200", "*/*", expected.acceptAnything],
-    ["w_201", "image/avif", expected.acceptOnlyAvif],
-  ])("%s with Accept %s", async (modifiers, accept, format) => {
+    ["f_avif", "*/*", expected.explicitAvif, 400, 200],
+    ["_", "image/avif,image/webp,*/*", expected.acceptAvifAndWebp, 400, 200],
+    ["w_200", "*/*", expected.acceptAnything, 200, 100],
+    ["w_202", "image/avif", expected.acceptOnlyAvif, 202, 101],
+  ])("%s with Accept %s", async (modifiers, accept, format, width, height) => {
     const { type, image } = await transformed(app, `/${modifiers}/photo.jpg`, {
       headers: { accept },
     })
@@ -921,6 +969,9 @@ describe("AVIF_ENABLED with a wildcard domain", () => {
     const encoding = image.compression === "av1" ? "avif" : image.format
 
     expect(encoding as string).toBe(format)
+    // The pixels too: channel order, colour matrix and size.
+    expect(image).toMatchObject({ width, height })
+    expect(image.corners()).toEqual(["red", "green", "blue", "white"])
   })
 
   test("*.suffix allows subdomains but not the suffix itself", async () => {
@@ -1033,6 +1084,29 @@ describe("bans", () => {
     expect((await get(app, "/_/photo.jpg", framed)).status).toBe(200)
   })
 
+  test("a non-ASCII byte in X-Forwarded-For does not ban the proxy", async () => {
+    // Its own container: getting this wrong bans the peer every test shares.
+    const proxied = await startApp("non-ascii", appOptions(env))
+    const client = "203.0.113.90"
+    for (let i = 0; i < 3; i += 1) {
+      // The client's own bytes, then the hop its proxy appended.
+      const res = await rawRequest(proxied, {
+        target: "/.env",
+        headers: { "x-forwarded-for": `caf\u00e9, ${client}` },
+      })
+
+      expect(res.status).toBe(404)
+    }
+
+    expect((await get(proxied, "/healthy")).status).toBe(200)
+
+    const banned = await get(proxied, "/_/photo.jpg", forwardedFor(client))
+
+    expect(banned.status).toBe(403)
+
+    await removeContainer(proxied.name)
+  })
+
   test("never strikes /.well-known", async () => {
     const client = forwardedFor("203.0.113.30")
     for (let i = 0; i < 4; i += 1) {
@@ -1108,8 +1182,8 @@ describe("bans", () => {
 })
 
 describe("under pressure", () => {
-  // A starved client waits for the server's 5 s idle timeout to free a slot. A
-  // new socket, because `fetch` would reuse a connection that already has one.
+  // A starved client waits for the server's idle timeout to free a slot. A new
+  // socket, because `fetch` would reuse a connection that already has one.
   const expectQuickHealth = async (app: Container) => {
     const startedAt = performance.now()
 
@@ -1130,24 +1204,98 @@ describe("under pressure", () => {
     }
   })
 
+  test("closes a connection that sends no request", async () => {
+    const app = await startApp("timeout", appOptions())
+    // One that never asks, and one kept alive after its answer.
+    const silent = await openConnection(app)
+    const reused = await openConnection(app)
+    try {
+      expect((await reused.send({ target: "/healthy" })).status).toBe(200)
+
+      const startedAt = performance.now()
+      const closedAfter = await Promise.all(
+        [silent, reused].map(connection =>
+          Promise.race([
+            connection.closed.then(() => performance.now() - startedAt),
+            // A real deadline: the timeout under test runs in the container.
+            Bun.sleep(20_000).then(() => Infinity),
+          ])
+        )
+      )
+
+      for (const ms of closedAfter) expect(ms).toBeWithin(4000, 20_000)
+    } finally {
+      silent.close()
+      reused.close()
+      await removeContainer(app.name)
+    }
+  })
+
+  // The raw file of a miss is streamed, so a client that stops reading holds it
+  // open. Far more than the socket buffers between here and the server hold.
+  test("drops a client that stops reading its response", async () => {
+    const size = 64 * 1024 * 1024
+    await Bun.write(path.join(dir, "big.jpg"), new Uint8Array(size))
+    const app = await startApp("stall", appOptions())
+
+    expect(await stalledDownload(app, "/_/big.jpg", 35_000)).toBeLessThan(size)
+
+    await removeContainer(app.name)
+  })
+
   test("a hanging origin does not take other routes down", async () => {
     const app = await startApp("hang", appOptions({ RATE_LIMIT_MAX: "1000" }))
+    // An explicit format, so that both clients below share one cache key.
+    const cachedTarget = "/w_110,f_png/photo.jpg"
+    await (await cached(app, cachedTarget)).arrayBuffer()
+
     const controller = new AbortController()
     const paths = Array.from({ length: 250 }, (_, i) => `/hang/${i}/photo.jpg`)
-    const waiting = paths.map(pathname =>
-      get(app, `/_/${encoded(origin.url + pathname)}?placeholder`, {
-        signal: controller.signal,
-        headers: { connection: "close" },
-      })
-    )
+    const answered: [number, string | null][] = []
+    const waiting = paths.map(async pathname => {
+      const res = await get(
+        app,
+        `/_/${encoded(origin.url + pathname)}?placeholder`,
+        { signal: controller.signal, headers: { connection: "close" } }
+      )
+      answered.push([res.status, res.headers.get("retry-after")])
+    })
     const settled = Promise.allSettled(waiting)
+    const reached = () =>
+      paths.filter(pathname => origin.hits(pathname).length > 0).length
+    const limit = expected.waitingLimit
     try {
+      // Every request is either holding a place at the origin or was refused.
       await poll("requests stuck on the origin", async () =>
-        paths.filter(pathname => origin.hits(pathname).length > 0).length >= 50
+        (
+          limit === undefined
+            ? reached() >= 50
+            : reached() + answered.length >= paths.length
+        )
           ? true
           : undefined
       )
+      if (limit !== undefined) {
+        expect(reached()).toBe(limit)
+        expect(answered).toEqual(
+          Array.from({ length: paths.length - limit }, () => [503, "5"])
+        )
+      }
       await expectQuickHealth(app)
+
+      const hit = await rawRequest(app, { target: cachedTarget })
+
+      expect(hit.status).toBe(200)
+      expect(hit.headers["cache-control"]).not.toBe("no-store")
+
+      // The places are free again once their clients have left.
+      controller.abort()
+      await settled
+      await poll("a placeholder after the hang", async () =>
+        (await get(app, "/_/photo.png?placeholder")).status === 200
+          ? true
+          : undefined
+      )
     } finally {
       controller.abort()
       await settled
@@ -1240,45 +1388,82 @@ describe("rate limit", () => {
 })
 
 describe("S3 cache", () => {
-  test("serves a transform after the KV volume is discarded", async () => {
-    const network = await createNetwork("s3")
-    const storage = await runContainer("seaweed", {
-      image: "chrislusf/seaweedfs:latest",
+  const keys = { accessKey: "contract", secretKey: "contract-secret" }
+  let network: string
+  let storage: Container
+  let bucket: Bun.S3Client
+
+  const client = (secretAccessKey: string) =>
+    new Bun.S3Client({
+      endpoint: storage.base,
+      accessKeyId: keys.accessKey,
+      secretAccessKey,
+      bucket: "images",
+    })
+
+  const objects = async () =>
+    ((await bucket.list()).contents ?? []).map(object => object.key)
+
+  beforeAll(async () => {
+    network = await createNetwork("s3")
+    // With an identity configured, SeaweedFS verifies every signature.
+    const config = path.join(await makeTempDir(), "s3.json")
+    await Bun.write(
+      config,
+      JSON.stringify({
+        identities: [
+          {
+            name: "contract",
+            credentials: [keys],
+            actions: ["Admin", "Read", "Write", "List"],
+          },
+        ],
+      })
+    )
+    storage = await runContainer("seaweed", {
+      image: SEAWEEDFS,
       network,
       port: 8333,
-      args: ["server", "-s3"],
+      mounts: [`${config}:/etc/s3.json:ro`],
+      args: ["server", "-s3", "-s3.config=/etc/s3.json"],
     })
+    bucket = client(keys.secretKey)
+    // The first signed write creates the bucket.
     await poll(
       "the bucket",
-      async () => {
-        const res = await fetch(`${storage.base}/images`, { method: "PUT" })
-        return res.ok ? true : undefined
-      },
+      async () => ((await bucket.write("setup", "-")) > 0 ? true : undefined),
       { timeoutMs: 45_000, intervalMs: 500 }
     )
 
-    const start = async () => {
-      const options = appOptions({
-        HTTP_MAX_AGE: "55",
-        S3_ENDPOINT: storage.name,
-        S3_PORT: "8333",
-        S3_USE_SSL: "false",
-        S3_ACCESS_KEY: "contract",
-        S3_SECRET_KEY: "contract-secret",
-        S3_BUCKET: "images",
-      })
-      options.mounts.push(`${await createVolume("s3-kv")}:/data/kv`)
-      return startApp("s3-app", { ...options, network })
-    }
+    // Otherwise the tests below would pass whatever the service signs.
+    await expect(client("wrong-secret").list()).rejects.toThrow("signature")
+  })
+
+  const start = async () => {
+    const options = appOptions({
+      HTTP_MAX_AGE: "55",
+      S3_ENDPOINT: storage.name,
+      S3_PORT: "8333",
+      S3_USE_SSL: "false",
+      S3_ACCESS_KEY: keys.accessKey,
+      S3_SECRET_KEY: keys.secretKey,
+      S3_BUCKET: "images",
+    })
+    options.mounts.push(`${await createVolume("s3-kv")}:/data/kv`)
+    return startApp("s3-app", { ...options, network })
+  }
+
+  test("serves a transform after the KV volume is discarded", async () => {
     const target = `/w_150/${encoded(`${origin.url}/s3/photo.jpg`)}`
 
     const first = await start()
     const bytes = await (await cached(first, target)).arrayBuffer()
     // The answer may come from the KV layer while the upload is still running.
-    await poll("the object in S3", async () => {
-      const res = await fetch(`${storage.base}/images?list-type=2`)
-      return (await res.text()).includes("width_150.webp") ? true : undefined
-    })
+    await poll("the object in S3", async () =>
+      (await objects()).some(key => key.includes("width_150.webp"))
+        ? true
+        : undefined
+    )
     await removeContainer(first.name)
 
     const second = await start()
@@ -1298,6 +1483,49 @@ describe("S3 cache", () => {
     expect(again.status).toBe(304)
 
     await removeContainer(second.name)
-    await removeContainer(storage.name)
   })
+
+  // v1 had no SIGTERM handler.
+  test.skipIf(VERSION === "v1")(
+    "docker stop finishes open requests, jobs and uploads",
+    async () => {
+      const app = await start()
+      const queued = "/slow/stop-job/photo.jpg"
+      const open = "/slow/stop-open/photo.jpg"
+
+      const miss = await get(app, `/w_160/${encoded(origin.url + queued)}`)
+
+      expect(miss.status).toBe(307)
+
+      const answer = async () => {
+        const res = await get(
+          app,
+          `/_/${encoded(origin.url + open)}?placeholder`
+        )
+        return [res.status, (await res.bytes()).length > 0]
+      }
+      const pending = answer()
+      // Both are now waiting on the origin, which takes a second to answer.
+      await poll("both fetches", async () =>
+        origin.hits(queued).length > 0 && origin.hits(open).length > 0
+          ? true
+          : undefined
+      )
+      await docker("stop", "-t", "10", app.name)
+
+      expect(await pending).toEqual([200, true])
+      expect(
+        await docker("inspect", "--format", "{{.State.ExitCode}}", app.name)
+      ).toBe("0")
+
+      const stored = await objects()
+
+      expect(stored.filter(key => key.includes("width_160.webp"))).toHaveLength(
+        1
+      )
+      expect(stored.filter(key => key.includes("placeholder"))).toHaveLength(1)
+
+      await removeContainer(app.name)
+    }
+  )
 })

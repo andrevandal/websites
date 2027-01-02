@@ -10,9 +10,32 @@ use crate::types::{Format, Modifiers};
 const AVIF_SPEED: u8 = 8;
 /// Threads per encode, so several jobs do not oversubscribe the machine.
 const AVIF_THREADS: usize = 4;
+/// Above this, AVIF encoder memory grows several times over for no visible gain.
+const AVIF_MAX_QUALITY: u8 = 90;
 
 fn quality(q: Option<u8>, fallback: u8) -> u8 {
     q.unwrap_or(fallback).clamp(1, 100)
+}
+
+fn avif_quality(q: Option<u8>) -> u8 {
+    quality(q, 50).min(AVIF_MAX_QUALITY)
+}
+
+/// What the output image and its encoder hold per pixel. WebP and AVIF are measured on noise,
+/// their worst case, since a header does not tell noise from a photo.
+pub(super) fn bytes_per_pixel(format: Format, q: Option<u8>, alpha: bool) -> u64 {
+    match format {
+        Format::Webp if alpha => 48,
+        Format::Webp if quality(q, 80) <= 80 => 24,
+        Format::Webp => 34,
+        Format::Avif => {
+            // Measured at 4 to 16 MP: 87 to 92 up to quality 80, 138 above, and 7 to 13 more
+            // with alpha.
+            let opaque = if avif_quality(q) <= 80 { 94 } else { 144 };
+            if alpha { opaque + 16 } else { opaque }
+        }
+        Format::Jpeg | Format::Png | Format::Gif => 10,
+    }
 }
 
 pub(super) fn still(
@@ -23,7 +46,7 @@ pub(super) fn still(
     match format {
         Format::Png => png(img, m.compression),
         Format::Webp => webp::encode(img, quality(m.quality, 80)),
-        Format::Avif => avif(img, quality(m.quality, 50)),
+        Format::Avif => avif(img, avif_quality(m.quality)),
         // `apply` sends GIF to the animation path.
         Format::Jpeg | Format::Gif => jpeg(img, quality(m.quality, 80)),
     }
@@ -38,6 +61,8 @@ fn jpeg(img: &RgbaImage, q: u8) -> Result<Vec<u8>, TransformError> {
     let mut encoder = jpeg_encoder::Encoder::new(&mut out, q);
     encoder.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_2);
     encoder.set_optimized_huffman_tables(true);
+    // The default takes the chroma of one pixel in four; libjpeg, as in v1, averages them.
+    encoder.set_chroma_subsampling_method(jpeg_encoder::ChromaSubsamplingMethod::Average);
     encoder
         .encode(img.as_raw(), w, h, jpeg_encoder::ColorType::Rgba)
         .map_err(error)?;
@@ -133,6 +158,19 @@ mod tests {
         let ispe = find(&avif, b"ispe").expect("has a size");
         assert_eq!(&avif[ispe + 8..ispe + 16], [0, 0, 0, 32, 0, 0, 0, 24]);
         assert!(find(&avif, b"auxiliary:alpha").is_some());
+    }
+
+    #[test]
+    fn jpeg_chroma_is_the_average_of_its_pixels() {
+        let stripes = RgbaImage::from_fn(32, 32, |x, _| {
+            image::Rgba(if x % 2 == 0 { RED } else { BLUE })
+        });
+        let out = decoded(&jpeg(&stripes, 95).expect("encodes"));
+        let mean =
+            |channel: usize| out.pixels().map(|p| u32::from(p[channel])).sum::<u32>() / (32 * 32);
+        // Red and blue are there in equal parts; the chroma of one of them would tint all.
+        let (red, blue) = (mean(0), mean(2));
+        assert!(red.abs_diff(blue) < 40, "red {red}, blue {blue}");
     }
 
     #[test]

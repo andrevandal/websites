@@ -1,9 +1,10 @@
 //! The in-memory transform queue, and the bounds on CPU- and memory-heavy image work.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, RandomState};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use tokio::sync::{OwnedSemaphorePermit, RwLock, Semaphore};
 
@@ -15,6 +16,9 @@ use crate::types::{Format, Modifiers};
 
 // Jobs waiting for a worker. Over it a job is dropped: the next request enqueues it again.
 const QUEUE_CAPACITY: usize = 1000;
+// How long a source that could not be transformed is left alone, and how many are remembered.
+const FAILED_TTL: Duration = Duration::from_secs(300);
+const FAILED_CAPACITY: usize = 1000;
 
 /// A background transform. `key` is the cache key without its format suffix.
 pub struct Job {
@@ -23,6 +27,24 @@ pub struct Job {
     pub format: Format,
     pub key: String,
     pub gif_source: bool,
+    /// An AVIF that the client did not ask for by name and that it can take as WebP: store WebP
+    /// if AVIF is too large for the container.
+    pub webp_fallback: bool,
+}
+
+impl Job {
+    fn id(&self) -> String {
+        let mut id = format!("{}.{}", self.key, format_name(self.format));
+        // A client without WebP must not settle the matter for one with it.
+        if self.webp_fallback {
+            id.push_str("+webp");
+        }
+        // A changed file is a new job.
+        if let Some(mtime) = self.source.mtime_ms() {
+            id = format!("{id}@{mtime}");
+        }
+        id
+    }
 }
 
 const MIB: u64 = 1 << 20;
@@ -71,16 +93,30 @@ impl Cpu {
         }
     }
 
-    // A job over the whole budget takes all of it, and so runs alone.
-    fn share(&self, bytes: u64) -> Option<u32> {
-        (bytes > SMALL_WORK)
-            .then(|| u32::try_from(bytes.div_ceil(MIB)).unwrap_or(u32::MAX))
-            .map(|mib| mib.min(self.budget_mib))
+    // A job over the whole budget takes all of it, and so runs alone. Half as much again is three
+    // quarters of the container: past that the kernel would kill the service, not just the job.
+    fn share(&self, bytes: u64) -> Result<Option<u32>, String> {
+        if bytes <= SMALL_WORK {
+            return Ok(None);
+        }
+        let mib = u32::try_from(bytes.div_ceil(MIB)).unwrap_or(u32::MAX);
+        let most = self.budget_mib.saturating_add(self.budget_mib / 2);
+        if mib > most {
+            return Err(format!(
+                "needs {mib} MiB of memory, and one job may hold {most} MiB"
+            ));
+        }
+        Ok(Some(mib.min(self.budget_mib)))
     }
 
-    /// The share for `bytes`, if it is free now.
+    /// Whether `bytes` of work is ever let in.
+    fn fits(&self, bytes: u64) -> bool {
+        self.share(bytes).is_ok()
+    }
+
+    /// The share for `bytes`, if it is free now and not refused.
     pub fn try_reserve(&self, bytes: u64) -> Option<Memory> {
-        match self.share(bytes) {
+        match self.share(bytes).ok()? {
             None => Some(Memory { _share: None }),
             Some(mib) => self
                 .memory
@@ -93,9 +129,9 @@ impl Cpu {
         }
     }
 
-    /// Waits for the share for `bytes`.
+    /// Waits for the share for `bytes`; work too large for the container is an error.
     pub async fn reserve(&self, bytes: u64) -> Result<Memory, String> {
-        let Some(mib) = self.share(bytes) else {
+        let Some(mib) = self.share(bytes)? else {
             return Ok(Memory { _share: None });
         };
         let permit = self.memory.clone().acquire_many_owned(mib).await;
@@ -147,6 +183,10 @@ impl Drop for Claim {
 pub struct Jobs {
     /// Keys queued or running.
     ids: Mutex<HashSet<String>>,
+    /// Jobs whose transform failed, and when, and whether WebP was stored in place of AVIF. Held
+    /// by the hash of their id, as the request chooses how long that is.
+    failed: Mutex<HashMap<u64, (Instant, bool)>>,
+    hasher: RandomState,
     workers: Arc<Semaphore>,
     /// Read by every job past the queue, including one that gave its worker up to wait for memory.
     running: RwLock<()>,
@@ -158,6 +198,8 @@ impl Jobs {
     pub fn new(concurrency: usize) -> Self {
         Self {
             ids: Mutex::default(),
+            failed: Mutex::default(),
+            hasher: RandomState::new(),
             workers: Arc::new(Semaphore::new(concurrency)),
             running: RwLock::default(),
             concurrency,
@@ -167,6 +209,46 @@ impl Jobs {
 
     fn ids(&self) -> MutexGuard<'_, HashSet<String>> {
         self.ids.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Nothing is queued or running.
+    #[cfg(test)]
+    pub fn is_idle(&self) -> bool {
+        self.ids().is_empty()
+    }
+
+    fn failed(&self) -> MutexGuard<'_, HashMap<u64, (Instant, bool)>> {
+        self.failed.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether a fallback to WebP was stored, if `id` failed a moment ago.
+    fn failure(&self, id: &str) -> Option<bool> {
+        let id = self.hasher.hash_one(id);
+        let failed = self.failed();
+        let &(at, fell_back) = failed.get(&id)?;
+        (at.elapsed() < FAILED_TTL).then_some(fell_back)
+    }
+
+    fn remember_failure(&self, id: &str, fell_back: bool) {
+        let mut failed = self.failed();
+        if failed.len() >= FAILED_CAPACITY {
+            failed.retain(|_, (at, _)| at.elapsed() < FAILED_TTL);
+            // shortcut: forgets all when full; evict the oldest if that many failures are normal.
+            if failed.len() >= FAILED_CAPACITY {
+                failed.clear();
+            }
+        }
+        failed.insert(self.hasher.hash_one(id), (Instant::now(), fell_back));
+    }
+
+    /// Whether `job` is known to be stored as WebP, its AVIF being too large.
+    pub fn fell_back(&self, job: &Job) -> bool {
+        self.failure(&job.id()) == Some(true)
+    }
+
+    /// Lets `job` run again.
+    pub fn forget(&self, job: &Job) {
+        self.failed().remove(&self.hasher.hash_one(job.id()));
     }
 
     // Claims `id` unless it is already queued or the queue is full.
@@ -186,9 +268,13 @@ impl Jobs {
         })
     }
 
-    /// Runs `job` in the background; a job whose key and format are already queued is dropped.
+    /// Runs `job` in the background; a job whose key and format are already queued is dropped, and
+    /// so is one whose transform failed a moment ago.
     pub fn enqueue(self: &Arc<Self>, job: Job, cpu: Cpu, fetcher: Arc<Fetcher>, cache: Arc<Cache>) {
-        let id = format!("{}.{}", job.key, format_name(job.format));
+        let id = job.id();
+        if self.failure(&id).is_some() {
+            return;
+        }
         let Some(claim) = self.claim(id) else {
             return;
         };
@@ -198,7 +284,8 @@ impl Jobs {
                 && !jobs.stopping.load(Ordering::Acquire)
             {
                 let _running = jobs.running.read().await;
-                jobs.run(worker, job, &cpu, &fetcher, &cache).await;
+                jobs.run(&claim.id, worker, job, &cpu, &fetcher, &cache)
+                    .await;
             }
         });
     }
@@ -214,6 +301,7 @@ impl Jobs {
 
     async fn run(
         &self,
+        id: &str,
         worker: OwnedSemaphorePermit,
         job: Job,
         cpu: &Cpu,
@@ -227,11 +315,25 @@ impl Jobs {
             format,
             key,
             gif_source,
+            webp_fallback,
         } = job;
-        let name = format_name(format);
+        let mut name = format_name(format);
+        // Set when the same bytes would fail again; a failed fetch or upload may not.
+        let mut hopeless = false;
+        let mut fell_back = false;
         let done = async {
             let bytes = fetcher.read(&source).await?;
-            let plan = transform::plan(&bytes, &modifiers, format, gif_source);
+            let mut plan = transform::plan(&bytes, &modifiers, format, gif_source);
+            if webp_fallback && !cpu.fits(plan.weight) {
+                fell_back = true;
+                name = format_name(Format::Webp);
+                // `Full` is an entry too: nothing to make.
+                if !matches!(cache.get(&source, &key, name).await, Ok(None)) {
+                    return Ok(None);
+                }
+                // WebP takes less than half the memory of AVIF.
+                plan = transform::plan(&bytes, &modifiers, Format::Webp, gif_source);
+            }
             let weight = plan.weight;
             let mut worker = Some(worker);
             let memory = match cpu.try_reserve(weight) {
@@ -239,7 +341,7 @@ impl Jobs {
                 None => {
                     // Other jobs can use the worker meanwhile.
                     drop(worker.take());
-                    let memory = cpu.reserve(weight).await?;
+                    let memory = cpu.reserve(weight).await.inspect_err(|_| hopeless = true)?;
                     if self.stopping.load(Ordering::Acquire) {
                         return Err("dropped: shutting down".to_owned());
                     }
@@ -250,17 +352,24 @@ impl Jobs {
                 .run(memory, move || {
                     transform::execute(&bytes, &modifiers, &plan)
                 })
-                .await?;
+                .await
+                .inspect_err(|_| hopeless = true)?;
             let len = out.len();
             cache.put(&source, &key, name, out.into()).await?;
-            Ok::<_, String>(len)
+            Ok::<_, String>(Some(len))
         }
         .await;
+        // A stored fallback is remembered as well: the AVIF would be refused again.
+        let fell_back = fell_back && done.is_ok();
+        if hopeless || fell_back {
+            self.remember_failure(id, fell_back);
+        }
         let ms = started.elapsed().as_millis();
         match done {
-            Ok(len) => {
+            Ok(Some(len)) => {
                 tracing::info!(target: "queue", "transform completed: {key:?} -> {name} ({len}b, {ms}ms)");
             }
+            Ok(None) => {}
             Err(reason) => {
                 tracing::error!(target: "queue", "transform failed: {key:?} ({ms}ms): {reason}");
             }
@@ -308,11 +417,75 @@ mod tests {
     #[tokio::test]
     async fn work_over_the_budget_runs_alone_and_small_work_needs_none() {
         let cpu = Cpu::new(2, 100 * MIB);
-        let huge = cpu.try_reserve(1000 * MIB).expect("alone");
+        let huge = cpu.try_reserve(150 * MIB).expect("alone");
         assert!(cpu.try_reserve(SMALL_WORK + 1).is_none());
         assert!(cpu.try_reserve(SMALL_WORK).is_some());
         drop(huge);
         assert!(cpu.try_reserve(SMALL_WORK + 1).is_some());
+    }
+
+    #[tokio::test]
+    async fn work_the_container_cannot_hold_is_refused() {
+        let cpu = Cpu::new(2, 100 * MIB);
+        assert!(cpu.try_reserve(151 * MIB).is_none());
+        let refused = cpu.reserve(151 * MIB).await.expect_err("refused");
+        assert!(refused.contains("151 MiB"), "{refused}");
+    }
+
+    #[tokio::test]
+    async fn a_source_that_cannot_be_transformed_is_not_tried_again_at_once() {
+        let dir = crate::test_dir("failed-jobs");
+        std::fs::write(dir.join("a.svg"), "<svg/>").expect("write");
+        let path = dir.join("kv.db");
+        let config = crate::config::test_config(&[("KV_PATH", path.to_str().expect("utf8"))]);
+        let kv = Arc::new(crate::kv::Kv::open(&path, config.kv_max_bytes).expect("kv"));
+        let cache = Arc::new(Cache::new(kv, &config).expect("cache"));
+        let fetcher = Arc::new(Fetcher::new(Vec::new()).expect("client"));
+        let jobs = Arc::new(Jobs::new(1));
+        let cpu = Cpu::new(1, 100 * MIB);
+        let enqueue = |file: &str, mtime_ms| {
+            let job = Job {
+                source: Source {
+                    id: file.into(),
+                    location: crate::source::Location::Fs {
+                        path: dir.join(file),
+                        mtime_ms,
+                    },
+                },
+                modifiers: Modifiers::default(),
+                format: Format::Png,
+                key: file.into(),
+                gif_source: false,
+                webp_fallback: false,
+            };
+            jobs.enqueue(job, cpu.clone(), fetcher.clone(), cache.clone());
+            !jobs.ids().is_empty()
+        };
+        let finished = || async {
+            while !jobs.ids().is_empty() {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        };
+        assert!(enqueue("a.svg", 1));
+        finished().await;
+        assert!(!enqueue("a.svg", 1), "failed a moment ago");
+        assert!(enqueue("a.svg", 2), "the file changed");
+        finished().await;
+        // A source that could not be read may well be readable next time.
+        assert!(enqueue("gone.png", 1));
+        finished().await;
+        assert!(enqueue("gone.png", 1));
+    }
+
+    /// A request chooses its modifiers, and so how long an id is.
+    #[test]
+    fn a_remembered_failure_costs_the_same_whatever_its_id() {
+        let jobs = Jobs::new(1);
+        let id = "x".repeat(60_000);
+        jobs.remember_failure(&id, false);
+        assert_eq!(jobs.failure(&id), Some(false));
+        assert_eq!(jobs.failure("y"), None);
+        assert!(jobs.failed().keys().all(|key| size_of_val(key) == 8));
     }
 
     #[tokio::test]
