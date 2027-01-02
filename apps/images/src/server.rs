@@ -20,8 +20,8 @@ use crate::app::{self, App, Peer};
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 // A client that takes no byte of its response for this long is dropped.
 const WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(30);
-/// With `main`'s half second for the runtime, the exit takes at most 9 seconds: `docker stop`
-/// kills after 10.
+/// With the last save and `main`'s half second for the runtime, the exit takes about 9 seconds:
+/// `docker stop` kills after 10.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(8500);
 
 async fn listen(port: u16) -> io::Result<TcpListener> {
@@ -86,5 +86,7 @@ pub async fn serve(app: Arc<App>) -> io::Result<()> {
         app.flush().await;
     })
     .await;
+    // Here, so that it also runs when the time above ran out.
+    app.save().await;
     Ok(())
 }

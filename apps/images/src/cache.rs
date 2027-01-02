@@ -11,6 +11,7 @@ use axum::http::header::{CONTENT_TYPE, ETAG, LAST_MODIFIED};
 use rusty_s3::{Bucket, Credentials, S3Action, UrlStyle};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::task::JoinHandle;
 
 use crate::config::{Config, S3Config};
 use crate::jobs;
@@ -138,7 +139,10 @@ impl Cache {
             (Location::Http(_), None) => None,
         };
         if let Some(found) = &found {
-            self.hot_put(&name, &found.body, &found.etag, found.last_modified_ms);
+            // Not awaited: the answer does not wait for the commit. The body keeps its permit
+            // until then, which bounds the commits that wait.
+            let (body, etag) = (found.body.clone(), found.etag.clone());
+            self.hot_put(name, body, etag, found.last_modified_ms);
         }
         Ok(found)
     }
@@ -158,7 +162,10 @@ impl Cache {
         }
         let now = now_ms();
         let etag = format!("\"{}-{now}\"", bytes.len());
-        self.hot_put(&name, &bytes, &etag, now);
+        if let Some(stored) = self.hot_put(name.clone(), bytes.clone(), etag, now) {
+            // A panic in it has been reported by the panic hook.
+            let _ = stored.await;
+        }
         if matches!(source.location, Location::Http(_)) {
             self.upload(name, format, bytes);
         }
@@ -192,11 +199,22 @@ impl Cache {
         let _ = self.uploads.acquire_many(self.upload_mib).await;
     }
 
-    fn hot_put(&self, name: &str, bytes: &[u8], etag: &str, last_modified_ms: i64) {
-        if bytes.len() as u64 <= self.hot_max_bytes {
-            self.kv
-                .set(name, bytes, None, Some(etag), Some(last_modified_ms));
+    /// Stores in the hot tier off the async threads, as the commit blocks. `None` for a body too
+    /// large for it.
+    fn hot_put(
+        &self,
+        name: String,
+        bytes: Bytes,
+        etag: String,
+        last_modified_ms: i64,
+    ) -> Option<JoinHandle<()>> {
+        if bytes.len() as u64 > self.hot_max_bytes {
+            return None;
         }
+        let kv = self.kv.clone();
+        Some(tokio::task::spawn_blocking(move || {
+            kv.set(&name, &bytes, None, Some(&etag), Some(last_modified_ms));
+        }))
     }
 }
 

@@ -2,19 +2,25 @@
 //! A failed operation is logged and answers as if the store were empty: strikes, bans and rate
 //! limits then fail open instead of failing the request.
 //!
-//! Calls run inline on the async workers: one process owns the file and commits do not fsync
-//! (WAL, synchronous NORMAL), so a call is short. The exception is a WAL checkpoint, which does
-//! fsync, briefly, on the thread of the call that triggered it.
+//! Rate counters and bans live in memory, with the table as their saved copy. `get` has its own
+//! connection, so it waits for no write. One connection writes, never on an async worker:
+//! commits do not fsync (WAL, synchronous NORMAL), but a WAL checkpoint does.
 
+use std::collections::HashMap;
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use rusqlite::{Connection, OptionalExtension, Result, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, Result, params};
 
 const MAX_MS: u64 = 9_000_000_000_000_000;
 // One write holds the lock while it evicts, so it drops at most this many rows.
 const EVICT_ROWS: u32 = 10_000;
+// A client can choose its address, so the counters in memory are bounded.
+const MAX_COUNTERS: usize = 100_000;
+// A kill loses at most this much of the rate counts and of the eviction order.
+const SAVE_EVERY: Duration = Duration::from_secs(1);
 
 pub fn now_ms() -> i64 {
     let since = SystemTime::now()
@@ -34,41 +40,191 @@ pub struct KvEntry {
     pub last_modified_ms: Option<i64>,
 }
 
+#[derive(Clone, Copy)]
 pub struct Counter {
     pub count: u64,
     pub reset_at_ms: i64,
 }
 
+/// One more hit on `old`, which counts only inside its window.
+fn hit(old: Option<Counter>, window_ms: u64, now: i64) -> Counter {
+    match old {
+        Some(old) if old.reset_at_ms > now => Counter {
+            count: old.count.saturating_add(1),
+            ..old
+        },
+        _ => Counter {
+            count: 1,
+            reset_at_ms: now.saturating_add(capped(window_ms)),
+        },
+    }
+}
+
+// v1 stored counters as `{"count":N,"resetAt":MS}`.
+fn parse_counter(value: &[u8]) -> Option<Counter> {
+    let json: serde_json::Value = serde_json::from_slice(value).ok()?;
+    Some(Counter {
+        count: json["count"].as_u64()?,
+        reset_at_ms: json["resetAt"].as_i64()?,
+    })
+}
+
+struct Tally {
+    counter: Counter,
+    unsaved: bool,
+}
+
+struct Counters {
+    clients: HashMap<String, Tally>,
+    limit: usize,
+    /// A client was turned away since the last flush.
+    full: bool,
+}
+
+impl Counters {
+    /// The counters to save and the clients whose window has passed, which leave the map.
+    fn take(&mut self, now: i64) -> (Vec<(String, Counter)>, Vec<String>) {
+        let (mut unsaved, mut expired) = (Vec::new(), Vec::new());
+        self.clients.retain(|client, tally| {
+            if tally.counter.reset_at_ms <= now {
+                expired.push(client.clone());
+                return false;
+            }
+            if std::mem::take(&mut tally.unsaved) {
+                unsaved.push((client.clone(), tally.counter));
+            }
+            true
+        });
+        (unsaved, expired)
+    }
+}
+
+// A lock is only held for short work that cannot leave its data half changed.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Lock order: `writer` before any other, and none of the others while holding another.
 pub struct Kv {
-    store: Mutex<Store>,
+    writer: Mutex<Store>,
+    reader: Mutex<Connection>,
+    /// The last "last used" number handed out.
+    seq: AtomicI64,
+    /// Keys used since the last write, with their new numbers.
+    used: Mutex<HashMap<String, i64>>,
+    counters: Mutex<Counters>,
+    /// Banned clients, and when their bans end.
+    bans: Mutex<HashMap<String, i64>>,
 }
 
 struct Store {
     conn: Connection,
     max_bytes: i64,
-    seq: i64,
     total: i64,
 }
 
 impl Kv {
     pub fn open(path: &Path, max_bytes: u64) -> std::result::Result<Self, String> {
+        Self::open_with(path, max_bytes, MAX_COUNTERS)
+    }
+
+    fn open_with(
+        path: &Path,
+        max_bytes: u64,
+        max_counters: usize,
+    ) -> std::result::Result<Self, String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let store = Store::open(path, capped(max_bytes)).map_err(|e| e.to_string())?;
+        Self::load(path, capped(max_bytes), max_counters).map_err(|e| e.to_string())
+    }
+
+    fn load(path: &Path, max_bytes: i64, max_counters: usize) -> Result<Self> {
+        let (store, seq) = Store::open(path, max_bytes)?;
+        // After the writer, which creates the table.
+        let reader = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY
+                | OpenFlags::SQLITE_OPEN_URI
+                | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        let now = now_ms();
+        let clients = store.live("ratelimit:", max_counters, |value, _| {
+            let counter = parse_counter(value).filter(|c| c.reset_at_ms > now)?;
+            Some(Tally {
+                counter,
+                unsaved: false,
+            })
+        })?;
+        let bans = store.bans()?;
         Ok(Self {
-            store: Mutex::new(store),
+            writer: Mutex::new(store),
+            reader: Mutex::new(reader),
+            seq: AtomicI64::new(seq),
+            used: Mutex::default(),
+            counters: Mutex::new(Counters {
+                clients,
+                limit: max_counters,
+                full: false,
+            }),
+            bans: Mutex::new(bans),
         })
     }
 
-    fn lock(&self) -> MutexGuard<'_, Store> {
-        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    fn writer(&self) -> MutexGuard<'_, Store> {
+        lock(&self.writer)
     }
 
+    fn counters(&self) -> MutexGuard<'_, Counters> {
+        lock(&self.counters)
+    }
+
+    fn next_seq(&self) -> i64 {
+        // Wrapping: a damaged row must not be able to panic the server.
+        self.seq.fetch_add(1, Ordering::Relaxed).wrapping_add(1)
+    }
+
+    fn mark_used(&self, key: &str) {
+        let seq = self.next_seq();
+        let mut used = lock(&self.used);
+        match used.get_mut(key) {
+            Some(last) => *last = seq,
+            None => {
+                used.insert(key.to_owned(), seq);
+            }
+        }
+    }
+
+    /// One transaction on the writer. The keys used since the last one are numbered first, so that
+    /// eviction, which comes last, sees the true order.
+    fn write(&self, store: &mut Store, work: impl FnOnce(&mut Store) -> Result<()>) -> Result<()> {
+        let used = std::mem::take(&mut *lock(&self.used));
+        let written = store.transaction(|store| {
+            store.number(&used)?;
+            work(store)?;
+            store.evict()
+        });
+        if written.is_err() {
+            // Kept for the next write, unless used again since.
+            let mut newer = lock(&self.used);
+            for (key, seq) in used {
+                newer.entry(key).or_insert(seq);
+            }
+        }
+        written
+    }
+
+    /// Reads a hot entry and remembers that it was used. Never writes.
     pub fn get(&self, key: &str) -> Option<KvEntry> {
-        self.lock().get(key).unwrap_or_else(|e| failed("get", &e))
+        let found = read(&lock(&self.reader), key).unwrap_or_else(|e| failed("get", &e));
+        let Some((entry, false)) = found else {
+            return None;
+        };
+        self.mark_used(key);
+        Some(entry)
     }
 
+    /// Commits before it returns. Blocks: not for async threads.
     pub fn set(
         &self,
         key: &str,
@@ -78,26 +234,142 @@ impl Kv {
         last_modified_ms: Option<i64>,
     ) {
         let expires_at = ttl_ms.map(|ttl| now_ms().saturating_add(capped(ttl)));
-        self.lock()
-            .set(key, value, expires_at, etag, last_modified_ms)
-            .unwrap_or_else(|e| failed("set", &e));
-    }
-
-    pub fn increment(&self, key: &str, window_ms: u64) -> Counter {
-        self.lock().increment(key, window_ms).unwrap_or_else(|e| {
-            failed::<()>("increment", &e);
-            Counter {
-                count: 1,
-                reset_at_ms: now_ms().saturating_add(capped(window_ms)),
-            }
+        let mut writer = self.writer();
+        self.write(&mut writer, |store| {
+            let seq = self.next_seq();
+            store.put(key, value, expires_at, etag, last_modified_ms, seq)
         })
+        .unwrap_or_else(|e| failed("set", &e));
     }
 
-    pub fn keys_with_prefix(&self, prefix: &str) -> Vec<String> {
-        self.lock()
-            .keys_with_prefix(prefix)
-            .unwrap_or_else(|e| failed("list", &e))
+    /// Counts one request in memory.
+    pub fn count_request(&self, client: &str, window_ms: u64) -> Counter {
+        let now = now_ms();
+        let mut counters = self.counters();
+        if let Some(tally) = counters.clients.get_mut(client) {
+            tally.counter = hit(Some(tally.counter), window_ms, now);
+            tally.unsaved = true;
+            return tally.counter;
+        }
+        let counter = hit(None, window_ms, now);
+        // shortcut: a new client is not counted while the map is full. Evict the oldest window
+        // if that many clients are normal.
+        if counters.clients.len() >= counters.limit {
+            counters.full = true;
+        } else {
+            let tally = Tally {
+                counter,
+                unsaved: true,
+            };
+            counters.clients.insert(client.to_owned(), tally);
+        }
+        counter
     }
+
+    /// Counts a strike and, at `threshold`, bans. Commits before it returns. Blocks.
+    pub fn strike(&self, client: &str, window_ms: u64, threshold: u64, ban_ms: u64) {
+        let now = now_ms();
+        let until = now.saturating_add(capped(ban_ms));
+        let mut banned = false;
+        // Held until the map has the ban, so that a flush cannot reload over it.
+        let mut writer = self.writer();
+        let written = self.write(&mut writer, |store| {
+            let key = format!("strike:{client}");
+            let old = match read(&store.conn, &key)? {
+                Some((entry, false)) => parse_counter(&entry.value),
+                _ => None,
+            };
+            let strikes = hit(old, window_ms, now);
+            store.put_counter(&key, strikes, self.next_seq())?;
+            banned = strikes.count >= threshold;
+            if banned {
+                let key = format!("ban:{client}");
+                store.put(&key, &[], Some(until), None, None, self.next_seq())?;
+            }
+            Ok(())
+        });
+        match written {
+            Ok(()) if banned => {
+                lock(&self.bans).insert(client.to_owned(), until);
+            }
+            Ok(()) => {}
+            Err(e) => failed("strike", &e),
+        }
+    }
+
+    pub fn is_banned(&self, client: &str) -> bool {
+        let now = now_ms();
+        let banned = lock(&self.bans)
+            .get(client)
+            .is_some_and(|&until| until > now);
+        if banned {
+            // Keeps the row of a ban that is being enforced from being evicted.
+            self.mark_used(&format!("ban:{client}"));
+        }
+        banned
+    }
+
+    pub fn banned(&self) -> Vec<String> {
+        let now = now_ms();
+        lock(&self.bans)
+            .iter()
+            .filter(|&(_, &until)| until > now)
+            .map(|(client, _)| client.clone())
+            .collect()
+    }
+
+    /// Saves counters and "last used" updates, drops expired counters, reloads bans. Blocks.
+    pub fn flush(&self) {
+        let mut writer = self.writer();
+        let (unsaved, expired, full) = {
+            let mut counters = self.counters();
+            let (unsaved, expired) = counters.take(now_ms());
+            let full = std::mem::take(&mut counters.full).then_some(counters.limit);
+            (unsaved, expired, full)
+        };
+        if let Some(limit) = full {
+            tracing::warn!(target: "kv", "{limit} clients are counted, others are not rate limited until some expire");
+        }
+        let saved = self.write(&mut writer, |store| {
+            for (client, counter) in &unsaved {
+                let key = format!("ratelimit:{client}");
+                store.put_counter(&key, *counter, self.next_seq())?;
+            }
+            for client in &expired {
+                store.delete(&format!("ratelimit:{client}"))?;
+            }
+            Ok(())
+        });
+        if let Err(e) = saved {
+            failed::<()>("save", &e);
+            let mut counters = self.counters();
+            for (client, _) in &unsaved {
+                if let Some(tally) = counters.clients.get_mut(client) {
+                    tally.unsaved = true;
+                }
+            }
+        }
+        match writer.bans() {
+            Ok(bans) => *lock(&self.bans) = bans,
+            Err(e) => failed("reload bans", &e),
+        }
+    }
+}
+
+/// Flushes once a second until the last `Arc` is gone.
+pub fn keep_saved(kv: &Arc<Kv>) -> std::io::Result<()> {
+    let kv = Arc::downgrade(kv);
+    // A thread of its own: a flush blocks.
+    std::thread::Builder::new()
+        .name("kv-save".to_owned())
+        .spawn(move || {
+            loop {
+                std::thread::sleep(SAVE_EVERY);
+                let Some(kv) = kv.upgrade() else { break };
+                kv.flush();
+            }
+        })?;
+    Ok(())
 }
 
 fn failed<T: Default>(op: &str, e: &rusqlite::Error) -> T {
@@ -105,8 +377,24 @@ fn failed<T: Default>(op: &str, e: &rusqlite::Error) -> T {
     T::default()
 }
 
+/// The entry and whether it has expired.
+fn read(conn: &Connection, key: &str) -> Result<Option<(KvEntry, bool)>> {
+    conn.prepare_cached("SELECT value, etag, last_modified, expires_at FROM kv WHERE key = ?1")?
+        .query_row([key], |r| {
+            let expires_at: Option<i64> = r.get(3)?;
+            let entry = KvEntry {
+                value: r.get(0)?,
+                etag: r.get(1)?,
+                last_modified_ms: r.get(2)?,
+            };
+            Ok((entry, expires_at.is_some_and(|at| at <= now_ms())))
+        })
+        .optional()
+}
+
 impl Store {
-    fn open(path: &Path, max_bytes: i64) -> Result<Self> {
+    /// The store, and the highest "last used" number in it.
+    fn open(path: &Path, max_bytes: i64) -> Result<(Self, i64)> {
         let conn = Connection::open(path)?;
         conn.busy_timeout(Duration::from_secs(5))?;
         // The index keeps eviction from reading every row, blobs included.
@@ -121,49 +409,77 @@ impl Store {
             [],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
-        Ok(Self {
+        let store = Self {
             conn,
             max_bytes,
-            seq,
             total,
+        };
+        Ok((store, seq))
+    }
+
+    /// All of `work` or none of it.
+    fn transaction(&mut self, work: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
+        let total = self.total;
+        // Takes the write lock now, so that the busy timeout applies to it.
+        self.conn.execute_batch("BEGIN IMMEDIATE")?;
+        let done = work(self).and_then(|()| self.conn.execute_batch("COMMIT"));
+        if done.is_err() {
+            self.total = total;
+            // Some errors have rolled back by themselves.
+            if !self.conn.is_autocommit()
+                && let Err(e) = self.conn.execute_batch("ROLLBACK")
+            {
+                failed::<()>("rollback", &e);
+            }
+        }
+        done
+    }
+
+    /// The unexpired rows whose key starts with `prefix`, by the rest of the key. A row that does
+    /// not parse, as a hand edit can leave, is skipped.
+    fn live<T>(
+        &self,
+        prefix: &str,
+        limit: usize,
+        parse: impl Fn(&[u8], Option<i64>) -> Option<T>,
+    ) -> Result<HashMap<String, T>> {
+        // A key range, not LIKE, so `_` and `%` stay literal. No key holds U+10FFFF after it.
+        let high = format!("{prefix}\u{10ffff}");
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let mut select = self.conn.prepare_cached(
+            "SELECT key, expires_at, value FROM kv WHERE key >= ?1 AND key < ?2 AND (expires_at IS NULL OR expires_at > ?3) LIMIT ?4",
+        )?;
+        let mut rows = select.query(params![prefix, high, now_ms(), limit])?;
+        let mut live = HashMap::new();
+        while let Some(row) = rows.next()? {
+            let (Ok(key), Ok(expires_at)) = (row.get::<_, String>(0), row.get(1)) else {
+                continue;
+            };
+            let value = row.get_ref(2)?.as_bytes().unwrap_or_default();
+            if let Some(rest) = key.strip_prefix(prefix)
+                && let Some(parsed) = parse(value, expires_at)
+            {
+                live.insert(rest.to_owned(), parsed);
+            }
+        }
+        Ok(live)
+    }
+
+    fn bans(&self) -> Result<HashMap<String, i64>> {
+        self.live("ban:", usize::MAX, |_, until| {
+            Some(until.unwrap_or(i64::MAX))
         })
     }
 
-    fn next_seq(&mut self) -> i64 {
-        // Wrapping: a damaged row must not be able to panic the server.
-        self.seq = self.seq.wrapping_add(1);
-        self.seq
-    }
-
-    // The entry and whether it has expired, without touching its LRU position.
-    fn read(&self, key: &str) -> Result<Option<(KvEntry, bool)>> {
-        self.conn
-            .prepare_cached("SELECT value, etag, last_modified, expires_at FROM kv WHERE key = ?1")?
-            .query_row([key], |r| {
-                let expires_at: Option<i64> = r.get(3)?;
-                let entry = KvEntry {
-                    value: r.get(0)?,
-                    etag: r.get(1)?,
-                    last_modified_ms: r.get(2)?,
-                };
-                Ok((entry, expires_at.is_some_and(|at| at <= now_ms())))
-            })
-            .optional()
-    }
-
-    fn get(&mut self, key: &str) -> Result<Option<KvEntry>> {
-        let Some((entry, expired)) = self.read(key)? else {
-            return Ok(None);
-        };
-        if expired {
-            self.delete(key)?;
-            return Ok(None);
+    fn number(&self, used: &HashMap<String, i64>) -> Result<()> {
+        // MAX: a write may have numbered the row anew after the use was noted.
+        let mut update = self.conn.prepare_cached(
+            "UPDATE kv SET last_used_seq = MAX(last_used_seq, ?1) WHERE key = ?2",
+        )?;
+        for (key, seq) in used {
+            update.execute(params![seq, key])?;
         }
-        let seq = self.next_seq();
-        self.conn
-            .prepare_cached("UPDATE kv SET last_used_seq = ?1 WHERE key = ?2")?
-            .execute(params![seq, key])?;
-        Ok(Some(entry))
+        Ok(())
     }
 
     fn delete(&mut self, key: &str) -> Result<()> {
@@ -176,13 +492,14 @@ impl Store {
         Ok(())
     }
 
-    fn set(
+    fn put(
         &mut self,
         key: &str,
         value: &[u8],
         expires_at: Option<i64>,
         etag: Option<&str>,
         last_modified_ms: Option<i64>,
+        seq: i64,
     ) -> Result<()> {
         let old: Option<i64> = self
             .conn
@@ -190,14 +507,19 @@ impl Store {
             .query_row([key], |r| r.get(0))
             .optional()?;
         let size = i64::try_from(value.len()).unwrap_or(i64::MAX);
-        let seq = self.next_seq();
         self.conn
             .prepare_cached(
                 "INSERT INTO kv (key, value, size, etag, last_modified, expires_at, last_used_seq) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT(key) DO UPDATE SET value = excluded.value, size = excluded.size, etag = excluded.etag, last_modified = excluded.last_modified, expires_at = excluded.expires_at, last_used_seq = excluded.last_used_seq",
             )?
             .execute(params![key, value, size, etag, last_modified_ms, expires_at, seq])?;
         self.total = self.total.saturating_add(size - old.unwrap_or(0));
-        self.evict()
+        Ok(())
+    }
+
+    fn put_counter(&mut self, key: &str, counter: Counter, seq: i64) -> Result<()> {
+        let (count, reset_at_ms) = (counter.count, counter.reset_at_ms);
+        let json = format!("{{\"count\":{count},\"resetAt\":{reset_at_ms}}}");
+        self.put(key, json.as_bytes(), Some(reset_at_ms), None, None, seq)
     }
 
     // shortcut: over EVICT_ROWS the store stays above `max_bytes` until later writes catch up.
@@ -222,7 +544,6 @@ impl Store {
             }
         }
         let Some(cut) = cut else { return Ok(()) };
-        // One statement, so one transaction.
         let mut delete = self
             .conn
             .prepare_cached("DELETE FROM kv WHERE last_used_seq <= ?1 RETURNING size")?;
@@ -233,56 +554,43 @@ impl Store {
         self.total = self.total.saturating_sub(freed);
         Ok(())
     }
-
-    fn increment(&mut self, key: &str, window_ms: u64) -> Result<Counter> {
-        let now = now_ms();
-        let mut next = Counter {
-            count: 1,
-            reset_at_ms: now.saturating_add(capped(window_ms)),
-        };
-        // v1 stored counters as `{"count":N,"resetAt":MS}`.
-        if let Some((entry, false)) = self.read(key)?
-            && let Ok(json) = serde_json::from_slice::<serde_json::Value>(&entry.value)
-            && let (Some(count), Some(reset_at_ms)) =
-                (json["count"].as_u64(), json["resetAt"].as_i64())
-            && reset_at_ms > now
-        {
-            next = Counter {
-                count: count.saturating_add(1),
-                reset_at_ms,
-            };
-        }
-        let json = format!(
-            "{{\"count\":{},\"resetAt\":{}}}",
-            next.count, next.reset_at_ms
-        );
-        self.set(key, json.as_bytes(), Some(next.reset_at_ms), None, None)?;
-        Ok(next)
-    }
-
-    fn keys_with_prefix(&self, prefix: &str) -> Result<Vec<String>> {
-        // A key range, not LIKE, so `_` and `%` stay literal. No key holds U+10FFFF after it.
-        let high = format!("{prefix}\u{10ffff}");
-        self.conn
-            .prepare_cached(
-                "SELECT key FROM kv WHERE key >= ?1 AND key < ?2 AND (expires_at IS NULL OR expires_at > ?3)",
-            )?
-            .query_map(params![prefix, high, now_ms()], |r| r.get(0))?
-            .collect()
-    }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+    use std::sync::atomic::AtomicBool;
+
     use super::*;
 
-    fn open(name: &str, max: u64) -> Kv {
-        Kv::open(&crate::test_dir(name).join("sub/kv.db"), max).expect("kv")
+    fn open(name: &str, max: u64) -> (Kv, PathBuf) {
+        let path = crate::test_dir(name).join("sub/kv.db");
+        (Kv::open(&path, max).expect("kv"), path)
+    }
+
+    // A second process, as far as SQLite can tell.
+    fn other(path: &Path) -> Connection {
+        Connection::open(path).expect("connection")
+    }
+
+    fn stored(conn: &Connection, key: &str) -> Option<String> {
+        conn.query_row(
+            "SELECT CAST(value AS TEXT) FROM kv WHERE key = ?1",
+            [key],
+            |r| r.get(0),
+        )
+        .optional()
+        .expect("row")
+    }
+
+    fn counter_row(counter: Counter) -> String {
+        let (count, reset_at_ms) = (counter.count, counter.reset_at_ms);
+        format!("{{\"count\":{count},\"resetAt\":{reset_at_ms}}}")
     }
 
     #[test]
     fn get_set_and_expiry() {
-        let kv = open("kv-get", 1_000_000);
+        let (kv, _) = open("kv-get", 1_000_000);
         assert!(kv.get("missing").is_none());
         kv.set("a", b"hello", None, Some("\"abc\""), Some(7));
         let entry = kv.get("a").expect("entry");
@@ -294,6 +602,190 @@ mod tests {
     }
 
     #[test]
+    fn a_hit_writes_nothing() {
+        let (kv, path) = open("kv-hit", 1_000_000);
+        kv.set("a", b"hello", None, None, None);
+        let conn = other(&path);
+        // Changes when another connection commits.
+        let version = || -> i64 {
+            conn.query_row("PRAGMA data_version", [], |r| r.get(0))
+                .expect("version")
+        };
+        let before = version();
+        for _ in 0..1000 {
+            assert!(kv.get("a").is_some());
+            kv.count_request("c", 60_000);
+        }
+        assert_eq!(version(), before);
+        kv.flush();
+        assert_ne!(version(), before);
+    }
+
+    #[test]
+    fn counts_survive_a_flush_and_reopen() {
+        let (kv, path) = open("kv-count", 1_000_000);
+        assert_eq!(kv.count_request("c", 60_000).count, 1);
+        let second = kv.count_request("c", 60_000);
+        assert_eq!(second.count, 2);
+        assert_eq!(kv.count_request("z", 0).count, 1);
+        assert_eq!(kv.count_request("z", 60_000).count, 1);
+        kv.flush();
+        let row = stored(&other(&path), "ratelimit:c");
+        assert_eq!(row, Some(counter_row(second)));
+        drop(kv);
+        let kv = Kv::open(&path, 1_000_000).expect("kv");
+        let third = kv.count_request("c", 60_000);
+        assert_eq!((third.count, third.reset_at_ms), (3, second.reset_at_ms));
+    }
+
+    #[test]
+    fn parallel_requests_are_all_counted() {
+        let (kv, path) = open("kv-parallel", 1_000_000);
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                while !done.load(Ordering::Relaxed) {
+                    kv.flush();
+                }
+            });
+            let workers: Vec<_> = (0..8)
+                .map(|_| {
+                    scope.spawn(|| {
+                        for _ in 0..1000 {
+                            kv.count_request("c", 60_000);
+                        }
+                    })
+                })
+                .collect();
+            for worker in workers {
+                worker.join().expect("worker");
+            }
+            done.store(true, Ordering::Relaxed);
+        });
+        let counter = kv.counters().clients["c"].counter;
+        assert_eq!(counter.count, 8000);
+        kv.flush();
+        let row = stored(&other(&path), "ratelimit:c");
+        assert_eq!(row, Some(counter_row(counter)));
+    }
+
+    #[test]
+    fn the_saving_thread_flushes_by_itself() {
+        let (kv, path) = open("kv-thread", 1_000_000);
+        let kv = Arc::new(kv);
+        keep_saved(&kv).expect("thread");
+        kv.count_request("c", 60_000);
+        let conn = other(&path);
+        let waiting = std::time::Instant::now();
+        while stored(&conn, "ratelimit:c").is_none() {
+            assert!(waiting.elapsed() < Duration::from_secs(10), "never saved");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    #[test]
+    fn a_ban_edited_in_the_table_takes_effect_on_flush() {
+        let (kv, path) = open("kv-ban-edit", 1_000_000);
+        let conn = other(&path);
+        for (key, expires_at) in [("ban:1.2.3.4", now_ms() + 60_000), ("ban:5.6.7.8", 1)] {
+            conn.execute(
+                "INSERT INTO kv (key, value, size, expires_at, last_used_seq) VALUES (?1, '', 0, ?2, 0)",
+                params![key, expires_at],
+            )
+            .expect("insert");
+        }
+        assert!(!kv.is_banned("1.2.3.4"));
+        kv.flush();
+        assert!(kv.is_banned("1.2.3.4"));
+        assert!(!kv.is_banned("5.6.7.8"));
+        assert_eq!(kv.banned(), ["1.2.3.4"]);
+        conn.execute("DELETE FROM kv WHERE key = 'ban:1.2.3.4'", [])
+            .expect("delete");
+        kv.flush();
+        assert!(!kv.is_banned("1.2.3.4"));
+    }
+
+    #[test]
+    fn strikes_and_bans_are_saved_at_once() {
+        let (kv, path) = open("kv-strike", 1_000_000);
+        let conn = other(&path);
+        kv.strike("c", 60_000, 2, 60_000);
+        let strike = stored(&conn, "strike:c").expect("strike");
+        assert!(strike.starts_with("{\"count\":1,"), "{strike}");
+        assert!(!kv.is_banned("c"));
+        assert_eq!(stored(&conn, "ban:c"), None);
+        kv.strike("c", 60_000, 2, 60_000);
+        assert!(kv.is_banned("c"));
+        assert!(stored(&conn, "ban:c").is_some());
+        drop(kv);
+        assert!(Kv::open(&path, 1_000_000).expect("kv").is_banned("c"));
+    }
+
+    // Eviction goes by last use, and a ban that is being enforced is in use.
+    #[test]
+    fn an_enforced_ban_is_not_evicted() {
+        let (kv, _) = open("kv-ban-lru", 100);
+        kv.strike("c", 60_000, 1, 60_000);
+        for i in 0..20 {
+            assert!(kv.is_banned("c"), "{i}");
+            kv.set(&i.to_string(), &[0; 20], None, None, None);
+            kv.flush();
+        }
+    }
+
+    #[test]
+    fn a_full_counter_map_stays_bounded_and_keeps_images() {
+        let path = crate::test_dir("kv-flood").join("kv.db");
+        let kv = Kv::open_with(&path, 10_000, 3).expect("kv");
+        kv.set("image", &[0; 1000], None, None, None);
+        for i in 0..1000 {
+            assert_eq!(kv.count_request(&format!("c{i}"), 60_000).count, 1);
+        }
+        assert_eq!(kv.counters().clients.len(), 3);
+        assert_eq!(kv.count_request("c0", 60_000).count, 2);
+        kv.flush();
+        assert!(kv.get("image").is_some());
+        let rows: i64 = other(&path)
+            .query_row("SELECT COUNT(*) FROM kv", [], |r| r.get(0))
+            .expect("count");
+        assert_eq!(rows, 4);
+    }
+
+    #[test]
+    fn expired_counters_leave_memory_and_table() {
+        let (kv, path) = open("kv-expired", 1_000_000);
+        kv.count_request("short", 200);
+        kv.count_request("long", 60_000);
+        kv.flush();
+        std::thread::sleep(Duration::from_millis(250));
+        kv.flush();
+        let clients: Vec<String> = kv.counters().clients.keys().cloned().collect();
+        assert_eq!(clients, ["long"]);
+        let conn = other(&path);
+        assert_eq!(stored(&conn, "ratelimit:short"), None);
+        assert!(stored(&conn, "ratelimit:long").is_some());
+    }
+
+    #[test]
+    fn a_failed_flush_keeps_the_counts() {
+        let (kv, path) = open("kv-locked", 1_000_000);
+        kv.set("a", b"hello", None, None, None);
+        kv.writer()
+            .conn
+            .busy_timeout(Duration::from_millis(10))
+            .expect("timeout");
+        let conn = other(&path);
+        conn.execute_batch("BEGIN IMMEDIATE").expect("lock");
+        let counter = kv.count_request("c", 60_000);
+        assert!(kv.get("a").is_some(), "a locked store still answers");
+        kv.flush();
+        conn.execute_batch("ROLLBACK").expect("unlock");
+        assert_eq!(stored(&conn, "ratelimit:c"), None);
+        kv.flush();
+        assert_eq!(stored(&conn, "ratelimit:c"), Some(counter_row(counter)));
+    }
+
+    #[test]
     fn evicts_least_recently_used_across_reopen() {
         let path = crate::test_dir("kv-lru").join("kv.db");
         let ten = [0u8; 10];
@@ -302,6 +794,7 @@ mod tests {
             kv.set(key, &ten, None, None, None);
         }
         assert!(kv.get("a").is_some());
+        kv.flush();
         drop(kv);
         let kv = Kv::open(&path, 30).expect("kv");
         kv.set("d", &ten, None, None, None);
@@ -313,51 +806,25 @@ mod tests {
 
     #[test]
     fn one_write_evicts_a_bounded_number_of_rows() {
-        let kv = open("kv-bounded", 100_000);
+        let (kv, _) = open("kv-bounded", 100_000);
         for i in 0..25_000 {
             kv.set(&format!("r{i}"), b"1234", None, None, None);
         }
-        let rows = || -> i64 {
-            let store = kv.lock();
-            let count = store
-                .conn
-                .query_row("SELECT COUNT(*) FROM kv", [], |r| r.get(0));
-            count.expect("count")
+        let count = |condition: &str| -> i64 {
+            let sql = format!("SELECT COUNT(*) FROM kv WHERE {condition}");
+            let store = kv.writer();
+            store.conn.query_row(&sql, [], |r| r.get(0)).expect("count")
         };
         // Making room takes all 25 000; one write takes only its share.
         kv.set("big", &vec![0; 100_000], None, None, None);
-        assert_eq!(rows(), 15_001);
-        // The oldest went. Listing, unlike `get`, leaves the LRU order alone.
-        let keys = kv.keys_with_prefix("r");
-        assert!(!keys.contains(&"r9999".into()) && keys.contains(&"r10000".into()));
+        assert_eq!(count("1"), 15_001);
+        // The oldest went.
+        assert_eq!(count("key = 'r9999'"), 0);
+        assert_eq!(count("key = 'r10000'"), 1);
         // Later writes drain the rest.
         kv.set("next", b"", None, None, None);
         kv.set("next", b"", None, None, None);
-        assert_eq!(rows(), 2);
+        assert_eq!(count("1"), 2);
         assert_eq!(kv.get("big").map(|e| e.value.len()), Some(100_000));
-    }
-
-    #[test]
-    fn increments_count_inside_a_window() {
-        let kv = open("kv-inc", 1_000_000);
-        assert_eq!(kv.increment("h", 60_000).count, 1);
-        let second = kv.increment("h", 60_000);
-        assert_eq!(second.count, 2);
-        assert_eq!(
-            kv.get("h").expect("counter").value,
-            format!("{{\"count\":2,\"resetAt\":{}}}", second.reset_at_ms).into_bytes()
-        );
-        assert_eq!(kv.increment("z", 0).count, 1);
-        assert_eq!(kv.increment("z", 60_000).count, 1);
-    }
-
-    #[test]
-    fn prefix_search_is_literal_and_skips_expired() {
-        let kv = open("kv-prefix", 1_000_000);
-        for key in ["a_%:1", "a_%:2", "abc:3", "A_%:4"] {
-            kv.set(key, b"1", None, None, None);
-        }
-        kv.set("a_%:gone", b"1", Some(0), None, None);
-        assert_eq!(kv.keys_with_prefix("a_%:"), ["a_%:1", "a_%:2"]);
     }
 }

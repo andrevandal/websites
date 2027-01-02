@@ -73,7 +73,7 @@ Decisions:
 
 Steps:
 
-- [ ] Write failing unit tests in `kv.rs`:
+- [x] Write failing unit tests in `kv.rs`:
   - `a_hit_writes_nothing`: after 1,000 `get` and `count_request` calls, `PRAGMA data_version` on another connection has not changed; after `flush` it has.
   - `counts_survive_a_flush_and_reopen`, with the exact stored JSON and the same `resetAt`.
   - `parallel_requests_are_all_counted`: 8 threads, 1,000 calls each, one client, while another thread flushes; the count ends at 8,000, and so does the saved row after a last flush.
@@ -83,11 +83,11 @@ Steps:
   - `expired_counters_leave_memory_and_table`.
   - `a_failed_flush_keeps_the_counts`: another connection holds a write lock; use a short busy timeout for the test.
   - Keep the existing tests for expiry, eviction order across a reopen, and the bounded eviction; adapt their calls.
-- [ ] Run them, see them fail, implement, see them pass.
-- [ ] Update `security.rs`, `cache.rs`, `app.rs`, `server.rs` and their tests.
-- [ ] Add contract tests: rate counts survive `docker stop` and a new container on the same volume; a ban and a cached transform survive `docker kill`.
-- [ ] Update the README sections on bot defense, caching and shutdown.
-- [ ] Commit: `perf(images): serve cached images without database writes`.
+- [x] Run them, see them fail, implement, see them pass.
+- [x] Update `security.rs`, `cache.rs`, `app.rs`, `server.rs` and their tests.
+- [x] Add contract tests: rate counts survive `docker stop` and a new container on the same volume; a ban and a cached transform survive `docker kill`.
+- [x] Update the README sections on bot defense, caching and shutdown.
+- [x] Commit: `perf(images): serve cached images without database writes`.
 
 ## Task 2: access log on its own thread
 

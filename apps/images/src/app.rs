@@ -21,7 +21,7 @@ use tokio_util::io::ReaderStream;
 use crate::cache::{Cache, Entry};
 use crate::config::Config;
 use crate::jobs::{self, Cpu, Job, Jobs};
-use crate::kv::Kv;
+use crate::kv::{self, Kv};
 use crate::riapi::{self, format_name};
 use crate::security::{self, RATE_LIMIT_BODY};
 use crate::source::{self, Fetcher, Location, Payload, Source};
@@ -63,11 +63,19 @@ impl App {
         self.cache.flush().await;
     }
 
+    /// Saves the rate counts and the "last used" order.
+    pub async fn save(&self) {
+        let kv = self.kv.clone();
+        // A panic in it has been reported by the panic hook.
+        let _ = tokio::task::spawn_blocking(move || kv.flush()).await;
+    }
+
     pub fn new(config: Config) -> Result<Self, String> {
         let kv = Arc::new(
             Kv::open(config.kv_path.as_ref(), config.kv_max_bytes)
                 .map_err(|e| format!("cannot open {}: {e}", config.kv_path))?,
         );
+        kv::keep_saved(&kv).map_err(|e| format!("cannot start the thread that saves: {e}"))?;
         let client = |e: reqwest::Error| format!("cannot build the HTTP client: {e}");
         Ok(Self {
             cache: Arc::new(Cache::new(kv.clone(), &config).map_err(client)?),
@@ -441,14 +449,14 @@ async fn gated(app: &App, peer: IpAddr, path: &str, query: &str, headers: &Heade
         forwarded_for,
         &app.config,
     );
-    if security::is_banned(&app.kv, &ip) {
+    if app.kv.is_banned(&ip) {
         return error(StatusCode::FORBIDDEN, "Forbidden");
     }
     let rate = security::rate_limit(&app.kv, &ip, &app.config);
     let mut response = if rate.limited {
         reply(StatusCode::TOO_MANY_REQUESTS, TEXT, RATE_LIMIT_BODY)
     } else if security::is_blocked_path(path) {
-        security::record_strike(&app.kv, &ip, &app.config);
+        security::record_strike(&app.kv, &ip, &app.config).await;
         error(StatusCode::NOT_FOUND, "Not Found")
     } else {
         image(app, path.strip_prefix('/').unwrap_or(path), query, headers).await
@@ -521,7 +529,7 @@ mod tests {
         for _ in 0..app.config.ban_strike_threshold {
             gated(&app, proxy, "/.env", "", &headers).await;
         }
-        assert!(security::is_banned(&app.kv, "203.0.113.7"));
+        assert!(app.kv.is_banned("203.0.113.7"));
         assert!(!security::proxy_banned(&app.kv, &app.config));
     }
 
