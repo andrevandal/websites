@@ -34,6 +34,8 @@ const TEXT: &str = "text/plain; charset=UTF-8";
 const MAX_WAITING_REQUESTS: usize = 64;
 // Each deep probe fetches and decodes a real image, so its answer is reused for a while.
 const DEEP_HEALTH_TTL: Duration = Duration::from_secs(15);
+// The log's buffer is bounded in lines only, and a client chooses the length of its path.
+const LOGGED_PATH_BYTES: usize = 2048;
 
 /// The socket address a connection came from, IPv4-mapped addresses unmapped.
 #[derive(Clone, Copy)]
@@ -501,7 +503,7 @@ pub async fn handle(
         target: "http",
         "{} {} ({}ms)",
         response.status().as_u16(),
-        path.escape_debug(),
+        path[..path.floor_char_boundary(LOGGED_PATH_BYTES)].escape_debug(),
         started.elapsed().as_millis()
     );
     response

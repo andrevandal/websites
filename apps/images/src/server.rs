@@ -20,9 +20,11 @@ use crate::app::{self, App, Peer};
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
 // A client that takes no byte of its response for this long is dropped.
 const WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(30);
-/// With the last save and `main`'s half second for the runtime, the exit takes about 9 seconds:
+// A `kv.db` that another process has locked must not keep this one past `docker stop`.
+const SAVE_TIMEOUT: Duration = Duration::from_millis(500);
+/// With `SAVE_TIMEOUT` and `main`'s half second for the runtime, the exit takes at most 9 seconds:
 /// `docker stop` kills after 10.
-const SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(8500);
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_millis(8000);
 
 async fn listen(port: u16) -> io::Result<TcpListener> {
     // Linux's `[::]` also takes IPv4 unless the host sets net.ipv6.bindv6only.
@@ -87,6 +89,11 @@ pub async fn serve(app: Arc<App>) -> io::Result<()> {
     })
     .await;
     // Here, so that it also runs when the time above ran out.
-    app.save().await;
+    if tokio::time::timeout(SAVE_TIMEOUT, app.save())
+        .await
+        .is_err()
+    {
+        tracing::warn!(target: "app", "the last save did not finish in time");
+    }
     Ok(())
 }
