@@ -1,7 +1,7 @@
 //! Client address, probe blocklist, strikes, bans and the per-client rate limit.
 
 use std::net::IpAddr;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use crate::config::Config;
 use crate::kv::{Kv, now_ms};
@@ -150,28 +150,22 @@ pub fn is_blocked_path(path: &str) -> bool {
     false
 }
 
-pub fn is_banned(kv: &Kv, ip: &str) -> bool {
-    kv.get(&format!("ban:{ip}")).is_some()
-}
-
-pub fn record_strike(kv: &Kv, ip: &str, config: &Config) {
-    let strikes = kv.increment(&format!("strike:{ip}"), config.ban_strike_window_ms);
-    if strikes.count >= config.ban_strike_threshold {
-        kv.set(
-            &format!("ban:{ip}"),
-            &[],
-            Some(config.ban_duration_ms),
-            None,
-            None,
-        );
-    }
+/// The strike, and any ban, are saved when this returns.
+pub async fn record_strike(kv: &Arc<Kv>, ip: &str, config: &Config) {
+    let ip = ip.to_owned();
+    let (window_ms, threshold) = (config.ban_strike_window_ms, config.ban_strike_threshold);
+    let ban_ms = config.ban_duration_ms;
+    // A panic in it has been reported by the panic hook.
+    let _ = kv
+        .spawn_write(move |kv| kv.strike(&ip, window_ms, threshold, ban_ms))
+        .await;
 }
 
 /// Whether an active ban covers a private or trusted-proxy address.
 pub fn proxy_banned(kv: &Kv, config: &Config) -> bool {
-    kv.keys_with_prefix("ban:")
+    kv.banned()
         .iter()
-        .filter_map(|key| key.strip_prefix("ban:")?.parse::<IpAddr>().ok())
+        .filter_map(|client| client.parse::<IpAddr>().ok())
         .any(|ip| within(ip, &config.trusted_proxy_cidrs) || within(ip, &PRIVATE))
 }
 
@@ -185,7 +179,7 @@ pub struct RateDecision {
 
 /// Counts one hit for `ip`.
 pub fn rate_limit(kv: &Kv, ip: &str, config: &Config) -> RateDecision {
-    let hits = kv.increment(&format!("ratelimit:{ip}"), config.rate_limit_window_ms);
+    let hits = kv.count_request(ip, config.rate_limit_window_ms);
     let left_ms = hits
         .reset_at_ms
         .saturating_sub(now_ms())
@@ -222,6 +216,8 @@ impl RateDecision {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
     use crate::config::test_config;
 
@@ -302,17 +298,52 @@ mod tests {
     }
 
     #[test]
-    fn strikes_ban_and_rate_limit_counts() {
+    fn waiting_strikes_leave_the_blocking_pool_free() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(10)
+            .enable_all()
+            .build()
+            .expect("runtime");
+        let path = crate::test_dir("strike-pool").join("kv.db");
+        let kv = Arc::new(Kv::open(&path, 1_000_000).expect("kv"));
+        let config = test_config(&[("BAN_STRIKE_THRESHOLD", "100")]);
+        let other = rusqlite::Connection::open(&path).expect("connection");
+        other.execute_batch("BEGIN IMMEDIATE").expect("lock");
+        runtime.block_on(async {
+            // More strikes than threads, and each client leaves while its strike waits.
+            for _ in 0..40 {
+                let strike = record_strike(&kv, "c", &config);
+                let left = tokio::time::timeout(Duration::from_millis(1), strike).await;
+                assert!(left.is_err());
+            }
+            let free = tokio::task::spawn_blocking(|| ());
+            let free = tokio::time::timeout(Duration::from_secs(2), free).await;
+            assert!(free.is_ok(), "no blocking thread is left");
+            other.execute_batch("ROLLBACK").expect("unlock");
+            // Every strike still counts.
+            let counted = async {
+                let count = "SELECT json_extract(CAST(value AS TEXT), '$.count') FROM kv WHERE key = 'strike:c'";
+                while other.query_row(count, [], |r| r.get::<_, i64>(0)) != Ok(40) {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            };
+            let counted = tokio::time::timeout(Duration::from_secs(10), counted).await;
+            assert!(counted.is_ok(), "a strike was lost");
+        });
+    }
+
+    #[tokio::test]
+    async fn strikes_ban_and_rate_limit_counts() {
         let dir = crate::test_dir("security");
-        let kv = Kv::open(&dir.join("kv.db"), 1_000_000).expect("kv");
+        let kv = Arc::new(Kv::open(&dir.join("kv.db"), 1_000_000).expect("kv"));
         let config = test_config(&[("BAN_STRIKE_THRESHOLD", "2"), ("RATE_LIMIT_MAX", "1")]);
-        record_strike(&kv, "203.0.113.1", &config);
-        assert!(!is_banned(&kv, "203.0.113.1"));
-        record_strike(&kv, "203.0.113.1", &config);
-        assert!(is_banned(&kv, "203.0.113.1"));
+        record_strike(&kv, "203.0.113.1", &config).await;
+        assert!(!kv.is_banned("203.0.113.1"));
+        record_strike(&kv, "203.0.113.1", &config).await;
+        assert!(kv.is_banned("203.0.113.1"));
         assert!(!proxy_banned(&kv, &config));
-        record_strike(&kv, "10.0.0.1", &config);
-        record_strike(&kv, "10.0.0.1", &config);
+        record_strike(&kv, "10.0.0.1", &config).await;
+        record_strike(&kv, "10.0.0.1", &config).await;
         assert!(proxy_banned(&kv, &config));
         let first = rate_limit(&kv, "a", &config);
         assert!(!first.limited && first.remaining == 0 && first.reset_seconds > 0);

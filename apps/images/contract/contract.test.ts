@@ -1161,6 +1161,8 @@ describe("bans", () => {
       )
     )
     await strike(first, "203.0.113.40", 3)
+    // No chance to save anything: both must be committed already.
+    await docker("kill", first.name)
     await removeContainer(first.name)
 
     const second = await startApp("persist", options)
@@ -1366,6 +1368,39 @@ describe("rate limit", () => {
 
     expect(statuses).toEqual([404, 404, 404, 404, 404, 429])
   })
+
+  // v1 had no SIGTERM handler.
+  test.skipIf(VERSION === "v1")(
+    "counts survive docker stop and a new container",
+    async () => {
+      const options = appOptions({ RATE_LIMIT_MAX: "5" })
+      options.mounts.push(`${await createVolume("rate-kv")}:/data/kv`)
+      const remaining = async (container: Container) =>
+        (await get(container, "/_/nofile.jpg")).headers.get(
+          "ratelimit-remaining"
+        )
+
+      const first = await startApp("rate-first", options)
+
+      expect(await remaining(first)).toBe("4")
+      expect(await remaining(first)).toBe("3")
+
+      await docker("stop", "-t", "10", first.name)
+
+      // Written by the log's own thread, which the exit waits for.
+      expect(await docker("logs", first.name)).toContain(
+        "Stopping: finishing open requests"
+      )
+
+      await removeContainer(first.name)
+
+      const second = await startApp("rate-second", options)
+
+      expect(await remaining(second)).toBe("2")
+
+      await removeContainer(second.name)
+    }
+  )
 
   test("trusts CF-Connecting-IP only behind a Cloudflare hop", async () => {
     const viaCloudflare = (ip: string) => ({
