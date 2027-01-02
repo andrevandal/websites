@@ -15,10 +15,10 @@
 # release-please cut a release, so a dependency bump never ships a site by
 # itself; commitlint (conventional config) has no scope-enum, so `deps` passes.
 #
+# Cargo and docker cover the image service (apps/images), whose Rust toolchain
+# is pinned only by the tags in docker/images.Dockerfile.
+#
 # Not covered, on purpose:
-# - docker: docker/images.Dockerfile pins oven/bun to the same version as
-#   .prototools and `packageManager`. Dependabot would bump only the Dockerfile
-#   and leave the three out of step. Bump all three together by hand.
 # - .prototools (node, moon, bun, proto): no Dependabot ecosystem reads it.
 version: 2
 updates:
@@ -55,9 +55,6 @@ updates:
       # range widens.
       - dependency-name: "@libsql/client"
         versions: [">=0.9.0"]
-      # hono-rate-limiter peers hono ^4; see #33.
-      - dependency-name: "hono"
-        update-types: ["version-update:semver-major"]
       # TypeScript 7 is blocked by the peers of @astrojs/check, @astrojs/svelte
       # and typescript-eslint; see #33.
       - dependency-name: "typescript"
@@ -68,8 +65,8 @@ updates:
     # before the catch-all. Every group takes minor and patch only: a major
     # matches no group and arrives as its own PR for a separate review.
     # For 0.x packages Dependabot treats 0.23 -> 0.24 as a minor, so breaking
-    # releases of tsdown, oxfmt, publint, cnfast, hono-rate-limiter and
-    # @hono/valibot-validator land inside groups; read those PRs' changelogs.
+    # releases of tsdown, oxfmt, publint and cnfast land inside groups; read
+    # those PRs' changelogs.
     groups:
       # Before astro, which also matches @astrojs/*. Its own group so a stricter
       # checker release (new type errors) cannot block the other Astro updates.
@@ -119,6 +116,32 @@ updates:
       other:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+
+  - package-ecosystem: "cargo"
+    directory: "/apps/images"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    # Most crates are 0.x, where a "minor" can break: read the changelogs.
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "github-actions"
     # "/" scans .github/workflows and a root action.yml only. The composite

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { v } from "../utils/schemas"
 
-// Moon project selection ignores workspace-level task inputs, so a change to
-// the root code the rollout command runs must enqueue every CMS site
+// Moon project selection ignores workspace-level task inputs, so a change to a
+// root file an app is built or rolled out from must enqueue that app
 // explicitly. Keep this list in sync with the root-script inputs of the
 // "build" task in both CMS sites' moon.yml files.
 const ROLLOUT_SCRIPTS: Record<string, true> = {
@@ -22,8 +22,12 @@ const includeRolloutApps = (
   apps: string[],
   changedFiles: string[]
 ): string[] => {
-  if (!changedFiles.some(file => ROLLOUT_SCRIPTS[file] === true)) return apps
-  return [...new Set([...apps, ...ROLLOUT_APPS])]
+  const added = changedFiles.some(file => ROLLOUT_SCRIPTS[file] === true)
+    ? [...ROLLOUT_APPS]
+    : []
+  if (changedFiles.includes("docker/images.Dockerfile")) added.push("images")
+  if (added.length === 0) return apps
+  return [...new Set([...apps, ...added])]
 }
 
 if (import.meta.main) {

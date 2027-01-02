@@ -29,7 +29,8 @@ tasks:
     # --load keeps the tag in the local daemon when CI selects a container builder.
     command: "docker build --load --file docker/images.Dockerfile --tag images-app:local ."
     inputs:
-      - "@globs(rust)"
+      # @group, not @globs: @globs drops the literal paths (manifests, Dockerfile).
+      - "@group(rust)"
       - "public/**/*"
     options:
       # The output is a local Docker image, which moon cannot store or restore.
@@ -47,25 +48,28 @@ tasks:
   check:
     command: "docker build --file docker/images.Dockerfile --target check ."
     inputs:
-      - "@globs(rust)"
+      - "@group(rust)"
     options:
       runFromWorkspaceRoot: true
 
   unit:
     command: "docker build --file docker/images.Dockerfile --target test ."
     inputs:
-      - "@globs(rust)"
+      - "@group(rust)"
     options:
       runFromWorkspaceRoot: true
 
   # The contract suite is TypeScript; `check` covers the service itself.
   typecheck:
     deps: ["~:check"]
+    # CI names only `typecheck`; a dependency's inputs do not make it affected.
+    inputs:
+      - "@group(rust)"
 
   test:
     script: "bun test contract"
     deps: ["~:unit", "~:build"]
     inputs:
-      - "@globs(rust)"
+      - "@group(rust)"
       - "contract/**/*"
       - "public/**/*"
