@@ -46,6 +46,15 @@ test("keeps unrelated and container apps in their existing order", () => {
   ).toEqual(["images", "vandallabs", "brunabraz", "pedrohenridesign"])
 })
 
+test("a Dockerfile-only change enqueues the image service", () => {
+  expect(includeRolloutApps([], ["docker/images.Dockerfile"])).toEqual([
+    "images",
+  ])
+  expect(includeRolloutApps(["images"], ["docker/images.Dockerfile"])).toEqual([
+    "images",
+  ])
+})
+
 test("does not duplicate CMS sites that are already affected", () => {
   expect(
     includeRolloutApps(

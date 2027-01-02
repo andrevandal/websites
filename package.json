@@ -61,12 +61,7 @@
         "typescript": "^6.0.3"
       },
       "server": {
-        "hono": "^4.13.27",
-        "@hono/bun": "^1.0.2",
-        "@hono/valibot-validator": "^0.6.2",
         "@aws-sdk/client-s3": "^3.1190.0",
-        "bunqueue": "^2.9.32",
-        "hono-rate-limiter": "^0.5.4",
         "@libsql/client": "^0.8.1"
       },
       "node": {

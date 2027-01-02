@@ -1,0 +1,29 @@
+name: "Cache images dependencies"
+description: "Keep the compiled Rust dependencies of docker/images.Dockerfile in the GitHub Actions cache"
+
+# Sets up a buildx builder, builds the Dockerfile's `deps` stage against the cache and
+# points later `docker build` calls of the job at that builder, so they reuse the stage.
+# Without cache access the build just runs uncached.
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Docker Buildx
+      id: buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build the dependency stage
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        file: docker/images.Dockerfile
+        target: deps
+        # Later builds reuse only layers that are on the builder, and `cacheonly` leaves cached
+        # layers on the server. A discarded export downloads them.
+        outputs: type=tar,dest=/dev/null
+        cache-from: type=gha,scope=images-deps
+        # A refused or failed export must not fail the checks.
+        cache-to: type=gha,mode=max,scope=images-deps,ignore-error=true
+
+    - name: Use this builder for later builds
+      shell: bash
+      run: echo "BUILDX_BUILDER=${{ steps.buildx.outputs.name }}" >> "$GITHUB_ENV"

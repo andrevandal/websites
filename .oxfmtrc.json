@@ -42,6 +42,7 @@
     "dist/",
     ".cloudflare/",
     "build/",
+    "target/",
     ".output/",
     ".nuxt/",
     ".next/",
@@ -107,6 +108,9 @@
     ".agents/skills/**",
 
     // Bun
-    "bun.lockb"
+    "bun.lockb",
+
+    // cargo writes its manifest in its own style
+    "Cargo.toml"
   ]
 }

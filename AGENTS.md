@@ -29,7 +29,7 @@ env -u CI moon run brunabraz:dev
 ## Project Structure
 
 - `websites` contains eight Astro server applications; Bruna Braz and Pedro Henri Design use EmDash.
-- `apps/images` is the Hono and Bun.Image service.
+- `apps/images` is the image service, written in Rust; its Moon tasks need Docker.
 - `packages/sun-ui` owns headless UI and runtime asset helpers.
 - `packages/sun-ui-emdash` adds CMS integration without coupling base sun-ui to EmDash.
 - `packages/robots-sitemap` owns shared indexing behavior.
