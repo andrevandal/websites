@@ -927,6 +927,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "image",
+ "image-webp",
  "ipnet",
  "jpeg-encoder",
  "libwebp-sys",

@@ -19,6 +19,8 @@ const QUEUE_CAPACITY: usize = 1000;
 // How long a source that could not be transformed is left alone, and how many are remembered.
 const FAILED_TTL: Duration = Duration::from_secs(300);
 const FAILED_CAPACITY: usize = 1000;
+// How many AVIF jobs that stored something else are remembered.
+const FALLBACK_CAPACITY: usize = 10_000;
 
 /// A background transform. `key` is the cache key without its format suffix.
 pub struct Job {
@@ -26,13 +28,23 @@ pub struct Job {
     pub modifiers: Modifiers,
     pub format: Format,
     pub key: String,
-    pub gif_source: bool,
     /// An AVIF that the client did not ask for by name and that it can take as WebP: store WebP
-    /// if AVIF is too large for the container.
+    /// if the source is animated, or AVIF is too large for the container.
     pub webp_fallback: bool,
 }
 
 impl Job {
+    /// The key and format of what an AVIF job stores when it cannot store its own: WebP, or for a
+    /// client that cannot take that, the first frame of an animation. That frame gets a name of
+    /// its own, so that it is not served to a client that can play the animation.
+    pub fn switched_to(&self) -> (String, &'static str) {
+        if self.webp_fallback {
+            (self.key.clone(), format_name(Format::Webp))
+        } else {
+            (format!("{}.still", self.key), format_name(Format::Avif))
+        }
+    }
+
     fn id(&self) -> String {
         let mut id = format!("{}.{}", self.key, format_name(self.format));
         // A client without WebP must not settle the matter for one with it.
@@ -183,9 +195,12 @@ impl Drop for Claim {
 pub struct Jobs {
     /// Keys queued or running.
     ids: Mutex<HashSet<String>>,
-    /// Jobs whose transform failed, and when, and whether WebP was stored in place of AVIF. Held
-    /// by the hash of their id, as the request chooses how long that is.
-    failed: Mutex<HashMap<u64, (Instant, bool)>>,
+    /// Jobs whose transform failed, and when. Held by the hash of their id, as the request chooses
+    /// how long that is.
+    failed: Mutex<HashMap<u64, Instant>>,
+    /// AVIF jobs that stored something else (`Job::switched_to`), hashed the same way. The source
+    /// decides it, so it holds until the service restarts.
+    fallbacks: Mutex<HashSet<u64>>,
     hasher: RandomState,
     workers: Arc<Semaphore>,
     /// Read by every job past the queue, including one that gave its worker up to wait for memory.
@@ -199,6 +214,7 @@ impl Jobs {
         Self {
             ids: Mutex::default(),
             failed: Mutex::default(),
+            fallbacks: Mutex::default(),
             hasher: RandomState::new(),
             workers: Arc::new(Semaphore::new(concurrency)),
             running: RwLock::default(),
@@ -217,38 +233,57 @@ impl Jobs {
         self.ids().is_empty()
     }
 
-    fn failed(&self) -> MutexGuard<'_, HashMap<u64, (Instant, bool)>> {
+    fn failed(&self) -> MutexGuard<'_, HashMap<u64, Instant>> {
         self.failed.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Whether a fallback to WebP was stored, if `id` failed a moment ago.
-    fn failure(&self, id: &str) -> Option<bool> {
-        let id = self.hasher.hash_one(id);
-        let failed = self.failed();
-        let &(at, fell_back) = failed.get(&id)?;
-        (at.elapsed() < FAILED_TTL).then_some(fell_back)
+    fn fallbacks(&self) -> MutexGuard<'_, HashSet<u64>> {
+        self.fallbacks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn remember_failure(&self, id: &str, fell_back: bool) {
+    /// Whether `id` failed a moment ago.
+    fn failed_lately(&self, id: &str) -> bool {
+        let id = self.hasher.hash_one(id);
+        self.failed()
+            .get(&id)
+            .is_some_and(|at| at.elapsed() < FAILED_TTL)
+    }
+
+    fn remember_failure(&self, id: &str) {
         let mut failed = self.failed();
         if failed.len() >= FAILED_CAPACITY {
-            failed.retain(|_, (at, _)| at.elapsed() < FAILED_TTL);
+            failed.retain(|_, at| at.elapsed() < FAILED_TTL);
             // shortcut: forgets all when full; evict the oldest if that many failures are normal.
             if failed.len() >= FAILED_CAPACITY {
                 failed.clear();
             }
         }
-        failed.insert(self.hasher.hash_one(id), (Instant::now(), fell_back));
+        failed.insert(self.hasher.hash_one(id), Instant::now());
     }
 
-    /// Whether `job` is known to be stored as WebP, its AVIF being too large.
+    fn remember_fallback(&self, id: &str) {
+        let mut fallbacks = self.fallbacks();
+        // shortcut: forgets all when full; evict the oldest if that many switches are normal.
+        if fallbacks.len() >= FALLBACK_CAPACITY {
+            fallbacks.clear();
+        }
+        fallbacks.insert(self.hasher.hash_one(id));
+    }
+
+    fn switched(&self, id: &str) -> bool {
+        self.fallbacks().contains(&self.hasher.hash_one(id))
+    }
+
+    /// Whether `job` is known to be stored where `switched_to` says.
     pub fn fell_back(&self, job: &Job) -> bool {
-        self.failure(&job.id()) == Some(true)
+        self.switched(&job.id())
     }
 
     /// Lets `job` run again.
     pub fn forget(&self, job: &Job) {
-        self.failed().remove(&self.hasher.hash_one(job.id()));
+        self.fallbacks().remove(&self.hasher.hash_one(job.id()));
     }
 
     // Claims `id` unless it is already queued or the queue is full.
@@ -272,7 +307,7 @@ impl Jobs {
     /// so is one whose transform failed a moment ago.
     pub fn enqueue(self: &Arc<Self>, job: Job, cpu: Cpu, fetcher: Arc<Fetcher>, cache: Arc<Cache>) {
         let id = job.id();
-        if self.failure(&id).is_some() {
+        if self.failed_lately(&id) || self.switched(&id) {
             return;
         }
         let Some(claim) = self.claim(id) else {
@@ -309,12 +344,12 @@ impl Jobs {
         cache: &Cache,
     ) {
         let started = Instant::now();
+        let (other_key, other_name) = job.switched_to();
         let Job {
             source,
             modifiers,
             format,
-            key,
-            gif_source,
+            mut key,
             webp_fallback,
         } = job;
         let mut name = format_name(format);
@@ -323,16 +358,20 @@ impl Jobs {
         let mut fell_back = false;
         let done = async {
             let bytes = fetcher.read(&source).await?;
-            let mut plan = transform::plan(&bytes, &modifiers, format, gif_source);
-            if webp_fallback && !cpu.fits(plan.weight) {
+            let mut plan = transform::plan(&bytes, &modifiers, format);
+            // AVIF output does not move.
+            let animated = format == Format::Avif && transform::is_animated(&bytes);
+            if animated || (webp_fallback && !cpu.fits(plan.weight)) {
                 fell_back = true;
-                name = format_name(Format::Webp);
+                (key, name) = (other_key, other_name);
                 // `Full` is an entry too: nothing to make.
                 if !matches!(cache.get(&source, &key, name).await, Ok(None)) {
                     return Ok(None);
                 }
-                // WebP takes less than half the memory of AVIF.
-                plan = transform::plan(&bytes, &modifiers, Format::Webp, gif_source);
+                if webp_fallback {
+                    // WebP takes less than half the memory of AVIF.
+                    plan = transform::plan(&bytes, &modifiers, Format::Webp);
+                }
             }
             let weight = plan.weight;
             let mut worker = Some(worker);
@@ -359,10 +398,11 @@ impl Jobs {
             Ok::<_, String>(Some(len))
         }
         .await;
-        // A stored fallback is remembered as well: the AVIF would be refused again.
-        let fell_back = fell_back && done.is_ok();
-        if hopeless || fell_back {
-            self.remember_failure(id, fell_back);
+        // A stored fallback is remembered as well: the AVIF would not be made next time either.
+        if fell_back && done.is_ok() {
+            self.remember_fallback(id);
+        } else if hopeless {
+            self.remember_failure(id);
         }
         let ms = started.elapsed().as_millis();
         match done {
@@ -455,7 +495,6 @@ mod tests {
                 modifiers: Modifiers::default(),
                 format: Format::Png,
                 key: file.into(),
-                gif_source: false,
                 webp_fallback: false,
             };
             jobs.enqueue(job, cpu.clone(), fetcher.clone(), cache.clone());
@@ -482,10 +521,26 @@ mod tests {
     fn a_remembered_failure_costs_the_same_whatever_its_id() {
         let jobs = Jobs::new(1);
         let id = "x".repeat(60_000);
-        jobs.remember_failure(&id, false);
-        assert_eq!(jobs.failure(&id), Some(false));
-        assert_eq!(jobs.failure("y"), None);
+        jobs.remember_failure(&id);
+        assert!(jobs.failed_lately(&id));
+        assert!(!jobs.failed_lately("y"));
         assert!(jobs.failed().keys().all(|key| size_of_val(key) == 8));
+    }
+
+    #[test]
+    fn switches_to_webp_are_bounded_and_apart_from_failures() {
+        let jobs = Jobs::new(1);
+        jobs.remember_fallback("first");
+        for i in 1..FALLBACK_CAPACITY {
+            jobs.remember_fallback(&i.to_string());
+        }
+        // Failures, however many, push no switch out.
+        for i in 0..=FAILED_CAPACITY {
+            jobs.remember_failure(&i.to_string());
+        }
+        assert!(jobs.switched("first"));
+        jobs.remember_fallback("one too many");
+        assert_eq!(jobs.fallbacks().len(), 1);
     }
 
     #[tokio::test]

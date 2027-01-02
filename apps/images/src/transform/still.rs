@@ -110,7 +110,7 @@ fn check_webp_frames(source: &[u8], (w, h): (u32, u32)) -> Result<(), TransformE
 }
 
 /// The `VP8X` header with the animation flag.
-fn is_animated_webp(source: &[u8]) -> bool {
+pub(super) fn is_animated_webp(source: &[u8]) -> bool {
     source.get(12..16) == Some(b"VP8X") && source.get(20).is_some_and(|flags| flags & 2 != 0)
 }
 
@@ -200,11 +200,18 @@ impl Decoded {
             None => self.pixels,
         };
         let mut img = pixels.into_rgba8();
-        if let Some(icc) = self.icc.filter(|p| p.len() <= MAX_ICC_BYTES) {
-            color::to_srgb(&mut img, &icc);
+        if let Some(convert) = self.icc.as_deref().and_then(conversion) {
+            convert(&mut img);
         }
         Ok(orient(img, self.orientation))
     }
+}
+
+/// From an embedded colour profile to sRGB, if the profile can be used.
+pub(super) fn conversion(icc: &[u8]) -> Option<color::Conversion> {
+    (icc.len() <= MAX_ICC_BYTES)
+        .then(|| color::to_srgb_from(icc))
+        .flatten()
 }
 
 /// Decodes a still image as it should be displayed: in sRGB, EXIF orientation applied.

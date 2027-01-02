@@ -4,11 +4,13 @@ mod color;
 mod encode;
 mod gif;
 mod jpeg;
+mod lzw;
 mod placeholder;
 mod still;
 #[cfg(test)]
 mod testing;
 mod webp;
+mod webp_source;
 
 use image::ImageFormat;
 
@@ -38,12 +40,16 @@ pub struct Plan {
     pixels: u64,
 }
 
-/// `format` is the resolved output format. `gif_source` says the source path ends in `.gif`:
-/// only then can a WebP output be animated.
-pub fn plan(source: &[u8], modifiers: &Modifiers, format: Format, gif_source: bool) -> Plan {
+/// Whether the source holds two frames or more, whatever its name says.
+pub fn is_animated(source: &[u8]) -> bool {
+    gif::is_animated(source) || webp_source::is_animated(source)
+}
+
+/// `format` is the resolved output format.
+pub fn plan(source: &[u8], modifiers: &Modifiers, format: Format) -> Plan {
     let animated = match format {
         Format::Gif => true,
-        Format::Webp => gif_source && gif::is_animated(source),
+        Format::Webp => is_animated(source),
         Format::Jpeg | Format::Png | Format::Avif => false,
     };
     let mut plan = Plan {
@@ -52,7 +58,8 @@ pub fn plan(source: &[u8], modifiers: &Modifiers, format: Format, gif_source: bo
         animated,
         pixels: 0,
     };
-    // A GIF on the animated path is read by the GIF decoder alone and resized as `sharp` would.
+    // A GIF or an animated WebP on the animated path is read frame by frame and resized as
+    // `sharp` would.
     if animated && let Some(canvas) = gif::canvas(source) {
         plan.pixels = gif::held(canvas, still::sharp_size(canvas, modifiers));
         plan.weight = gif::weight(plan.pixels);
@@ -104,17 +111,8 @@ pub fn execute(
 }
 
 #[cfg(test)]
-fn apply(
-    source: &[u8],
-    modifiers: &Modifiers,
-    format: Format,
-    gif_source: bool,
-) -> Result<Vec<u8>, TransformError> {
-    execute(
-        source,
-        modifiers,
-        &plan(source, modifiers, format, gif_source),
-    )
+fn apply(source: &[u8], modifiers: &Modifiers, format: Format) -> Result<Vec<u8>, TransformError> {
+    execute(source, modifiers, &plan(source, modifiers, format))
 }
 
 /// The weight of `placeholder`, whose output is tiny.
@@ -123,7 +121,7 @@ pub fn placeholder_weight(source: &[u8]) -> u64 {
         width: Some(100),
         ..Modifiers::default()
     };
-    plan(source, &small, Format::Png, false).weight
+    plan(source, &small, Format::Png).weight
 }
 
 /// A PNG of the source's ThumbHash.
@@ -139,7 +137,7 @@ mod tests {
     const MIB: u64 = 1 << 20;
 
     fn weight(source: &[u8], modifiers: &Modifiers, format: Format) -> u64 {
-        plan(source, modifiers, format, false).weight
+        plan(source, modifiers, format).weight
     }
 
     #[test]
@@ -195,7 +193,7 @@ mod tests {
                 quality: Some(q),
                 ..Modifiers::default()
             };
-            apply(&source, &m, Format::Avif, false).expect("encodes")
+            apply(&source, &m, Format::Avif).expect("encodes")
         };
         assert_eq!(out(100), out(90));
         assert_ne!(out(90), out(50));
@@ -245,8 +243,12 @@ mod tests {
             encoder.write_frame(&frame).expect("frame");
         }
         drop(encoder);
+        let frame = testing::vp8l(&testing::quadrants(40, 6, testing::WHITE));
+        let frame = testing::anmf((0, 0, 40, 6), 10, false, false, &frame);
+        let wide_webp = testing::animated_webp((40, 6), 0, &[frame.clone(), frame]);
         let sources = [
             wide_gif,
+            wide_webp,
             still_gif,
             testing::png_of(&picture),
             // 32x16 stored, shown upright.
@@ -285,11 +287,9 @@ mod tests {
                         .iter()
                         .flat_map(|source| formats.map(|format| (source, format)))
                     {
-                        for gif_source in [false, true] {
-                            // `execute` refuses whatever is over the weighed size.
-                            let out = apply(source, &m, format, gif_source);
-                            assert!(out.is_ok(), "{format:?} {m:?}: {:?}", out.err());
-                        }
+                        // `execute` refuses whatever is over the weighed size.
+                        let out = apply(source, &m, format);
+                        assert!(out.is_ok(), "{format:?} {m:?}: {:?}", out.err());
                     }
                 }
             }
@@ -383,7 +383,7 @@ mod tests {
             ..Modifiers::default()
         };
         for format in [Format::Gif, Format::Webp] {
-            let got = plan(&gif, &m, format, true).weight;
+            let got = plan(&gif, &m, format).weight;
             assert!(got >= 360 * MIB, "{format:?} {got}");
         }
     }
@@ -402,12 +402,8 @@ mod tests {
             encoder.write_frame(&frame).expect("frame");
         }
         drop(encoder);
-        for (format, gif_source) in [
-            (Format::Gif, true),
-            (Format::Webp, true),
-            (Format::Png, false),
-        ] {
-            let out = apply(&gif, &Modifiers::default(), format, gif_source);
+        for format in [Format::Gif, Format::Webp, Format::Png] {
+            let out = apply(&gif, &Modifiers::default(), format);
             assert!(out.is_err(), "{format:?}");
         }
     }

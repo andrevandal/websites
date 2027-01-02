@@ -77,6 +77,7 @@ Each transform and each placeholder runs on a blocking thread inside the server 
 | Animation canvas, source and output       | 16 million pixels, 5000 frames, less below 1.4 GB of memory |
 | GIF frame                                 | canvas size, or 1 MP if larger                              |
 | Animated WebP output                      | 64 MiB                                                      |
+| Switches from AVIF remembered             | 10,000, all forgotten when full                             |
 | Still output larger than its source       | 16 million pixels                                           |
 | Remote source                             | 64 MiB, 30 seconds, 5 redirects                             |
 | Memory of one job                         | 1.5 times the decoded budget                                |
@@ -97,7 +98,7 @@ Decoded pixels have their own budget: half of the container's memory limit (cgro
 - decoding: twice the decoded source, plus 10 bytes per output pixel. Progressive JPEGs, and others stored in several scans, weigh more, and an animated WebP source adds 4 bytes per pixel of its canvas;
 - encoding: bytes per output pixel, 10 for JPEG, PNG and GIF, 24 to 34 for WebP (48 with transparency), 94 for AVIF and 144 above quality 80 (16 more with transparency).
 
-WebP and AVIF are weighed for their worst case, noise. AVIF quality above 90 is encoded as 90. GIF sources and animations weigh at least 60 bytes per pixel of the larger of source and output, up to 16 MP, plus room for the compressed output (up to 128 MiB).
+WebP and AVIF are weighed for their worst case, noise. AVIF quality above 90 is encoded as 90. GIF sources and animations, from GIF or WebP, weigh at least 60 bytes per pixel of the larger of source and output, up to 16 MP, plus room for the compressed output (up to 128 MiB).
 
 - Work of 32 MiB or less, such as a thumbnail of a small photo, needs no share and never waits for one.
 - Larger work waits its turn in arrival order, so smaller jobs cannot overtake a large one for ever.
@@ -120,7 +121,7 @@ With a 1 GiB memory limit one job may hold 768 MiB. The largest unresized still 
 - A 4K picture (3840x2160) gets AVIF at the default quality. A 12 MP phone photo or an A4 page scanned at 300 dpi does not.
 - A resized output of up to these sizes can come from a source of up to 64 MP.
 - An animation canvas, source or output, may have 11 million pixels. The full 16 million need about 1.4 GB.
-- When `f=auto` (or no format) picked AVIF, the image is too large for it and `Accept` also allows WebP, the service stores and serves WebP instead, as `image/webp` with `Vary: Accept`. The first requests still get the raw source, as for any miss. `f_avif`, and a client that accepts AVIF but not WebP, keep getting the raw source.
+- When `f=auto` (or no format) picked AVIF, the image is too large for it or is animated, and `Accept` also allows WebP, the service stores and serves WebP instead, as `image/webp` with `Vary: Accept`. The first requests still get the raw source, as for any miss. For a picture too large for AVIF, `f_avif`, and a client that accepts AVIF but not WebP, keep getting the raw source.
 
 To change the budget, change the container's memory limit (`docker run --memory`, or `mem_limit` in Compose). The minimum for large sources, tens of megapixels, is 1 GB: under many large transforms at once, a 512 MB container was still killed for lack of memory.
 
@@ -290,20 +291,31 @@ The cache key holds the value as written, so two names for the same kernel are c
 
 ### Unsupported modifiers
 
-`ipx-server` supported `crop`/`extract`, `trim`, `extend`, `sharpen`, `blur`, `median`, `flatten`, `gamma`, `negate`, `normalize`, `grayscale`, `tint`, `threshold`, and `animated`/`a`. This service has none of them and drops them like any unknown name. Animated GIF sources are handled automatically when the source path ends in `.gif`.
+`ipx-server` supported `crop`/`extract`, `trim`, `extend`, `sharpen`, `blur`, `median`, `flatten`, `gamma`, `negate`, `normalize`, `grayscale`, `tint`, `threshold`, and `animated`/`a`. This service has none of them and drops them like any unknown name. Animated GIF sources are handled automatically: see [Animations](#animations).
 
-## Animated GIF support
+## Animations
 
-The request handler treats a source path that ends in `.gif` as an animation when it picks the output format. The worker then reads the file and checks for a second frame. The service decodes and transforms the frames, then writes animated GIF, or animated WebP through libwebp.
+Animated GIF and animated WebP sources stay animated. A source with one frame gives a still image. The service decodes and transforms the frames, then writes animated GIF, or animated WebP through libwebp.
 
-Outputs are limited to `gif` and `webp`:
+A source path that ends in `.gif` is treated as an animation when the output format is picked. For any other path the worker finds out when it reads the file.
 
-- `f=gif` returns GIF.
-- `f=webp` returns WebP.
-- `f=auto` takes the first match in the `Accept` header: WebP for `image/webp` or a wildcard, GIF for `image/gif`. With no match or no header it returns GIF.
-- `f=jpeg`, `f=png`, or `f=avif` returns WebP for `.gif` source paths.
+| Request                | `.gif` path           | Animated source with another path               |
+| ---------------------- | --------------------- | ----------------------------------------------- |
+| `f_auto`, or no format | animated WebP, or GIF | animated WebP if the client takes it, see below |
+| `f_webp`               | animated WebP         | animated WebP                                   |
+| `f_gif`                | animated GIF          | animated WebP                                   |
+| `f_avif`               | animated WebP         | still AVIF                                      |
+| `f_jpeg`, `f_png`      | animated WebP         | still picture                                   |
 
-GIF has 256 colors per frame, so frames with more colors are reduced. To keep files small, a frame stores only the area that changed, frames that change nothing extend the one before, and frames share one color table while their colors fit in it. The total duration never changes, but the output can have fewer frames than the source. A GIF with one frame follows the same format rules and gives a still image.
+With `AVIF_ENABLED=false`, `f_avif` gives WebP, so it moves.
+
+- On a `.gif` path, `f_auto` takes the first match in the `Accept` header: WebP for `image/webp` or a wildcard, GIF for `image/gif`. With no match or no header it returns GIF.
+- On another path, `f_auto` gives animated WebP when `Accept` picks WebP, or picks AVIF and also allows WebP. Otherwise it gives a still picture in the format it picks.
+- The name of such a file does not show that it moves. When AVIF was picked, the first requests get the original while the job finds out, and the service remembers the answer until it restarts. A still AVIF of an animation is cached as `<key>.still.avif`, apart from the animation.
+
+GIF has 256 colors per frame, so frames with more colors are reduced. To keep files small, a frame stores only the area that changed, frames that change nothing extend the one before, and frames share one color table while their colors fit in it. Animated GIF output is slightly lossy: a pixel may be a few levels off where that makes the file smaller. The total duration is kept, with the one exception below, but the output can have fewer frames than the source.
+
+GIF counts delays in hundredths of a second. Delays from a WebP source pass unchanged to WebP output. In GIF output they are rounded, and what rounding leaves is carried to the next frame, so the total stays the same. One GIF frame holds at most 655.35 seconds: a longer WebP frame passes the rest to the frames after it, and what the last ones cannot take is lost. A color profile in a WebP source is converted to sRGB, as for still pictures.
 
 ## AVIF support
 
@@ -313,7 +325,7 @@ ravif encodes AVIF. With `AVIF_ENABLED=true`:
 - `f_auto` returns the first type in the `Accept` header that the service can produce, in the client's order. It returns AVIF only when `image/avif` comes before every other type the service can produce and before any wildcard.
 - A wildcard (`image/*` or `*/*`) returns WebP, never AVIF. It does not prove AVIF support: link-preview crawlers send only a wildcard.
 - With no match or no `Accept` header, `f_auto` returns JPEG.
-- `.gif` source paths never return AVIF.
+- `.gif` source paths never return AVIF. Other animated sources give AVIF only as a still picture: see [Animations](#animations).
 
 AVIF also takes far more memory than WebP: see [the largest sizes](#largest-sizes-at-1-gb).
 
@@ -413,6 +425,10 @@ but do not publish an image or trigger a Coolify deploy.
 
 URLs, the KV database, and cached objects and keys (except those below) stay valid. What changes:
 
+- Delete animations that were cached as still pictures. 1.x made a still `.webp` of an animated `.webp` source, and of a GIF whose path does not end in `.gif`; earlier 2.0 staging builds also made a still `.avif`. Their keys have not changed and cache entries do not expire, so those stills are served for ever. Stop the service, then delete the names `<source>/<modifiers>.webp` and `<source>/<modifiers>.avif` of each such source, where `<source>` is the full URL of an HTTP source or the path of a filesystem source:
+  - in S3 (HTTP sources), where the name is the object key;
+  - in `KV_PATH` (both kinds). For every `.webp` source: `DELETE FROM kv WHERE key LIKE '%.webp/%.webp' OR key LIKE '%.webp/%.avif';`. This also drops outputs of still `.webp` sources, which are made again. For a GIF under another name: `DELETE FROM kv WHERE key LIKE '<source>/%';`;
+  - under `LOCAL_CACHE_DIR` (filesystem sources), where the name is the file path.
 - Cache keys of HTTP sources are built from the URL as fetched, with the full host. Sources on hosts of three or more labels (`cdn.example.com/a/b.jpg`), and URLs that are rewritten when parsed (spaces, upper-case hosts, default ports, `..`), get new keys and are transformed again once. Keys of filesystem sources do not change.
 - A source redirect to a host off `HTTP_DOMAINS` fails, and the client gets the raw source.
 - Remove `QUEUE_DB` and the volume at `/data/queue`. Nothing reads them.

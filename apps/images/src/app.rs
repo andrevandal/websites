@@ -370,11 +370,10 @@ async fn image(app: &App, path: &str, query: &str, headers: &HeaderMap) -> Respo
 
     let mut modifiers = riapi::parse_modifiers(parsed.modifiers);
     let negotiated = modifiers.format.is_none();
-    let gif_source = is_gif_source(source.key_id());
     let format = riapi::resolve_format(
         modifiers.format,
         header(headers, ACCEPT),
-        gif_source,
+        is_gif_source(source.key_id()),
         config.avif_enabled,
     );
     modifiers.format = Some(format);
@@ -396,15 +395,18 @@ async fn image(app: &App, path: &str, query: &str, headers: &HeaderMap) -> Respo
                 modifiers,
                 format,
                 key,
-                gif_source,
                 webp_fallback,
             };
-            if miss && webp_fallback && app.jobs.fell_back(&job) {
-                match app.cache.get(&job.source, &job.key, "webp").await {
+            if miss && app.jobs.fell_back(&job) {
+                let (key, name) = job.switched_to();
+                match app.cache.get(&job.source, &key, name).await {
                     Ok(Some(entry)) => {
-                        let mut webp = cached_response(entry, "image/webp", max_age, headers);
-                        set(&mut webp, VARY, "Accept");
-                        return webp;
+                        let content_type = format!("image/{name}");
+                        let mut other = cached_response(entry, &content_type, max_age, headers);
+                        if negotiated {
+                            set(&mut other, VARY, "Accept");
+                        }
+                        return other;
                     }
                     // Evicted since: make it again.
                     Ok(None) => app.jobs.forget(&job),
