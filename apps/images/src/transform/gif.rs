@@ -34,6 +34,44 @@ const MIN_SPREAD: u32 = 2;
 type Pixel = [u8; 4];
 const CLEAR: Pixel = [0; 4];
 
+/// A frame this large costs little, whatever the canvas.
+const SMALL_FRAME_PIXELS: u64 = 1 << 20;
+
+/// The canvas of a GIF; None for anything else.
+pub(super) fn canvas(source: &[u8]) -> Option<(u32, u32)> {
+    let gif = source.starts_with(b"GIF8").then(|| open(source).ok())??;
+    Some((gif.width().into(), gif.height().into()))
+}
+
+/// The pixels an animation is weighed by and held to: the larger of canvas and output. More than
+/// the canvas limit is refused, so it is never held.
+pub(super) fn held((w, h): (u32, u32), (ow, oh): (u64, u64)) -> u64 {
+    let canvas = u64::from(w) * u64::from(h);
+    canvas.max(ow.saturating_mul(oh)).min(MAX_CANVAS_PIXELS)
+}
+
+/// Canvas, output and encoder state together, as measured.
+pub(super) fn weight(pixels: u64) -> u64 {
+    pixels * 24
+}
+
+/// Decoders buffer a whole frame, which may be far larger than the canvas it is clipped to.
+fn check_frame((w, h): (u16, u16), weighed: u64) -> Result<(), TransformError> {
+    if u64::from(w) * u64::from(h) > weighed.max(SMALL_FRAME_PIXELS) {
+        return Err(error("GIF frame exceeds the pixel limit"));
+    }
+    Ok(())
+}
+
+/// `check_frame` for the still path, which decodes the first frame alone.
+pub(super) fn check_first_frame(source: &[u8], (w, h): (u32, u32)) -> Result<(), TransformError> {
+    let mut gif = open(source)?;
+    match gif.next_frame_info() {
+        Ok(Some(frame)) => check_frame((frame.width, frame.height), u64::from(w) * u64::from(h)),
+        _ => Ok(()),
+    }
+}
+
 fn check_canvas(w: u64, h: u64) -> Result<(), TransformError> {
     if w == 0 || h == 0 || w.saturating_mul(h) > MAX_CANVAS_PIXELS {
         return Err(error(format_args!("{w}x{h} animation canvas is too large")));
@@ -76,10 +114,12 @@ struct Clip<'a> {
     budget: u64,
     /// How many frames are on the canvas so far.
     frames: u32,
+    /// The pixels that were budgeted, for the canvas, a frame or the output.
+    weighed: u64,
 }
 
 impl<'a> Clip<'a> {
-    fn open(source: &'a [u8]) -> Result<Self, TransformError> {
+    fn open(source: &'a [u8], weighed: u64) -> Result<Self, TransformError> {
         let (gif, canvas) = if source.starts_with(b"GIF8") {
             let gif = open(source)?;
             let (w, h) = (u32::from(gif.width()), u32::from(gif.height()));
@@ -90,7 +130,11 @@ impl<'a> Clip<'a> {
             check_canvas(img.width().into(), img.height().into())?;
             (None, img)
         };
+        if u64::from(canvas.width()) * u64::from(canvas.height()) > weighed {
+            return Err(error("animation canvas is larger than what was weighed"));
+        }
         let mut clip = Self {
+            weighed,
             gif,
             canvas,
             delay: 0,
@@ -158,9 +202,7 @@ impl<'a> Clip<'a> {
         } else {
             canvas
         };
-        if (w * h) as u64 > MAX_CANVAS_PIXELS {
-            return Err(error("GIF frame exceeds the pixel limit"));
-        }
+        check_frame((info.width, info.height), self.weighed)?;
         // Some encoders end a frame's data early; what is missing stays transparent, as in sharp.
         self.frame.clear();
         self.frame.resize(gif.buffer_size(), 0);
@@ -218,6 +260,9 @@ impl<'a> Clip<'a> {
     fn transformed(&mut self, m: &Modifiers) -> Result<RgbaImage, TransformError> {
         let size = still::sharp_size(self.canvas.dimensions(), m);
         check_canvas(size.0, size.1)?;
+        if size.0 * size.1 > self.weighed {
+            return Err(error("animation output is larger than what was weighed"));
+        }
         let img = still::resize(&self.canvas, size, m.filter.as_deref())?
             .unwrap_or_else(|| self.canvas.clone());
         let mut img = still::rotate(still::flip(img, m.flip), m.rotate.unwrap_or(0));
@@ -233,8 +278,12 @@ impl<'a> Clip<'a> {
     }
 }
 
-pub(super) fn to_webp(source: &[u8], m: &Modifiers) -> Result<Vec<u8>, TransformError> {
-    let mut clip = Clip::open(source)?;
+pub(super) fn to_webp(
+    source: &[u8],
+    m: &Modifiers,
+    weighed: u64,
+) -> Result<Vec<u8>, TransformError> {
+    let mut clip = Clip::open(source, weighed)?;
     let quality = m.quality.unwrap_or(80).clamp(1, 100);
     let mut img = clip.transformed(m)?;
     // GIF repeats `n` more times after the first play; WebP counts plays. 0 is forever in both.
@@ -579,8 +628,12 @@ fn joinable(a: u16, b: u16) -> bool {
     a >= 2 && b >= 2 && a.checked_add(b).is_some()
 }
 
-pub(super) fn to_gif(source: &[u8], m: &Modifiers) -> Result<Vec<u8>, TransformError> {
-    let mut clip = Clip::open(source)?;
+pub(super) fn to_gif(
+    source: &[u8],
+    m: &Modifiers,
+    weighed: u64,
+) -> Result<Vec<u8>, TransformError> {
+    let mut clip = Clip::open(source, weighed)?;
     let mut img = clip.transformed(m)?;
     let (Ok(width), Ok(height)) = (u16::try_from(img.width()), u16::try_from(img.height())) else {
         return Err(error("GIF output is too large"));
@@ -681,7 +734,7 @@ mod tests {
     }
 
     fn play(gif: &[u8]) -> Seen {
-        let mut clip = Clip::open(gif).expect("opens");
+        let mut clip = Clip::open(gif, MAX_CANVAS_PIXELS).expect("opens");
         let (mut delays, mut canvases) = (Vec::new(), Vec::new());
         loop {
             delays.push(clip.delay);
@@ -978,12 +1031,15 @@ mod tests {
 
     #[test]
     fn too_many_animation_pixels_are_rejected() {
-        let mut clip = Clip::open(&animation(&[WHITE, BLACK], &[7, 7], Repeat::Infinite))
-            .map(|mut clip| {
-                clip.budget = 100;
-                clip.transformed(&Modifiers::default()).map(|_| ())
-            })
-            .expect("opens");
+        let mut clip = Clip::open(
+            &animation(&[WHITE, BLACK], &[7, 7], Repeat::Infinite),
+            MAX_CANVAS_PIXELS,
+        )
+        .map(|mut clip| {
+            clip.budget = 100;
+            clip.transformed(&Modifiers::default()).map(|_| ())
+        })
+        .expect("opens");
         assert!(clip.as_mut().is_err());
     }
 }

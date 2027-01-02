@@ -57,6 +57,11 @@ pub struct App {
 }
 
 impl App {
+    /// Waits for the S3 uploads under way.
+    pub async fn flush(&self) {
+        self.cache.flush().await;
+    }
+
     pub fn new(config: Config) -> Result<Self, String> {
         let kv = Arc::new(
             Kv::open(config.kv_path.as_ref(), config.kv_max_bytes)

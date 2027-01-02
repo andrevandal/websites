@@ -11,7 +11,7 @@ use image::{
     Limits, RgbImage, RgbaImage,
 };
 
-use super::{MAX_STILL_PIXELS, TransformError, color, error};
+use super::{MAX_STILL_PIXELS, TransformError, color, error, gif, jpeg};
 use crate::types::{Flip, Mode, Modifiers, Scale};
 
 /// Larger profiles are ignored. Real ones, CMYK included, stay under this.
@@ -50,6 +50,9 @@ fn open(source: &[u8]) -> Result<Opened<'_>, TransformError> {
     let pixels = u64::from(w) * u64::from(h);
     if pixels == 0 || pixels > MAX_STILL_PIXELS {
         return Err(error(format_args!("{w}x{h} exceeds the pixel limit")));
+    }
+    if format == Some(ImageFormat::Gif) {
+        gif::check_first_frame(source, (w, h))?;
     }
     // Like v1, only JPEG carries an orientation that is applied.
     let orientation = match format {
@@ -169,11 +172,14 @@ pub(super) fn decode_thumbnail(source: &[u8], longest: u32) -> Result<RgbaImage,
 /// What the header says a transform will hold in memory.
 pub(super) struct Header {
     pub format: Option<ImageFormat>,
-    pub pixels: u64,
+    /// The size as displayed.
+    pub size: (u32, u32),
     /// Bytes of the decoded source, in the layout of the file.
     pub decoded: u64,
     /// Pixels of the still output of `m`.
     pub output: u64,
+    /// Bytes a JPEG decoder holds besides the pixels.
+    pub buffered: u64,
 }
 
 pub(super) fn probe(source: &[u8], m: &Modifiers) -> Option<Header> {
@@ -188,9 +194,13 @@ pub(super) fn probe(source: &[u8], m: &Modifiers) -> Option<Header> {
     let (ow, oh) = target_size(displayed, turned, m);
     Some(Header {
         format,
-        pixels: u64::from(w) * u64::from(h),
+        size: displayed,
         decoded: decoder.total_bytes(),
         output: ow.saturating_mul(oh),
+        buffered: match format {
+            Some(ImageFormat::Jpeg) => jpeg::buffered_bytes(source),
+            _ => 0,
+        },
     })
 }
 
@@ -348,10 +358,18 @@ fn resize_raw(
     Ok(Some((w, h, dst.into_vec())))
 }
 
-pub(super) fn transform(source: &[u8], m: &Modifiers) -> Result<RgbaImage, TransformError> {
+/// `weighed` is the most output pixels that were budgeted.
+pub(super) fn transform(
+    source: &[u8],
+    m: &Modifiers,
+    weighed: u64,
+) -> Result<RgbaImage, TransformError> {
     let decoded = Decoded::new(source)?;
     let oriented = decoded.size();
     let size = target_size(oriented, swapped(oriented, turns_sideways(m)), m);
+    if size.0.saturating_mul(size.1) > weighed {
+        return Err(error("output is larger than what was weighed"));
+    }
     // The size is that of the turned image, and it is turned after the resize.
     let size = swapped(size, turns_sideways(m));
     let img = decoded.render(size, m.filter.as_deref())?;
@@ -470,7 +488,12 @@ mod tests {
     #[test]
     fn rotate_turns_clockwise_and_flips_mirror() {
         let src = png_of(&quadrants(8, 4, WHITE));
-        let first = |m: Modifiers| transform(&src, &m).expect("transforms").get_pixel(0, 0).0;
+        let first = |m: Modifiers| {
+            transform(&src, &m, u64::MAX)
+                .expect("transforms")
+                .get_pixel(0, 0)
+                .0
+        };
         let turned = Modifiers {
             rotate: Some(90),
             ..Modifiers::default()
@@ -497,7 +520,7 @@ mod tests {
             rotate: Some(90),
             ..modifiers(Some(16), None)
         };
-        let img = transform(&tagged_jpeg(6), &m).expect("transforms");
+        let img = transform(&tagged_jpeg(6), &m, u64::MAX).expect("transforms");
         assert_eq!(img.dimensions(), (16, 8));
         let full = decode_oriented(&tagged_jpeg(6)).expect("decodes");
         let turned = corners(&rotate(full, 90));
@@ -510,7 +533,7 @@ mod tests {
     fn a_probe_weighs_the_header_and_the_output() {
         let header = |m| probe(&png_header(8000, 6000), &m).expect("probes");
         let small = header(modifiers(Some(800), None));
-        assert_eq!((small.pixels, small.output), (48_000_000, 800 * 600));
+        assert_eq!((small.size, small.output), ((8000, 6000), 800 * 600));
         assert!(small.decoded >= 48_000_000);
         assert_eq!(header(modifiers(None, None)).output, 48_000_000);
         assert!(probe(&png_header(8001, 8000), &modifiers(None, None)).is_none());
@@ -529,7 +552,7 @@ mod tests {
             mode: Mode::Stretch,
             ..modifiers(Some(2), Some(1))
         };
-        let out = transform(&png_of(&src), &m).expect("transforms");
+        let out = transform(&png_of(&src), &m, u64::MAX).expect("transforms");
         assert_eq!(out.get_pixel(0, 0).0[1], 0);
     }
 

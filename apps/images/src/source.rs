@@ -11,12 +11,21 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::timeout;
 
 use crate::config::Config;
+use crate::jobs;
 
 const FETCH_MAX_BYTES: usize = 64 * 1024 * 1024;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 const MIB: usize = 1024 * 1024;
-// Source bytes held in memory at once, over all fetches and file reads.
-const BUDGET_MIB: usize = 256;
+// The most source bytes held in memory at once, over all fetches and file reads.
+const MAX_BUDGET_MIB: usize = 256;
+
+/// A quarter of the memory limit, which is half of the decoded budget. Never less than one
+/// largest source, which would otherwise wait for ever.
+fn budget_mib(decoded_budget: u64) -> usize {
+    usize::try_from(decoded_budget / 2 / MIB as u64)
+        .unwrap_or(MAX_BUDGET_MIB)
+        .clamp(FETCH_MAX_BYTES / MIB, MAX_BUDGET_MIB)
+}
 
 #[derive(Debug, PartialEq)]
 pub enum Location {
@@ -174,7 +183,7 @@ impl Fetcher {
             .build()?;
         Ok(Self {
             client,
-            budget: Arc::new(Semaphore::new(BUDGET_MIB)),
+            budget: Arc::new(Semaphore::new(budget_mib(jobs::memory_budget()))),
         })
     }
 
@@ -267,19 +276,29 @@ mod tests {
     async fn file_bytes_hold_their_share_and_oversize_files_are_refused() {
         let dir = crate::test_dir("budget");
         let fetcher = Fetcher::new().expect("client");
+        let full = fetcher.budget.available_permits();
         let small = dir.join("small");
         std::fs::write(&small, vec![7; MIB + 1]).expect("write");
         let payload = fetcher.read_file(&small).await.expect("read");
         assert_eq!(payload.len(), MIB + 1);
-        assert_eq!(fetcher.budget.available_permits(), BUDGET_MIB - 2);
+        assert_eq!(fetcher.budget.available_permits(), full - 2);
         drop(payload);
-        assert_eq!(fetcher.budget.available_permits(), BUDGET_MIB);
+        assert_eq!(fetcher.budget.available_permits(), full);
         let big = dir.join("big");
         let sparse = std::fs::File::create(&big).expect("create");
         sparse.set_len(FETCH_MAX_BYTES as u64 + 1).expect("grow");
         let error = fetcher.read_file(&big).await.expect_err("too big");
         assert!(error.contains("over"), "{error}");
-        assert_eq!(fetcher.budget.available_permits(), BUDGET_MIB);
+        assert_eq!(fetcher.budget.available_permits(), full);
+    }
+
+    #[test]
+    fn the_source_budget_is_a_quarter_of_the_limit_within_bounds() {
+        let mib = MIB as u64;
+        // `memory_budget` is half of the limit.
+        for (limit, want) in [(128, 64), (256, 64), (512, 128), (1024, 256), (8192, 256)] {
+            assert_eq!(budget_mib(limit / 2 * mib), want, "{limit} MiB");
+        }
     }
 
     #[tokio::test]

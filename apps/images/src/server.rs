@@ -81,7 +81,9 @@ pub async fn serve(app: Arc<App>) -> io::Result<()> {
     drop(listener);
     tracing::info!(target: "app", "Stopping: finishing open requests");
     let _ = tokio::time::timeout(SHUTDOWN_TIMEOUT, async {
-        tokio::join!(graceful.shutdown(), app.jobs.stop())
+        tokio::join!(graceful.shutdown(), app.jobs.stop());
+        // Both may have started uploads.
+        app.flush().await;
     })
     .await;
     Ok(())

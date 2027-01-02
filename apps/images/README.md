@@ -75,31 +75,32 @@ Each transform and each placeholder runs on a blocking thread inside the server 
 | Still image, source and output            | 64 million pixels               |
 | Animation, source plus output, all frames | 640 million pixels              |
 | Animation canvas, source and output       | 16 million pixels, 5000 frames  |
+| GIF frame                                 | canvas size, or 1 MP if larger  |
 | Still output larger than its source       | 16 million pixels               |
 | Remote source                             | 64 MiB, 30 seconds, 5 redirects |
 | Filesystem source to transform            | 64 MiB                          |
-| Source bytes in memory at once            | 256 MiB                         |
+| Source bytes in memory at once            | 64 to 256 MiB, see below        |
 | Placeholders waiting on a source          | 64, then `503`                  |
 | S3 cache lookup                           | 3 seconds, 64 at once           |
 
 The `503` carries `Retry-After` and applies to uncached placeholders. `/healthy/deep` runs one check at a time, and parallel probes share its result. An S3 lookup over its limit counts as a miss.
 
-The 256 MiB cover the source bytes of all running and waiting work, and more work waits for room. A remote source reserves its announced length, or 64 MiB when it announces none.
+The source bytes of all running and waiting work share a quarter of the container's memory limit, at least 64 MiB and at most 256 MiB (256 MiB without a limit), and more work waits for room. A remote source reserves its announced length, or 64 MiB when it announces none.
 
 ### Memory
 
-Decoded pixels have their own budget: half of the container's memory limit (cgroup), or 1 GiB when there is no limit. Before it allocates anything, each transform and placeholder is weighed from the image header: twice the decoded source, plus 10 bytes per output pixel (20 for AVIF). Animations weigh 24 bytes per canvas pixel.
+Decoded pixels have their own budget: half of the container's memory limit (cgroup), or 1 GiB when there is no limit. Before it allocates anything, each transform and placeholder is weighed from the image header: twice the decoded source, plus 10 bytes per output pixel (20 for AVIF). Progressive JPEGs, and others stored in several scans, weigh more. GIFs weigh at least 24 bytes per pixel of the larger of source and output, up to 16 MP.
 
 - Work of 32 MiB or less, such as a thumbnail of a small photo, needs no share and never waits for one.
 - Larger work waits its turn in arrival order, so smaller jobs cannot overtake a large one for ever.
-- Work heavier than the whole budget runs alone among the large jobs. The budget cannot protect a container that is too small for that single image, so keep the limit at 1 GiB or more if sources can be tens of megapixels.
+- Work heavier than the whole budget runs alone among the large jobs. The budget cannot protect a container that is too small for that single image.
 - After a large job, the freed memory goes back to the system.
 
-To change the budget, change the container's memory limit (`docker run --memory`, or `mem_limit` in Compose).
+To change the budget, change the container's memory limit (`docker run --memory`, or `mem_limit` in Compose). The minimum for large sources, tens of megapixels, is 1 GB: under many large transforms at once, a 512 MB container was still killed for lack of memory.
 
 A valid source over a limit is never transformed: the client keeps getting the raw source. A file of any size is served raw, streamed from disk.
 
-Sources can be JPEG, PNG, GIF, WebP, BMP or TIFF. AVIF and SVG sources are not decoded.
+Sources can be JPEG, PNG, GIF, WebP, BMP or TIFF. AVIF, HEIC and SVG sources are not decoded.
 
 ### Listener and shutdown
 
@@ -300,7 +301,7 @@ Two independent cache backends, selected by source kind:
 - **Filesystem sources** (and their placeholders) cache to local disk under `LOCAL_CACHE_DIR`. Freshness is checked by comparing the cached file's mtime against the source file's mtime. If the source changed since the cache entry was written, it's treated as a miss and re-transformed. No external configuration is needed.
 - **HTTP sources** (and their placeholders) cache to S3 under `S3_*`. There is no origin re-validation on a cache hit: if the content behind a source URL changes without the URL itself changing, the cached transform is served until something else overwrites that cache key. This is a deliberate scope boundary. Cache-busting is the caller's responsibility, typically via a versioned URL, because re-validating against the origin on every hit would cost a network round-trip per request. The S3 tier is disabled if `S3_BUCKET` is unset, but the hot cache below still works.
 
-Both backends sit behind a shared **hot cache layer** in the same SQLite `KV_PATH` store used for bot defense (below). A read checks the KV store first: a hit skips the disk/S3 round-trip, and a miss falls through to the backend and populates the KV store for next time. A write goes to the backend first, then to the hot layer. Values larger than half of `KV_MAX_BYTES` never enter the hot layer, so one oversized transform can't crowd out everything else in the shared budget.
+Both backends sit behind a shared **hot cache layer** in the same SQLite `KV_PATH` store used for bot defense (below). A read checks the KV store first: a hit skips the disk/S3 round-trip, and a miss falls through to the backend and populates the KV store for next time. A write to disk comes before the hot layer. An S3 upload runs after it, in the background: responses never wait for it, and a failed one is only logged, so the transform runs again once the hot layer drops it. Finished images waiting for S3 take at most an eighth of the container's memory limit (256 MiB without a limit); beyond that the upload is skipped with a warning. So a single result over that eighth is never uploaded. While S3 is failing, a result too large for the hot layer is transformed again on every request. Values larger than half of `KV_MAX_BYTES` never enter the hot layer, so one oversized transform can't crowd out everything else in the shared budget.
 
 ## Bot defense
 
@@ -319,7 +320,7 @@ Exploit scanners routinely probe image proxies for `.git/config`, `.env`, `wp-ad
 
 ## Placeholder
 
-`GET /{modifiers}/{source}?placeholder` returns a [ThumbHash](https://evanw.github.io/thumbhash/)-rendered PNG blur of the source, at most 32px on its long side. It ignores every modifier in the path. It is computed during the first request, not in the queue, and cached on whichever backend the source kind uses, keyed by source only (one placeholder per source, not per source+modifier combination). If the source can't be read or decoded, or the cache write fails, the answer is `500`.
+`GET /{modifiers}/{source}?placeholder` returns a [ThumbHash](https://evanw.github.io/thumbhash/)-rendered PNG blur of the source, at most 32px on its long side. It ignores every modifier in the path. It is computed during the first request, not in the queue, and cached on whichever backend the source kind uses, keyed by source only (one placeholder per source, not per source+modifier combination). If the source can't be read or decoded, or the file cannot be written to the local cache, the answer is `500`. A failed S3 upload does not fail the request.
 
 ## Container deployment
 

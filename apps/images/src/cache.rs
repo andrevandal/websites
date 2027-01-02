@@ -13,6 +13,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
 
 use crate::config::{Config, S3Config};
+use crate::jobs;
 use crate::kv::{Kv, now_ms};
 use crate::source::{Location, Source};
 
@@ -21,6 +22,7 @@ const MAX_S3_LOOKUPS: usize = 64;
 // A visitor waits for this lookup, and a miss is cheap.
 const S3_GET_TIMEOUT: Duration = Duration::from_secs(3);
 const S3_PUT_TIMEOUT: Duration = Duration::from_secs(30);
+const MIB: u64 = 1 << 20;
 
 /// One cached object. `etag` includes its quotes.
 #[derive(Debug)]
@@ -34,17 +36,24 @@ pub struct Cache {
     kv: Arc<Kv>,
     local_dir: PathBuf,
     hot_max_bytes: u64,
-    s3: Option<S3>,
+    s3: Option<Arc<S3>>,
+    /// Bytes of finished images waiting for S3, in MiB.
+    uploads: Arc<Semaphore>,
+    upload_mib: u32,
 }
 
 impl Cache {
     pub fn new(kv: Arc<Kv>, config: &Config) -> Result<Self, reqwest::Error> {
+        // An eighth of the memory limit, a quarter of the decoded budget.
+        let upload_mib = u32::try_from(jobs::memory_budget() / 4 / MIB).unwrap_or(u32::MAX);
         Ok(Self {
+            uploads: Arc::new(Semaphore::new(upload_mib as usize)),
+            upload_mib,
             kv,
             local_dir: PathBuf::from(&config.local_cache_dir),
             // Entries above half the budget stay out, so one transform can't flush the rest.
             hot_max_bytes: config.kv_max_bytes / 2,
-            s3: S3::new(&config.s3)?,
+            s3: S3::new(&config.s3)?.map(Arc::new),
         })
     }
 
@@ -71,6 +80,8 @@ impl Cache {
         Some(found)
     }
 
+    /// The entry can be served when this returns. The S3 upload carries on behind it: a slow or
+    /// failing S3 delays nobody, and a failed upload only costs a later transform.
     pub async fn put(
         &self,
         source: &Source,
@@ -79,17 +90,37 @@ impl Cache {
         bytes: Bytes,
     ) -> Result<(), String> {
         let name = format!("{key}.{format}");
-        match source.location {
-            Location::Fs { .. } => local_put(&self.local_dir, &name, &bytes).await?,
-            Location::Http(_) => {
-                if let Some(s3) = &self.s3 {
-                    s3.put(&name, format, bytes.clone()).await?;
-                }
-            }
+        if matches!(source.location, Location::Fs { .. }) {
+            local_put(&self.local_dir, &name, &bytes).await?;
         }
         let now = now_ms();
-        self.hot_put(&name, &bytes, &format!("\"{}-{now}\"", bytes.len()), now);
+        let etag = format!("\"{}-{now}\"", bytes.len());
+        self.hot_put(&name, &bytes, &etag, now);
+        if matches!(source.location, Location::Http(_)) {
+            self.upload(name, format, bytes);
+        }
         Ok(())
+    }
+
+    fn upload(&self, name: String, format: &str, bytes: Bytes) {
+        let Some(s3) = self.s3.clone() else { return };
+        let mib = u32::try_from((bytes.len() as u64).div_ceil(MIB).max(1)).unwrap_or(u32::MAX);
+        let Ok(held) = self.uploads.clone().try_acquire_many_owned(mib) else {
+            tracing::warn!(target: "cache:s3", "put skipped, too much is waiting for S3: {name:?}");
+            return;
+        };
+        let format = format.to_owned();
+        tokio::spawn(async move {
+            let _held = held;
+            if let Err(e) = s3.put(&name, &format, bytes).await {
+                tracing::error!(target: "cache:s3", "{e}");
+            }
+        });
+    }
+
+    /// Waits for the uploads under way.
+    pub async fn flush(&self) {
+        let _ = self.uploads.acquire_many(self.upload_mib).await;
     }
 
     fn hot_put(&self, name: &str, bytes: &[u8], etag: &str, last_modified_ms: i64) {
@@ -362,5 +393,44 @@ mod tests {
             url.as_str(),
             "http://s3:8333/images/h-a/b%20c%2Cd%25e%3Ff%23g/width_1.webp"
         );
+    }
+
+    #[tokio::test]
+    async fn uploads_are_bounded_in_bytes_and_skipping_one_keeps_the_image() {
+        // Accepts connections and never answers them.
+        let s3 = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = s3.local_addr().expect("address").port().to_string();
+        let dir = crate::test_dir("uploads");
+        let config = test_config(&[
+            ("S3_ENDPOINT", "127.0.0.1"),
+            ("S3_PORT", &port),
+            ("S3_USE_SSL", "false"),
+            ("S3_BUCKET", "b"),
+            ("S3_ACCESS_KEY", "a"),
+            ("S3_SECRET_KEY", "s"),
+        ]);
+        let kv = Kv::open(&dir.join("kv.db"), config.kv_max_bytes).expect("kv");
+        let cache = Cache::new(Arc::new(kv), &config).expect("cache");
+        let source = Source {
+            id: "a".to_owned(),
+            location: Location::Http("http://origin/a".to_owned()),
+        };
+        let all = cache.uploads.available_permits();
+        let put = |key| cache.put(&source, key, "webp", vec![1; 2 << 20].into());
+        put("first").await.expect("put");
+        assert_eq!(cache.uploads.available_permits(), all - 2);
+        let rest = u32::try_from(all - 3).expect("fits");
+        let _held = cache
+            .uploads
+            .clone()
+            .try_acquire_many_owned(rest)
+            .expect("free");
+        put("second").await.expect("put");
+        assert_eq!(
+            cache.uploads.available_permits(),
+            1,
+            "no room, not uploaded"
+        );
+        assert!(cache.get(&source, "second", "webp").await.is_some());
     }
 }

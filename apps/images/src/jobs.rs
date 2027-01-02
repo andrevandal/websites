@@ -56,7 +56,7 @@ pub struct Memory {
 #[derive(Clone)]
 pub struct Cpu {
     slots: Arc<Semaphore>,
-    /// In MiB. Fair, so a large job is not overtaken for ever by smaller ones.
+    /// In MiB. Tokio's semaphore is first come, first served: small jobs cannot starve a large one.
     memory: Arc<Semaphore>,
     budget_mib: u32,
 }
@@ -132,6 +132,18 @@ impl Cpu {
     }
 }
 
+/// A claimed key, freed on drop, so a panic cannot leave it claimed until restart.
+struct Claim {
+    jobs: Arc<Jobs>,
+    id: String,
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        self.jobs.ids().remove(&self.id);
+    }
+}
+
 pub struct Jobs {
     /// Keys queued or running.
     ids: Mutex<HashSet<String>>,
@@ -158,33 +170,36 @@ impl Jobs {
     }
 
     // Claims `id` unless it is already queued or the queue is full.
-    fn claim(&self, id: &str) -> bool {
+    fn claim(self: &Arc<Self>, id: String) -> Option<Claim> {
         let mut ids = self.ids();
-        if ids.contains(id) {
-            return false;
+        if ids.contains(&id) {
+            return None;
         }
         if ids.len() >= QUEUE_CAPACITY + self.concurrency {
             tracing::warn!(target: "queue", "queue full, job dropped: {id:?}");
-            return false;
+            return None;
         }
-        ids.insert(id.to_owned())
+        ids.insert(id.clone());
+        Some(Claim {
+            jobs: self.clone(),
+            id,
+        })
     }
 
     /// Runs `job` in the background; a job whose key and format are already queued is dropped.
     pub fn enqueue(self: &Arc<Self>, job: Job, cpu: Cpu, fetcher: Arc<Fetcher>, cache: Arc<Cache>) {
         let id = format!("{}.{}", job.key, format_name(job.format));
-        if !self.claim(&id) {
+        let Some(claim) = self.claim(id) else {
             return;
-        }
-        let jobs = self.clone();
+        };
         tokio::spawn(async move {
+            let jobs = &claim.jobs;
             if let Ok(worker) = jobs.workers.clone().acquire_owned().await
                 && !jobs.stopping.load(Ordering::Acquire)
             {
                 let _running = jobs.running.read().await;
                 jobs.run(worker, job, &cpu, &fetcher, &cache).await;
             }
-            jobs.ids().remove(&id);
         });
     }
 
@@ -216,7 +231,8 @@ impl Jobs {
         let name = format_name(format);
         let done = async {
             let bytes = fetcher.read(&source).await?;
-            let weight = transform::weight(&bytes, &modifiers, format);
+            let plan = transform::plan(&bytes, &modifiers, format, gif_source);
+            let weight = plan.weight;
             let mut worker = Some(worker);
             let memory = match cpu.try_reserve(weight) {
                 Some(memory) => memory,
@@ -232,7 +248,7 @@ impl Jobs {
             };
             let out = cpu
                 .run(memory, move || {
-                    transform::apply(&bytes, &modifiers, format, gif_source)
+                    transform::execute(&bytes, &modifiers, &plan)
                 })
                 .await?;
             let len = out.len();
@@ -258,13 +274,24 @@ mod tests {
 
     #[test]
     fn claims_are_deduplicated_and_bounded() {
-        let jobs = Jobs::new(1);
-        assert!(jobs.claim("a.webp"));
-        assert!(!jobs.claim("a.webp"));
-        for i in 0..QUEUE_CAPACITY {
-            assert!(jobs.claim(&i.to_string()));
-        }
-        assert!(!jobs.claim("one too many"));
+        let jobs = Arc::new(Jobs::new(1));
+        let claim = |id: &str| jobs.claim(id.to_owned());
+        let mut held = vec![claim("a.webp").expect("new")];
+        assert!(claim("a.webp").is_none());
+        held.extend((0..QUEUE_CAPACITY).map(|i| claim(&i.to_string()).expect("room")));
+        assert!(claim("one too many").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_panicking_job_frees_its_claim() {
+        let jobs = Arc::new(Jobs::new(1));
+        let claim = jobs.claim("a.webp".to_owned()).expect("new");
+        let job = tokio::spawn(async move {
+            let _claim = claim;
+            panic!("boom");
+        });
+        assert!(job.await.is_err());
+        assert!(jobs.claim("a.webp".to_owned()).is_some());
     }
 
     #[tokio::test]
