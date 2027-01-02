@@ -6,6 +6,12 @@ Main CI runs on pushes and pull requests to `main`, and on manual dispatch. Its 
 
 Local equivalents are `bun run check` and `moon run :build`. Standard builds and checks require no runtime secrets or optional registry skills. CI affected scoping is an optimization, not permission to omit local coverage of affected callers.
 
+## Images build
+
+`images:check`, `images:unit` and `images:build` are stages of `docker/images.Dockerfile`. All three start from the `deps` stage and use the release Cargo profile, so dependencies and their C code compile once per run; `unit` turns debug assertions and overflow checks back on for the images crate only. Fat LTO stays, so every source change still pays one optimizing link for the binary and one for the test binary.
+
+When the images app or its Dockerfile changed, Main CI (and the container workflow's manual checks) first run `.github/actions/images-deps`: it creates a buildx builder, restores `deps` from the GitHub Actions cache (scope `images-deps`) and points the following `docker build` calls at that builder. The container publish job reads the same scope and writes nothing. A miss, an evicted entry (GitHub keeps at most 10 GB per repository) or a refused export only means a full compile. A pull request reads its own caches and those of `main`. Local builds use the default builder and need no setup.
+
 ## External-write boundary
 
 Every deployment, image publication, preview creation/cleanup, release creation and release-comment job requires:

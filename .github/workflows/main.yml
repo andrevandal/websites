@@ -82,6 +82,17 @@ jobs:
           fi
           bun scripts/ci/write-remote-cache-config.ts
 
+      # Only when the image tasks can run: restoring the Rust layers costs time.
+      - name: Check whether the images build is affected
+        id: images
+        run: |
+          affected="$(moon query changed-files --remote | jq 'any(.files[]; test("^(apps/images/|docker/images[.]Dockerfile$)"))')"
+          echo "affected=$affected" >> "$GITHUB_OUTPUT"
+
+      - name: Cache images dependencies
+        if: steps.images.outputs.affected == 'true'
+        uses: ./.github/actions/images-deps
+
       - name: Run affected checks
         env:
           NODE_OPTIONS: --max-old-space-size=6144
