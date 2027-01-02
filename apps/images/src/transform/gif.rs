@@ -1,13 +1,14 @@
 //! Animated output (GIF or WebP), matching v1's `sharp` path, which sizes, orders and modulates
 //! differently from the still path: resize, flip, rotate, then modulate in LCh.
 
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU64;
 
 use ::gif::{ColorOutput, DecodeOptions, Decoder, DisposalMethod, Frame, MemoryLimit, Repeat};
 use image::RgbaImage;
 
-use super::{TransformError, color, error, still, webp};
+use super::{TransformError, color, error, lzw, still, webp};
 use crate::types::Modifiers;
 
 /// Ceiling on source plus output pixels over all frames. Frames stream, so this bounds time;
@@ -33,6 +34,11 @@ const GIF_TOLERANCE: u8 = 3;
 const PALETTE_TOLERANCE: u8 = 12;
 /// A colour a frame draws on at least one in this many pixels of the canvas is kept nearly exact.
 const FLAT_SHARE: u64 = 400;
+/// In an animation, a colour that is not flat gives way to a palette entry this close, and so does
+/// a flat one 1 away.
+const THIN: u8 = 4;
+/// And LZW may write a palette entry this far from the wanted one, unless that one is flat.
+const LZW_TOLERANCE: u8 = 4;
 /// The shared table stands for a frame only if it is this close on average, so that a smooth
 /// frame is not banded by the sparse colours of another picture.
 const PALETTE_MEAN_ERROR: u64 = 4;
@@ -434,10 +440,12 @@ impl Bounds {
     }
 }
 
-/// A frame held back until the next one tells how long it stays and whether it must be cleared.
+/// A compressed frame, held back until the next one tells how long it stays and whether it must
+/// be cleared.
 struct Pending {
-    /// The whole canvas, transparent where nothing changes.
-    pixels: Vec<u8>,
+    /// The index written at each pixel of `area`.
+    indices: Vec<u8>,
+    data: Vec<u8>,
     area: Area,
     /// Centiseconds.
     delay: u16,
@@ -446,57 +454,33 @@ struct Pending {
 }
 
 impl Pending {
-    /// Compresses the frame. `clear` empties the canvas before the next one.
-    fn encode(self, (width, height): (u16, u16), shared: &[Pixel], clear: bool) -> Frame<'static> {
-        // Clearing has to reach the whole canvas, and an empty image is not valid.
-        let area = if clear {
-            Area {
-                left: 0,
-                top: 0,
-                width: width.into(),
-                height: height.into(),
-            }
-        } else if self.area.width == 0 {
-            Area {
-                width: 1,
-                height: 1,
-                ..Area::default()
-            }
-        } else {
-            self.area
-        };
-        let table = self.own.as_deref().unwrap_or(shared);
-        let index: HashMap<Pixel, u8> = table.iter().copied().zip(0..=255).collect();
-        let pixels = self.pixels.as_chunks::<4>().0;
-        let mut indices = Vec::with_capacity(area.width * area.height);
-        let (mut last, mut last_index) = (CLEAR, 0);
-        for row in area.top..area.top + area.height {
-            let start = row * usize::from(width) + area.left;
-            for &px in &pixels[start..start + area.width] {
-                if px != last {
-                    last = px;
-                    last_index = index.get(&px).copied().unwrap_or(0);
-                }
-                indices.push(last_index);
-            }
-        }
+    /// `clear` empties the canvas before the next frame.
+    fn into_frame(self, (width, height): (u16, u16), clear: bool) -> Frame<'static> {
         let mut frame = Frame {
             delay: self.delay,
-            dispose: if clear {
-                DisposalMethod::Background
-            } else {
-                DisposalMethod::Keep
-            },
             transparent: Some(0),
-            left: area.left as u16,
-            top: area.top as u16,
-            width: area.width as u16,
-            height: area.height as u16,
             palette: self.own.as_deref().map(rgb_table),
-            buffer: indices.into(),
             ..Frame::default()
         };
-        frame.make_lzw_pre_encoded();
+        let area = self.area;
+        if clear {
+            // Clearing has to reach the whole canvas, transparent around what the frame draws.
+            let width = usize::from(width);
+            let mut all = vec![0; width * usize::from(height)];
+            for (y, row) in self.indices.chunks_exact(area.width).enumerate() {
+                let at = (area.top + y) * width + area.left;
+                all[at..at + area.width].copy_from_slice(row);
+            }
+            frame.dispose = DisposalMethod::Background;
+            (frame.width, frame.height) = (width as u16, height);
+            frame.buffer = all.into();
+            frame.make_lzw_pre_encoded();
+        } else {
+            frame.dispose = DisposalMethod::Keep;
+            (frame.left, frame.top) = (area.left as u16, area.top as u16);
+            (frame.width, frame.height) = (area.width as u16, area.height as u16);
+            frame.buffer = self.data.into();
+        }
         frame
     }
 }
@@ -529,13 +513,24 @@ fn distance(a: Pixel, b: Pixel) -> u8 {
 /// Makes transparent every pixel the canvas already shows, which LZW packs to almost nothing, and
 /// returns the area that still changes. `previous` is the last frame before colour reduction, so
 /// a still pixel is not sent again only because its reduced colour is off; `shown` is what a
-/// viewer sees, so the tolerance cannot add up over frames.
-fn drop_unchanged(px: &mut [Pixel], previous: &[Pixel], shown: &[Pixel], width: usize) -> Area {
+/// viewer sees, so the tolerance cannot add up over frames. A colour that is not `flat` may have
+/// been written `THIN` away, and is given that much more: else a slow change sends it every frame.
+fn drop_unchanged(
+    px: &mut [Pixel],
+    previous: &[Pixel],
+    shown: &[Pixel],
+    width: usize,
+    flat: &HashSet<Pixel>,
+) -> Area {
     let mut bounds = Bounds::new(width);
     for (y, row) in px.chunks_exact_mut(width).enumerate() {
         for (x, p) in row.iter_mut().enumerate() {
             let at = y * width + x;
-            if *p == previous[at] || distance(*p, shown[at]) <= GIF_TOLERANCE {
+            let off = distance(*p, shown[at]);
+            if *p == previous[at]
+                || off <= GIF_TOLERANCE
+                || (off <= GIF_TOLERANCE + THIN && !flat.contains(p))
+            {
                 *p = CLEAR;
                 continue;
             }
@@ -545,11 +540,91 @@ fn drop_unchanged(px: &mut [Pixel], previous: &[Pixel], shown: &[Pixel], width: 
     bounds.area()
 }
 
-/// Draws the opaque pixels of `px` on `shown`.
-fn draw_over(px: &[Pixel], shown: &mut [Pixel]) {
-    for (s, &p) in shown.iter_mut().zip(px) {
-        if p[3] != 0 {
-            *s = p;
+/// Opaque pixels per colour, of `MAX_HISTOGRAM` colours at most, which only a noisy frame has more
+/// than; the ones met first are counted.
+fn counted(px: &[Pixel]) -> HashMap<Pixel, u64> {
+    let mut count: HashMap<Pixel, u64> = HashMap::new();
+    for run in px.chunk_by(|a, b| a == b) {
+        if run[0][3] == 0 {
+            continue;
+        }
+        let n = run.len() as u64;
+        if let Some(seen) = count.get_mut(&run[0]) {
+            *seen += n;
+        } else if count.len() < MAX_HISTOGRAM {
+            count.insert(run[0], n);
+        }
+    }
+    count
+}
+
+/// Whether `n` pixels of a frame of `pixels` are enough for an error in their colour to show.
+fn is_flat(n: u64, pixels: usize) -> bool {
+    n * FLAT_SHARE >= pixels as u64
+}
+
+/// The colours of the whole frame that cover enough of it for an error to show.
+fn flat_colors(px: &[Pixel]) -> HashSet<Pixel> {
+    let count = counted(px).into_iter();
+    let flat = count.filter(|&(_, n)| is_flat(n, px.len()));
+    flat.map(|(color, _)| color).collect()
+}
+
+/// Colours by the cube of side `THIN + 1` they are in, so that a close one is found nearby.
+#[derive(Default)]
+struct Cubes(HashMap<[u8; 3], Vec<Pixel>>);
+
+impl Cubes {
+    fn cube(p: Pixel) -> [u8; 3] {
+        [p[0], p[1], p[2]].map(|v| v / (THIN + 1))
+    }
+
+    fn add(&mut self, p: Pixel) {
+        self.0.entry(Self::cube(p)).or_default().push(p);
+    }
+
+    /// The closest colour no further than `within`, at most `THIN`.
+    fn closest(&self, p: Pixel, within: u8) -> Option<Pixel> {
+        let [r, g, b] = Self::cube(p);
+        let around = |v: u8| v.saturating_sub(1)..=v + 1;
+        around(r)
+            .flat_map(|r| around(g).flat_map(move |g| around(b).map(move |b| [r, g, b])))
+            .filter_map(|cube| self.0.get(&cube))
+            .flatten()
+            .map(|&color| (distance(color, p), color))
+            .filter(|&(off, _)| off <= within)
+            .min_by_key(|&(off, _)| off)
+            .map(|(_, color)| color)
+    }
+}
+
+/// Gives every colour of `px` an entry of `table`, or a more frequent colour of the frame, that is
+/// close: `THIN` away at most, 1 for a `flat` one. A frame of more colours than are counted is
+/// noise, which this would not bring to a palette.
+fn thin(px: &mut [Pixel], table: &[Pixel], flat: &HashSet<Pixel>) {
+    let count = counted(px);
+    if count.len() == MAX_HISTOGRAM {
+        return;
+    }
+    let mut colors: Vec<_> = count.into_iter().collect();
+    // Flat colours first, so that they become entries and the shades of their edges join them.
+    colors.sort_unstable_by_key(|&(p, n)| (!flat.contains(&p), Reverse(n), p));
+    let mut kept = Cubes::default();
+    for &entry in &table[1..] {
+        kept.add(entry);
+    }
+    let mut to = HashMap::new();
+    for (p, _) in colors {
+        match kept.closest(p, if flat.contains(&p) { 1 } else { THIN }) {
+            Some(color) => {
+                to.insert(p, color);
+            }
+            None => kept.add(p),
+        }
+    }
+    for run in px.chunk_by_mut(|a, b| a == b) {
+        if let Some(&color) = to.get(&run[0]) {
+            run.fill(color);
         }
     }
 }
@@ -679,7 +754,7 @@ fn map_to_table(px: &mut [Pixel], table: &[Pixel]) -> bool {
     let mut palette = HashMap::with_capacity(bins.len());
     for (bin, tally) in bins {
         let v = tally.mean();
-        let flat = tally.n * FLAT_SHARE >= px.len() as u64;
+        let flat = is_flat(tally.n, px.len());
         let most = if flat { 1 } else { PALETTE_TOLERANCE };
         let Some(entry) = table[1..].iter().copied().min_by_key(|&e| distance(v, e)) else {
             return false;
@@ -809,6 +884,10 @@ pub(super) fn to_gif(
         return Err(error("GIF output is too large"));
     };
     let size = (width, height);
+    let mut delay = clip.delay;
+    let mut more = clip.advance()?;
+    // Colours give way to close ones in an animation only: a still picture keeps its own.
+    let animated = more;
     let pixels = usize::from(width) * usize::from(height);
     let mut table = vec![CLEAR];
     let mut frames = Vec::new();
@@ -835,9 +914,13 @@ pub(super) fn to_gif(
             previous.fill(CLEAR);
             shown.fill(CLEAR);
         }
-        let area = drop_unchanged(px, &previous, &shown, width.into());
+        let mut flat = if animated {
+            flat_colors(px)
+        } else {
+            HashSet::new()
+        };
+        let area = drop_unchanged(px, &previous, &shown, width.into(), &flat);
         std::mem::swap(&mut previous, &mut current);
-        let delay = clip.delay;
         match pending.take() {
             Some(mut last) if !clear && area.width == 0 && joinable(last.delay, delay) => {
                 last.delay += delay;
@@ -845,7 +928,10 @@ pub(super) fn to_gif(
             }
             last => {
                 if let Some(last) = last {
-                    keep(last.encode(size, &table, clear))?;
+                    keep(last.into_frame(size, clear))?;
+                }
+                if animated {
+                    thin(px, &table, &flat);
                 }
                 let own = if map_to_table(px, &table) {
                     None
@@ -853,22 +939,88 @@ pub(super) fn to_gif(
                     reduce_colors(px);
                     share_colors(px, &mut table)
                 };
-                draw_over(px, &mut shown);
+                // A colour that stands for a flat one is flat too. `previous` holds this frame
+                // as it was before.
+                let mut pair = (CLEAR, CLEAR);
+                for (&was, &is) in previous.iter().zip(px.iter()) {
+                    if (was, is) != pair {
+                        pair = (was, is);
+                        if is[3] != 0 && was != is && flat.contains(&was) {
+                            flat.insert(is);
+                        }
+                    }
+                }
+                // An empty image is not valid.
+                let area = if area.width == 0 {
+                    Area {
+                        width: 1,
+                        height: 1,
+                        ..Area::default()
+                    }
+                } else {
+                    area
+                };
+                let colors = own.as_deref().unwrap_or(&table);
+                // Transparent, still pictures and flat colours are written exactly.
+                let exact: Vec<bool> = colors
+                    .iter()
+                    .map(|c| !animated || c[3] == 0 || flat.contains(c))
+                    .collect();
+                let near = lzw::Near::new(colors.len(), |wanted, other| {
+                    if exact[usize::from(wanted)] || other == 0 {
+                        return None;
+                    }
+                    let (a, b) = (colors[usize::from(wanted)], colors[usize::from(other)]);
+                    let off = distance(a, b);
+                    (off <= LZW_TOLERANCE).then_some(off)
+                });
+                let index: HashMap<Pixel, u8> = colors.iter().copied().zip(0..=255).collect();
+                let mut wanted = Vec::with_capacity(area.width * area.height);
+                let (mut seen, mut seen_index) = (CLEAR, 0);
+                for row in px
+                    .chunks_exact(width.into())
+                    .skip(area.top)
+                    .take(area.height)
+                {
+                    for &p in &row[area.left..area.left + area.width] {
+                        if p != seen {
+                            seen = p;
+                            seen_index = index.get(&p).copied().unwrap_or(0);
+                        }
+                        wanted.push(seen_index);
+                    }
+                }
+                let mut indices = Vec::new();
+                let data = lzw::compress(&wanted, &near, &mut indices);
+                let rows = shown
+                    .chunks_exact_mut(width.into())
+                    .skip(area.top)
+                    .zip(indices.chunks_exact(area.width));
+                for (row, written) in rows {
+                    for (s, &i) in row[area.left..].iter_mut().zip(written) {
+                        if i != 0 {
+                            *s = colors[usize::from(i)];
+                        }
+                    }
+                }
                 pending = Some(Pending {
-                    pixels: raw,
+                    indices,
+                    data,
                     area,
                     delay,
                     own,
                 });
             }
         }
-        if !clip.advance()? {
+        if !more {
             break;
         }
         img = clip.transformed(m)?;
+        delay = clip.delay;
+        more = clip.advance()?;
     }
     if let Some(last) = pending {
-        keep(last.encode(size, &table, false))?;
+        keep(last.into_frame(size, false))?;
     }
 
     // The shared table is complete only now, and it goes in the header.
@@ -1198,16 +1350,20 @@ mod tests {
     fn a_later_frame_keeps_its_own_colours() {
         let mut source = Vec::new();
         let mut encoder = ::gif::Encoder::new(&mut source, 256, 256, &[]).expect("header");
-        for shift in [0, 5] {
+        for shift in [0, 20] {
             let mut pixels = speckled(shift).into_raw();
             let frame = ::gif::Frame::from_rgba_speed(256, 256, &mut pixels, 1);
             encoder.write_frame(&frame).expect("frame");
         }
         drop(encoder);
-        assert_eq!(
-            play(&gif(&source, Modifiers::default())).canvases,
-            play(&source).canvases
-        );
+        let seen = play(&gif(&source, Modifiers::default())).canvases;
+        for (seen, want) in seen.iter().zip(play(&source).canvases) {
+            for (s, w) in seen.pixels().zip(want.pixels()) {
+                // The black is flat, and stays.
+                let most = if w.0 == BLACK { 0 } else { THIN };
+                assert!(near(s.0, w.0, most), "{s:?} {w:?}");
+            }
+        }
     }
 
     /// A GIF of two full frames, each with its own palette.
@@ -1258,7 +1414,8 @@ mod tests {
         });
         let seen = play(&gif(&source, Modifiers::default()));
         let kept = colors(&seen.canvases[1]);
-        assert!(kept >= 240, "{kept}");
+        // Far more than the 64 of the table.
+        assert!(kept >= 160, "{kept}");
     }
 
     #[test]
@@ -1375,6 +1532,150 @@ mod tests {
         })
         .expect("opens");
         assert!(clip.as_mut().is_err());
+    }
+
+    /// Every source frame, resized, beside what the GIF shows when that frame starts.
+    fn against_source(source: &[u8], out: &[u8]) -> Vec<(RgbaImage, RgbaImage)> {
+        let mut clip = Clip::open(source, MAX_CANVAS_PIXELS).expect("opens");
+        let seen = play(out);
+        let (mut at, mut pairs) = (0, Vec::new());
+        let (mut shown, mut until) = (0, u32::from(seen.delays[0]));
+        loop {
+            let mut want = clip.transformed(&Modifiers::default()).expect("frame");
+            snap_alpha(want.as_chunks_mut::<4>().0);
+            while at >= until && shown + 1 < seen.canvases.len() {
+                shown += 1;
+                until += u32::from(seen.delays[shown]);
+            }
+            pairs.push((want, seen.canvases[shown].clone()));
+            at += u32::from(clip.delay);
+            if !clip.advance().expect("advances") {
+                return pairs;
+            }
+        }
+    }
+
+    /// An opaque-or-clear GIF of full frames, 50 ms each, each with its own palette.
+    fn clip_of(frames: &[RgbaImage]) -> Vec<u8> {
+        let (w, h) = (frames[0].width() as u16, frames[0].height() as u16);
+        let mut out = Vec::new();
+        let mut encoder = ::gif::Encoder::new(&mut out, w, h, &[]).expect("header");
+        for img in frames {
+            let mut pixels = img.clone().into_raw();
+            let mut frame = ::gif::Frame::from_rgba_speed(w, h, &mut pixels, 1);
+            frame.delay = 5;
+            frame.dispose = DisposalMethod::Background;
+            encoder.write_frame(&frame).expect("frame");
+        }
+        drop(encoder);
+        out
+    }
+
+    /// The same values on every run.
+    fn noise() -> impl FnMut(u32) -> u8 {
+        let mut seed = 1u32;
+        move |below| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            ((seed >> 16) % below) as u8
+        }
+    }
+
+    fn assert_close(source: &[u8], flat: &[Pixel]) {
+        let out = gif(source, Modifiers::default());
+        for (i, (want, seen)) in against_source(source, &out).iter().enumerate() {
+            for (w, s) in want.pixels().zip(seen.pixels()) {
+                assert_eq!(w[3], s[3], "frame {i}: {w:?} {s:?}");
+                let most = if flat.contains(&w.0) { 1 } else { 8 };
+                assert!(w[3] == 0 || near(w.0, s.0, most), "frame {i}: {w:?} {s:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_pixel_stays_close_to_its_frame() {
+        let gradient: Vec<_> = (0..6)
+            .map(|i| {
+                RgbaImage::from_fn(256, 256, |x, y| {
+                    image::Rgba([100 + x as u8 / 4 + i * 2, 60 + y as u8 / 4, 128, 255])
+                })
+            })
+            .collect();
+        assert_close(&clip_of(&gradient), &[]);
+
+        let mut random = noise();
+        let noisy: Vec<_> = (0..5)
+            .map(|_| {
+                RgbaImage::from_fn(128, 128, |_, _| {
+                    image::Rgba([120 + random(13), 120 + random(13), 120 + random(13), 255])
+                })
+            })
+            .collect();
+        assert_close(&clip_of(&noisy), &[]);
+
+        // Flat areas next to shades one to three levels away, and holes that move.
+        let flat = [[200, 200, 200, 255], [90, 40, 20, 255]];
+        let holes: Vec<_> = (0..6u32)
+            .map(|i| {
+                RgbaImage::from_fn(64, 64, |x, y| {
+                    let shade = ((x + y) % 3) as u8 + 1;
+                    image::Rgba(match (x, y) {
+                        _ if x / 16 == i % 4 && y < 16 => CLEAR,
+                        (_, 16..40) => flat[0],
+                        (_, 40..56) => flat[1],
+                        (0..8, _) => [200 + shade, 200, 200 - shade, 255],
+                        _ => [i as u8 * 20, 100, 100, 255],
+                    })
+                })
+            })
+            .collect();
+        assert_close(&clip_of(&holes), &flat);
+    }
+
+    /// Steps of three levels, which the tolerance alone would swallow one by one.
+    #[test]
+    fn a_fade_from_nothing_ends_visible() {
+        let logo = [30, 60, 90, 255];
+        let frames: Vec<_> = (0..64u32)
+            .map(|i| {
+                let mix = |to: u8| (255 - (255 - u32::from(to)) * i / 63) as u8;
+                RgbaImage::from_fn(64, 64, |x, y| {
+                    image::Rgba(if (16..48).contains(&x) && (16..48).contains(&y) {
+                        [mix(logo[0]), mix(logo[1]), mix(logo[2]), 255]
+                    } else {
+                        WHITE
+                    })
+                })
+            })
+            .collect();
+        let source = clip_of(&frames);
+        assert_close(&source, &[]);
+        let last = play(&gif(&source, Modifiers::default()))
+            .canvases
+            .pop()
+            .expect("frames");
+        assert!(
+            near(last.get_pixel(32, 32).0, logo, 4),
+            "{:?}",
+            last.get_pixel(32, 32)
+        );
+        assert!(near(last.get_pixel(2, 2).0, WHITE, 1));
+    }
+
+    /// Specks too rare to be flat, each within four levels of the colour around them.
+    #[test]
+    fn nearly_the_same_colors_pack_as_one() {
+        let mut random = noise();
+        let frames: Vec<_> = (0..2)
+            .map(|_| {
+                RgbaImage::from_fn(256, 256, |_, _| {
+                    let speck = random(8) == 0;
+                    let mut shade = || if speck { 120 + random(5) } else { 122 };
+                    image::Rgba([shade(), shade(), shade(), 255])
+                })
+            })
+            .collect();
+        let out = gif(&clip_of(&frames), Modifiers::default());
+        assert!(out.len() < 2000, "{}", out.len());
     }
 
     #[test]

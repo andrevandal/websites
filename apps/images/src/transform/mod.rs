@@ -4,6 +4,7 @@ mod color;
 mod encode;
 mod gif;
 mod jpeg;
+mod lzw;
 mod placeholder;
 mod still;
 #[cfg(test)]
