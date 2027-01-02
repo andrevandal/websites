@@ -33,6 +33,12 @@ class SqliteKV {
     fs.mkdirSync(path.dirname(opts.path), { recursive: true })
     this.maxBytes = opts.maxBytes
     this.db = new Database(opts.path, { create: true })
+    // A rolling deploy can have two containers on this file for a moment.
+    this.db.run("PRAGMA busy_timeout = 5000")
+    // Every request writes here. Without WAL each write waits for the disk. A
+    // power cut can lose the last writes, which a cache and counters can afford.
+    this.db.run("PRAGMA journal_mode = WAL")
+    this.db.run("PRAGMA synchronous = NORMAL")
     this.db.run(`
       CREATE TABLE IF NOT EXISTS kv (
         key TEXT PRIMARY KEY,
