@@ -96,9 +96,9 @@ Steps:
 
 Steps:
 
-- [ ] Implement it. Check with a contract or manual run that the line "Stopping: finishing open requests" still appears after `docker stop`.
-- [ ] README: one sentence saying that log lines can be dropped when the log reader is too slow.
-- [ ] Commit: `perf(images): write the access log on its own thread`.
+- [x] Implement it. Check with a contract or manual run that the line "Stopping: finishing open requests" still appears after `docker stop`.
+- [x] README: one sentence saying that log lines can be dropped when the log reader is too slow.
+- [x] Commit: `perf(images): write the access log on its own thread`.
 
 ## Verification
 

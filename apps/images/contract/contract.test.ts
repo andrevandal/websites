@@ -1386,6 +1386,12 @@ describe("rate limit", () => {
       expect(await remaining(first)).toBe("3")
 
       await docker("stop", "-t", "10", first.name)
+
+      // Written by the log's own thread, which the exit waits for.
+      expect(await docker("logs", first.name)).toContain(
+        "Stopping: finishing open requests"
+      )
+
       await removeContainer(first.name)
 
       const second = await startApp("rate-second", options)

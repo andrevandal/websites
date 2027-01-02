@@ -15,6 +15,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tracing::level_filters::LevelFilter;
+use tracing_appender::non_blocking::NonBlockingBuilder;
 
 // musl's allocator serializes threads; image work allocates on all of them.
 #[global_allocator]
@@ -33,9 +34,16 @@ fn log_level(level: u64) -> LevelFilter {
 
 fn run() -> Result<(), String> {
     let config = config::Config::from_env(|name| std::env::var(name).ok())?;
+    // A thread of its own writes the log, and drops lines before a request waits for it. The guard
+    // lives until the runtime is down, so that the last lines are written.
+    let (log, _guard) = NonBlockingBuilder::default()
+        .lossy(true)
+        .buffered_lines_limit(4096)
+        .finish(std::io::stdout());
     tracing_subscriber::fmt()
         .with_max_level(log_level(config.log_level))
         .with_ansi(false)
+        .with_writer(log)
         .init();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

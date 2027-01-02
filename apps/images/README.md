@@ -132,6 +132,8 @@ Sources can be JPEG, PNG, GIF, WebP or BMP. TIFF, AVIF, HEIC and SVG sources are
 
 The server listens on `PORT` on every IPv4 and IPv6 interface. It closes a connection that sends no request headers for 10 seconds, or takes no byte of a response for 30 seconds.
 
+A thread of its own writes the log to standard output. Lines are dropped when the log reader is too slow, so that no request waits for it.
+
 On `SIGTERM` or `SIGINT` the server stops accepting connections, finishes open requests and running transforms, drops queued jobs, saves the rate-limit counts, and exits. It exits within 9 seconds, so give the container a stop timeout of 10 seconds (`docker stop -t 10`, or `stop_grace_period` in Compose). A transform or download still running then is abandoned, and the next request queues the image again.
 
 ### Errors
