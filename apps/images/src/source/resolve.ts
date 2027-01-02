@@ -141,6 +141,34 @@ type SourceLocator =
   | { kind: "http"; url: string }
   | { kind: "fs"; absolutePath: string }
 
+const MAX_REDIRECTS = 5
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+
+// Every redirect hop must be allowlisted too: an allowed host could otherwise
+// send this server to an internal address.
+const fetchAllowed = async (source: string): Promise<Response> => {
+  let url = source
+  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- each hop comes from the previous response
+    const response = await fetch(url, { redirect: "manual" })
+    const location = response.headers.get("location")
+    if (!REDIRECT_STATUSES.has(response.status) || location === null)
+      return response
+
+    // oxlint-disable-next-line no-await-in-loop -- frees the connection before the next hop
+    await response.body?.cancel()
+    const next = new URL(location, url)
+    if (
+      !["http:", "https:"].includes(next.protocol) ||
+      !isAllowedDomain(next.hostname, config.httpDomains)
+    )
+      throw new Error(`redirect to a domain not allowed: ${next.hostname}`)
+
+    url = next.href
+  }
+  throw new Error(`too many redirects: ${source}`)
+}
+
 // Reads the raw bytes for an already-validated source. Callers (handlers/image.ts
 // for placeholders, queue/job.ts for background transforms) must only pass a
 // locator derived from a source that already went through resolveSource's
@@ -149,7 +177,7 @@ const readSourceBytes = async (
   locator: SourceLocator
 ): Promise<Uint8Array | Blob> => {
   if (locator.kind === "http") {
-    const response = await fetch(locator.url)
+    const response = await fetchAllowed(locator.url)
     if (!response.ok)
       throw new Error(`fetch failed: ${response.status} ${locator.url}`)
 

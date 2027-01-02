@@ -1,6 +1,62 @@
-import { describe, expect, test } from "bun:test"
-import { resolveSource } from "@/source/resolve"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { config } from "@/config/env"
+import { readSourceBytes, resolveSource } from "@/source/resolve"
 import type { SourceRef } from "@/source/resolve"
+
+describe("readSourceBytes: redirects", () => {
+  const { httpDomains } = config
+  const hits: string[] = []
+  // One server under two names: "localhost" is allowed, "127.0.0.1" is not.
+  const server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const { pathname, port } = new URL(request.url)
+      hits.push(pathname)
+      const to = (location: string) =>
+        new Response(null, { status: 302, headers: { location } })
+      if (pathname === "/relative") return to("/image")
+      if (pathname === "/outside") return to(`http://127.0.0.1:${port}/secret`)
+      if (pathname === "/two-hops") return to("/outside")
+      if (pathname === "/loop") return to("/loop")
+      if (pathname === "/file") return to("file:///etc/passwd")
+      return new Response("bytes")
+    },
+  })
+  const read = async (pathname: string) => {
+    hits.length = 0
+    const bytes = (await readSourceBytes({
+      kind: "http",
+      url: `http://localhost:${server.port}${pathname}`,
+    })) as Blob
+    return bytes.text()
+  }
+
+  beforeAll(() => {
+    config.httpDomains = ["localhost"]
+  })
+
+  afterAll(async () => {
+    config.httpDomains = httpDomains
+    await server.stop(true)
+  })
+
+  test("follows a relative redirect on an allowed host", async () => {
+    expect(await read("/relative")).toBe("bytes")
+  })
+
+  test.each(["/outside", "/two-hops", "/file"])(
+    "refuses a redirect off the allowlist: %s",
+    async pathname => {
+      await expect(read(pathname)).rejects.toThrow("not allowed")
+      expect(hits).not.toContain("/secret")
+    }
+  )
+
+  test("gives up after five redirects", async () => {
+    await expect(read("/loop")).rejects.toThrow("too many redirects")
+    expect(hits).toHaveLength(6)
+  })
+})
 
 describe("source/resolve: real behavioral tests", () => {
   test("HTTP URL returns success with correct structure", async () => {

@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -6,6 +7,23 @@ import { SqliteKV } from "@/kv/sqlite-kv"
 
 const freshDbPath = () =>
   path.join(mkdtempSync(path.join(tmpdir(), "kv-test-")), "kv.db")
+
+describe("SqliteKV: open", () => {
+  test("switches a database to WAL while the previous release still has it open", () => {
+    const dbPath = freshDbPath()
+    const previous = new Database(dbPath, { create: true })
+    previous.run("CREATE TABLE previous (n INTEGER)")
+
+    const kv = new SqliteKV({ path: dbPath, maxBytes: 1_000_000 })
+    kv.set("a", new Uint8Array([7]))
+    previous.run("INSERT INTO previous VALUES (1)")
+
+    expect(kv.get("a")).not.toBeNull()
+    expect(previous.query("PRAGMA journal_mode").get()).toEqual({
+      journal_mode: "wal",
+    })
+  })
+})
 
 describe("SqliteKV: get/set/delete", () => {
   test("returns null for a missing key", () => {
