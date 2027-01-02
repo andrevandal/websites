@@ -42,9 +42,6 @@ const LZW_TOLERANCE: u8 = 4;
 /// The shared table stands for a frame only if it is this close on average, so that a smooth
 /// frame is not banded by the sparse colours of another picture.
 const PALETTE_MEAN_ERROR: u64 = 4;
-/// And only if at most one in this many pixels, the stray ones of an edge, are further off than
-/// their tolerance, by no more than three times it.
-const STRAY_SHARE: u64 = 200;
 /// A frame with more colours than this is dithered or resampled: its palette stops splitting
 /// boxes this narrow, whose colours differ by noise that only makes the file larger.
 const NOISY_COLORS: usize = 512;
@@ -65,7 +62,9 @@ pub(super) fn canvas(source: &[u8]) -> Option<(u32, u32)> {
         return Some(webp.canvas);
     }
     let gif = source.starts_with(b"GIF8").then(|| open(source).ok())??;
-    Some((gif.width().into(), gif.height().into()))
+    // Without a width or a height there is nothing to fit a size to.
+    let (w, h) = (gif.width(), gif.height());
+    (w > 0 && h > 0).then(|| (w.into(), h.into()))
 }
 
 /// The pixels an animation is weighed by and held to: the larger of canvas and output. More than
@@ -386,10 +385,16 @@ impl<'a> Clip<'a> {
 /// Takes over the pixels of `new` that libwebp would tell apart from `held`, colour differences
 /// weighed by alpha up to `limit`, and returns the area that holds them. libwebp compares each
 /// frame with the one before, so a change too small for it at every step would be lost for good.
+///
+/// libwebp draws a lossy frame over the one before unless a pixel of the area that is not opaque
+/// differs, and so draws an unchanged shadow over itself again. One unchanged translucent pixel
+/// then gets its alpha moved by 1. The next call puts it back, so nothing adds up.
 fn hold(held: &mut RgbaImage, new: &RgbaImage, limit: u8) -> Area {
     let width = held.width() as usize;
     let most = u32::from(limit) * 255;
     let mut bounds = Bounds::new(width);
+    // Whether a pixel that is not opaque changes, which already rules out drawing over.
+    let mut replaced = false;
     let rows = held
         .chunks_exact_mut(width * 4)
         .zip(new.chunks_exact(width * 4));
@@ -406,7 +411,20 @@ fn hold(held: &mut RgbaImage, new: &RgbaImage, limit: u8) -> Area {
             if !kept {
                 *old = *now;
                 bounds.add(x, y);
+                replaced |= now[3] != 255;
             }
+        }
+    }
+    let area = bounds.area();
+    if !replaced && area.width > 0 {
+        // From even offsets, as libwebp widens the area.
+        let shadow = (area.top & !1..area.top + area.height)
+            .flat_map(|y| (area.left & !1..area.left + area.width).map(move |x| (x, y)))
+            .find(|&(x, y)| (1..255).contains(&held.get_pixel(x as u32, y as u32).0[3]));
+        if let Some((x, y)) = shadow {
+            let alpha = &mut held.get_pixel_mut(x as u32, y as u32).0[3];
+            *alpha = if *alpha < 254 { *alpha + 1 } else { *alpha - 1 };
+            bounds.add(x, y);
         }
     }
     bounds.area()
@@ -600,6 +618,7 @@ fn distance(a: Pixel, b: Pixel) -> u8 {
 /// a still pixel is not sent again only because its reduced colour is off; `shown` is what a
 /// viewer sees, so the tolerance cannot add up over frames. A colour that is not `flat` may have
 /// been written `THIN` away, and is given that much more: else a slow change sends it every frame.
+/// A `flat` one gets neither allowance, as its error shows.
 fn drop_unchanged(
     px: &mut [Pixel],
     previous: &[Pixel],
@@ -612,9 +631,8 @@ fn drop_unchanged(
         for (x, p) in row.iter_mut().enumerate() {
             let at = y * width + x;
             let off = distance(*p, shown[at]);
-            if *p == previous[at]
-                || off <= GIF_TOLERANCE
-                || (off <= GIF_TOLERANCE + THIN && !flat.contains(p))
+            if off <= GIF_TOLERANCE
+                || (!flat.contains(p) && (*p == previous[at] || off <= GIF_TOLERANCE + THIN))
             {
                 *p = CLEAR;
                 continue;
@@ -835,7 +853,7 @@ fn map_to_table(px: &mut [Pixel], table: &[Pixel]) -> bool {
         return false;
     }
     let total: u64 = bins.values().map(|tally| tally.n).sum();
-    let (mut off, mut strays) = (0, 0);
+    let mut off = 0;
     let mut palette = HashMap::with_capacity(bins.len());
     for (bin, tally) in bins {
         let v = tally.mean();
@@ -845,13 +863,10 @@ fn map_to_table(px: &mut [Pixel], table: &[Pixel]) -> bool {
             return false;
         };
         let error = distance(v, entry);
-        off += u64::from(error) * tally.n;
         if error > most {
-            strays += tally.n;
-            if error > most * 3 || strays * STRAY_SHARE > px.len() as u64 {
-                return false;
-            }
+            return false;
         }
+        off += u64::from(error) * tally.n;
         palette.insert(bin, entry);
     }
     if off > total * PALETTE_MEAN_ERROR {
@@ -970,12 +985,14 @@ pub(super) fn to_gif(
     };
     let size = (width, height);
     // A GIF counts in hundredths: what rounding leaves is carried over, so the total stays right.
+    // shortcut: a GIF frame holds 655.35 s at most. The rest passes to the frames after it, and
+    // what the last ones cannot take is lost; repeat frames if such delays turn up.
     let (mut milliseconds, mut written) = (0, 0);
     let mut hundredths = |delay: u32| {
         milliseconds += u64::from(delay);
         let due: u64 = (milliseconds + 5) / 10;
         let next = u16::try_from(due - written).unwrap_or(u16::MAX);
-        written = due;
+        written += u64::from(next);
         next
     };
     let mut delay = hundredths(clip.delay);
@@ -1966,20 +1983,23 @@ mod tests {
     }
 
     /// libwebp takes a step this small for no change, and compares with the frame before. A
-    /// blinking corner keeps it from skipping whole frames, which would let the steps add up.
+    /// corner of noise keeps it from skipping whole frames, which would let the steps add up, and
+    /// has too many colours for a frame without loss.
     #[test]
     fn a_slow_fade_ends_visible_in_webp() {
         use image::AnimationDecoder;
 
         let logo = [30, 60, 90, 255];
+        let mut random = noise();
         let frames: Vec<_> = (0..64u32)
             .map(|i| {
                 let mix = |to: u8| (255 - (255 - u32::from(to)) * i / 63) as u8;
                 RgbaImage::from_fn(64, 64, |x, y| {
                     image::Rgba(if (16..48).contains(&x) && (16..48).contains(&y) {
                         [mix(logo[0]), mix(logo[1]), mix(logo[2]), 255]
-                    } else if x < 8 && y < 8 && i % 2 == 0 {
-                        BLACK
+                    } else if x < 16 && y < 16 {
+                        let mut shade = || random(256);
+                        [shade(), shade(), shade(), 255]
                     } else {
                         WHITE
                     })
@@ -2000,6 +2020,114 @@ mod tests {
         let got = last.buffer().get_pixel(32, 32).0;
         // libwebp's limit at quality 80, and what lossy WebP costs on an edge.
         assert!(near(got, logo, 12), "{got:?}");
+    }
+
+    /// libwebp draws a lossy frame over the one before unless that would spoil a pixel, and then
+    /// draws an unchanged shadow over itself.
+    #[test]
+    fn a_still_shadow_keeps_its_alpha_in_webp() {
+        let mut random = noise();
+        let frames: Vec<_> = (0..12)
+            .map(|_| {
+                let img = RgbaImage::from_fn(96, 32, |x, _| {
+                    let mut shade = || 100 + random(100);
+                    image::Rgba(if (32..64).contains(&x) {
+                        [0, 0, 0, 90]
+                    } else {
+                        [shade(), shade(), shade(), 255]
+                    })
+                });
+                anmf((0, 0, 96, 32), 100, false, false, &vp8l(&img))
+            })
+            .collect();
+        let source = animated_webp((96, 32), 0, &frames);
+        let out =
+            super::super::apply(&source, &Modifiers::default(), Format::Webp).expect("encodes");
+        let seen = self::frames(&out);
+        assert_eq!(seen.len(), 12);
+        for (i, (_, img)) in seen.iter().enumerate() {
+            let shadow = (32..64).flat_map(|x| (0..32).map(move |y| img.get_pixel(x, y).0[3]));
+            let (low, high) = shadow.fold((255, 0), |(low, high), a| (a.min(low), a.max(high)));
+            assert!(low >= 89 && high <= 91, "frame {i}: {low}..{high}");
+        }
+    }
+
+    /// Flat graphics are smaller and sharper without loss.
+    #[test]
+    fn animated_webp_compresses_flat_frames_without_loss() {
+        let source = animation(&[WHITE, BLACK], &[7, 7], Repeat::Infinite);
+        let out =
+            super::super::apply(&source, &Modifiers::default(), Format::Webp).expect("encodes");
+        assert!(out.windows(4).any(|w| w == b"VP8L"));
+        assert!(!out.windows(4).any(|w| w == b"VP8 "));
+    }
+
+    #[test]
+    fn short_webp_delays_pass_unchanged_to_webp() {
+        let source = webp_clip(0, [10, 5, 1]);
+        let out =
+            super::super::apply(&source, &Modifiers::default(), Format::Webp).expect("encodes");
+        assert_eq!(webp_chunks(&out).0, [10, 5, 1]);
+    }
+
+    /// A GIF frame holds 655.35 s at most: the next one takes the rest.
+    #[test]
+    fn a_delay_too_long_for_a_gif_frame_passes_to_the_next() {
+        let source = webp_clip(0, [700_000, 10, 10]);
+        let seen = play(&gif(&source, Modifiers::default()));
+        assert_eq!(seen.delays, [u16::MAX, 4466, 1]);
+    }
+
+    #[test]
+    fn webp_frames_count_against_the_pixel_budget() {
+        let source = webp_clip(0, [10, 20, 30]);
+        let mut clip = Clip::open(&source, MAX_CANVAS_PIXELS).expect("opens");
+        clip.budget = 16 * 16 - 1;
+        let error = clip.advance().expect_err("over the budget").0;
+        assert!(error.contains("too large"), "{error}");
+    }
+
+    /// A colour first thinned on a few pixels is sent again once it covers a flat area.
+    #[test]
+    fn a_colour_that_grows_flat_is_sent_exactly() {
+        let frame = |side: u32| {
+            RgbaImage::from_fn(256, 256, |x, y| {
+                let v = if x < side && y < side { 204 } else { 200 };
+                image::Rgba([v, v, v, 255])
+            })
+        };
+        let seen = play(&gif(&clip_of(&[frame(6), frame(64)]), Modifiers::default()));
+        let got = seen.canvases[1].get_pixel(3, 3).0;
+        assert!(near(got, [204, 204, 204, 255], 1), "{got:?}");
+    }
+
+    #[test]
+    fn a_gif_without_width_or_height_is_refused() {
+        for (w, h) in [(0, 16), (16, 0)] {
+            let mut source = Vec::new();
+            let palette = [0, 0, 0, 255, 255, 255];
+            let mut encoder = ::gif::Encoder::new(&mut source, w, h, &palette).expect("header");
+            for color in [0, 1] {
+                let frame = indexed_frame((0, 0, 1, 1), &[color], DisposalMethod::Keep);
+                encoder.write_frame(&frame).expect("frame");
+            }
+            drop(encoder);
+            // Enlarging from one side divides by the other.
+            let wider = Modifiers {
+                scale: crate::types::Scale::Both,
+                ..width(10)
+            };
+            let taller = Modifiers {
+                width: None,
+                height: Some(10),
+                ..wider.clone()
+            };
+            for m in [Modifiers::default(), wider, taller] {
+                for format in [Format::Gif, Format::Webp, Format::Png] {
+                    assert!(super::super::apply(&source, &m, format).is_err());
+                }
+            }
+        }
     }
 
     /// Specks too rare to be flat, each within four levels of the colour around them.

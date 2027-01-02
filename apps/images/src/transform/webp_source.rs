@@ -174,3 +174,35 @@ impl Frame<'_> {
         img.ok_or_else(damaged)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use image::RgbaImage;
+
+    use super::super::testing::{animated_webp, anmf, vp8l};
+    use super::super::webp;
+    use super::open;
+
+    /// The first frame of an animation whose 4x4 frame holds `chunks` is refused unread.
+    fn refused(chunks: &[u8]) {
+        let source = animated_webp((4, 4), 0, &[anmf((0, 0, 4, 4), 10, false, false, chunks)]);
+        let mut reader = open(&source).expect("animated");
+        let frame = reader.next_frame().expect("reads").expect("a frame");
+        let error = frame.decode().expect_err("refused");
+        assert_eq!(error.0, "damaged WebP frame");
+    }
+
+    #[test]
+    fn a_lossless_frame_larger_than_it_says_is_refused() {
+        refused(&vp8l(&RgbaImage::new(8, 8)));
+    }
+
+    /// With alpha, the extended header names the size, and only the frame's own tells the truth.
+    #[test]
+    fn a_lossy_frame_larger_than_it_says_is_refused() {
+        let img = RgbaImage::from_fn(8, 8, |x, y| image::Rgba([x as u8, y as u8, 0, 200]));
+        let still = webp::encode(&img, 90).expect("encodes");
+        assert_eq!(&still[30..34], b"ALPH");
+        refused(&still[30..]);
+    }
+}
