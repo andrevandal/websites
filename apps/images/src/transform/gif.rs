@@ -301,33 +301,29 @@ impl<'a> Clip<'a> {
     }
 }
 
-/// The smallest part of `now` that holds every pixel differing from `before`.
-fn changed_area(before: Option<&RgbaImage>, now: &RgbaImage) -> Area {
-    let (width, height) = (now.width() as usize, now.height() as usize);
-    let Some(before) = before else {
-        return Area {
-            left: 0,
-            top: 0,
-            width,
-            height,
-        };
-    };
+/// Takes over the pixels of `new` that libwebp would tell apart from `held`, colour differences
+/// weighed by alpha up to `limit`, and returns the area that holds them. libwebp compares each
+/// frame with the one before, so a change too small for it at every step would be lost for good.
+fn hold(held: &mut RgbaImage, new: &RgbaImage, limit: u8) -> Area {
+    let width = held.width() as usize;
+    let most = u32::from(limit) * 255;
     let mut bounds = Bounds::new(width);
-    let rows = before
-        .chunks_exact(width * 4)
-        .zip(now.chunks_exact(width * 4));
+    let rows = held
+        .chunks_exact_mut(width * 4)
+        .zip(new.chunks_exact(width * 4));
     for (y, (a, b)) in rows.enumerate() {
-        if a != b {
-            for (x, (p, q)) in a
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .zip(b.as_chunks::<4>().0)
-                .enumerate()
-            {
-                if p != q {
-                    bounds.add(x, y);
-                }
+        let pixels = a
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(b.as_chunks::<4>().0);
+        for (x, (old, now)) in pixels.enumerate() {
+            let alpha = u32::from(now[3]);
+            let kept = old[3] == now[3]
+                && (0..3).all(|c| u32::from(old[c].abs_diff(now[c])) * alpha <= most);
+            if !kept {
+                *old = *now;
+                bounds.add(x, y);
             }
         }
     }
@@ -351,33 +347,38 @@ fn to_webp_within(
 ) -> Result<Vec<u8>, TransformError> {
     let mut clip = Clip::open(source, weighed)?;
     let quality = m.quality.unwrap_or(80).clamp(1, 100);
-    let mut img = clip.transformed(m)?;
+    // The picture libwebp was last given, and the part of it that is new.
+    let mut held = clip.transformed(m)?;
+    let mut area = Area {
+        left: 0,
+        top: 0,
+        width: held.width() as usize,
+        height: held.height() as usize,
+    };
     // GIF repeats `n` more times after the first play; WebP counts plays. 0 is forever in both.
     let plays = match clip.repeat {
         Repeat::Infinite => 0,
         Repeat::Finite(n) => n.min(65_534) + 1,
     };
-    let mut animation = webp::Animation::new(img.dimensions(), plays)?;
+    let mut animation = webp::Animation::new(held.dimensions(), plays)?;
     let mut timestamp = 0i32;
     // libwebp does not tell what it holds. Each changed part counts at its worst case up to an
     // eighth of the limit; past that it is compressed once more, alone, to know its size.
     let mut bytes = 0;
-    let mut before = None;
     loop {
-        let area = changed_area(before.as_ref(), &img);
         let worst = area.width * area.height * WEBP_WORST_BYTES_PER_PIXEL;
         bytes += if worst == 0 || bytes + worst <= limit / 8 {
             worst
         } else {
             let (x, y) = (area.left as u32, area.top as u32);
             let (w, h) = (area.width as u32, area.height as u32);
-            let part = image::imageops::crop_imm(&img, x, y, w, h).to_image();
-            webp::encode(&part, quality)?.len()
+            let part = image::imageops::crop_imm(&held, x, y, w, h).to_image();
+            webp::frame_size(&part, quality)?
         };
         if bytes > limit {
             return Err(error("animated WebP output is too large"));
         }
-        animation.add(&img, timestamp, quality)?;
+        animation.add(&held, timestamp, quality)?;
         let delay = if clip.delay <= TOO_SHORT_DELAY {
             SLOW_DELAY
         } else {
@@ -387,7 +388,11 @@ fn to_webp_within(
         if !clip.advance()? {
             break;
         }
-        before = Some(std::mem::replace(&mut img, clip.transformed(m)?));
+        area = hold(
+            &mut held,
+            &clip.transformed(m)?,
+            webp::unchanged_limit(quality),
+        );
     }
     animation.finish(timestamp)
 }
@@ -1659,6 +1664,43 @@ mod tests {
             last.get_pixel(32, 32)
         );
         assert!(near(last.get_pixel(2, 2).0, WHITE, 1));
+    }
+
+    /// libwebp takes a step this small for no change, and compares with the frame before. A
+    /// blinking corner keeps it from skipping whole frames, which would let the steps add up.
+    #[test]
+    fn a_slow_fade_ends_visible_in_webp() {
+        use image::AnimationDecoder;
+
+        let logo = [30, 60, 90, 255];
+        let frames: Vec<_> = (0..64u32)
+            .map(|i| {
+                let mix = |to: u8| (255 - (255 - u32::from(to)) * i / 63) as u8;
+                RgbaImage::from_fn(64, 64, |x, y| {
+                    image::Rgba(if (16..48).contains(&x) && (16..48).contains(&y) {
+                        [mix(logo[0]), mix(logo[1]), mix(logo[2]), 255]
+                    } else if x < 8 && y < 8 && i % 2 == 0 {
+                        BLACK
+                    } else {
+                        WHITE
+                    })
+                })
+            })
+            .collect();
+        let source = clip_of(&frames);
+        let out = super::super::apply(&source, &Modifiers::default(), Format::Webp, true)
+            .expect("encodes");
+        assert_eq!(webp_chunks(&out).0.iter().sum::<u32>(), 64 * 50);
+        let decoder =
+            image::codecs::webp::WebPDecoder::new(std::io::Cursor::new(out)).expect("reads");
+        let last = decoder
+            .into_frames()
+            .last()
+            .expect("frames")
+            .expect("decodes");
+        let got = last.buffer().get_pixel(32, 32).0;
+        // libwebp's limit at quality 80, and what lossy WebP costs on an edge.
+        assert!(near(got, logo, 12), "{got:?}");
     }
 
     /// Specks too rare to be flat, each within four levels of the colour around them.

@@ -1,6 +1,7 @@
 //! Lossy WebP, still and animated, through libwebp. The only `unsafe` code of the service.
 #![allow(unsafe_code)]
 
+use std::collections::HashSet;
 use std::ptr;
 
 use image::RgbaImage;
@@ -31,6 +32,40 @@ pub(super) fn encode(img: &RgbaImage, quality: u8) -> Result<Vec<u8>, TransformE
             &mut out,
         )
     };
+    take(out, len)
+}
+
+/// An animation compresses a frame of fewer colours than this only without loss.
+const MIN_COLORS_LOSSY: usize = 31;
+
+/// The size of one frame alone, compressed as an animation would.
+pub(super) fn frame_size(img: &RgbaImage, quality: u8) -> Result<usize, TransformError> {
+    let mut colors = HashSet::new();
+    let few = img.pixels().all(|p| {
+        colors.insert(p.0);
+        colors.len() < MIN_COLORS_LOSSY
+    });
+    if !few {
+        return Ok(encode(img, quality)?.len());
+    }
+    let (w, h) = img.dimensions();
+    check_size(w, h)?;
+    let mut out = ptr::null_mut();
+    // SAFETY: as in `encode`.
+    let len = unsafe {
+        ffi::WebPEncodeLosslessRGBA(
+            img.as_raw().as_ptr(),
+            w as i32,
+            h as i32,
+            w as i32 * 4,
+            &mut out,
+        )
+    };
+    Ok(take(out, len)?.len())
+}
+
+/// Copies out and frees what a simple libwebp encoder returned.
+fn take(out: *mut u8, len: usize) -> Result<Vec<u8>, TransformError> {
     if len == 0 || out.is_null() {
         return Err(error("webp encode failed"));
     }
@@ -39,6 +74,13 @@ pub(super) fn encode(img: &RgbaImage, quality: u8) -> Result<Vec<u8>, TransformE
     // SAFETY: `out` was allocated by libwebp and is not used afterwards.
     unsafe { ffi::WebPFree(out.cast()) };
     Ok(bytes)
+}
+
+/// libwebp's `QualityToMaxDiff`: how far a colour channel may be from the frame before and still
+/// count as unchanged in a lossy animation.
+pub(super) fn unchanged_limit(quality: u8) -> u8 {
+    let root = (f64::from(quality) / 100.0).sqrt();
+    (31.0 * (1.0 - root) + root).round() as u8
 }
 
 /// A `WebPAnimEncoder` that compresses each frame as it is added.
@@ -58,6 +100,8 @@ impl Animation {
             ffi::WebPAnimEncoderOptionsInitInternal(&mut options, ffi::WEBP_MUX_ABI_VERSION as i32)
         };
         options.anim_params.loop_count = i32::from(plays);
+        // Flat graphics are often smaller and sharper without loss; libwebp picks per frame.
+        options.allow_mixed = 1;
         // SAFETY: the sides were checked and `options` was initialised above.
         let encoder = unsafe {
             ffi::WebPAnimEncoderNewInternal(
